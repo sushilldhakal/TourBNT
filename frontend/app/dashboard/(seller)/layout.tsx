@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/hooks/useAuth';
-import { isAdminOrSeller } from '@/lib/config/roles';
+import { isAdminOrSeller } from '@tourbnt/shared';
 
 /**
  * Seller route group layout (tours management).

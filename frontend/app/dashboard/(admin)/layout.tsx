@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/hooks/useAuth';
-import { isAdmin } from '@/lib/config/roles';
+import { isAdmin } from '@tourbnt/shared';
 
 /**
  * Admin-only route group layout.

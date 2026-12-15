@@ -1,5 +1,5 @@
 import type { Request } from 'express';
-import { PricingOption, DateRange } from '../tourTypes';
+import { isItineraryRole, type PricingOption } from '@tourbnt/shared';
 
 /**
  * Data Processing Utilities
@@ -110,6 +110,15 @@ export const processCategoryData = (category: unknown): Array<string> => {
   }
 };
 
+const PRICING_CATEGORIES: readonly PricingOption['category'][] = ['adult', 'child', 'senior', 'student', 'custom'];
+
+/** An ISO timestamp, or undefined for a missing or unparseable date (JSON used to store those as null). */
+const isoOrUndefined = (value: unknown): string | undefined => {
+  if (value === undefined || value === null || value === '') return undefined;
+  const date = new Date(String(value));
+  return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
+};
+
 /**
  * Process pricing options data
  */
@@ -136,21 +145,23 @@ export const processPricingOptions = (pricingOptionsData: unknown): PricingOptio
 
       // Generate stable ID if not provided, or preserve existing ID
       // Include index to ensure uniqueness even when processed at the same time
+      const rawCategory = String(option.category || 'adult');
       const stableId = option.id ? String(option.id) : `pricing_${Date.now()}_${index}_${Math.random().toString(36).substr(2, 9)}`;
 
       return {
         id: stableId, // Add stable ID field
         name: String(option.name || option.optionName || ''),
-        category: String(option.category || 'adult'),
-        customCategory: option.customCategory === undefined ? undefined : String(option.customCategory),
+        // Clients only know these five; anything else is kept as a custom category so its name survives.
+        category: PRICING_CATEGORIES.includes(rawCategory as PricingOption['category']) ? (rawCategory as PricingOption['category']) : 'custom',
+        customCategory: option.customCategory !== undefined ? String(option.customCategory) : PRICING_CATEGORIES.includes(rawCategory as PricingOption['category']) ? undefined : rawCategory,
         price: safeToNumber(option.price || option.optionPrice),
         // Create nested discount object to match schema
         discount: {
           discountEnabled,
           discountPrice,
           discountDateRange: discountDateRange ? {
-            from: new Date(String(range.from || range.startDate)),
-            to: new Date(String(range.to || range.endDate))
+            from: isoOrUndefined(range.from || range.startDate),
+            to: isoOrUndefined(range.to || range.endDate)
           } : undefined,
           percentageOrPrice,
           discountPercentage
@@ -201,35 +212,6 @@ export const processPaymentOptions = (paymentOptions: unknown) => {
   }
 };
 
-/**
- * Process date ranges data
- */
-export const processDateRanges = (dateRangesData: unknown): DateRange[] => {
-  try {
-    const parsed = parseJsonField(dateRangesData, []);
-
-    if (!Array.isArray(parsed)) {
-      return [];
-    }
-
-    return parsed.map((raw: unknown) => {
-      const range = asRecord(raw);
-      const nested = asRecord(range.dateRange);
-      return {
-        label: String(range.label || 'Date Range'),
-        startDate: new Date(String(range.startDate || nested.from)),
-        endDate: new Date(String(range.endDate || nested.to)),
-        selectedOptions: asStringArray(range.selectedOptions)
-      };
-    });
-  } catch (error) {
-    console.error("Error processing date ranges:", error);
-    return [];
-  }
-};
-
-const ITINERARY_PARTNER_ROLES = new Set(['transport', 'accommodation', 'guide', 'meals', 'other']);
-
 export interface ItineraryPartnerInput {
   role: string;
   businessPartnerId?: string;
@@ -260,7 +242,7 @@ const OPEN_SLOT_NAME: Record<string, string> = {
 const processItineraryPartners = (partners: unknown): ItineraryPartnerInput[] => {
   return asArray(partners)
     .map(asRecord)
-    .filter((p) => typeof p.role === 'string' && ITINERARY_PARTNER_ROLES.has(p.role) && (p.name || p.openForAll === true || p.openForAll === 'true'))
+    .filter((p) => isItineraryRole(p.role) && (p.name || p.openForAll === true || p.openForAll === 'true'))
     .map((p) => {
       // A named business wins: open-for-all is the path where nobody is assigned yet.
       const openForAll = (p.openForAll === true || p.openForAll === 'true') && !p.businessPartnerId;

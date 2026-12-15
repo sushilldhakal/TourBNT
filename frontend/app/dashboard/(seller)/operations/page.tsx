@@ -9,7 +9,7 @@ import type { LucideIcon } from 'lucide-react';
 import { SellerGuard } from '@/components/dashboard/RoleGuard';
 import { AttentionBoard } from '@/components/dashboard/operations/AttentionBoard';
 import { useAuth } from '@/lib/hooks/useAuth';
-import { isAdmin } from '@/lib/config/roles';
+import { isAdmin } from '@tourbnt/shared';
 import { DashboardCardHeader } from '@/components/dashboard/layout/CardHeader';
 import { PaginationControls } from '@/components/dashboard/shared/PaginationControls';
 import { EmptyState } from '@/components/dashboard/shared/EmptyState';

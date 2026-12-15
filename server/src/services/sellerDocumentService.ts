@@ -1,18 +1,7 @@
 import fs from 'fs';
 import { uploadFileToR2, deleteFromR2 } from '../config/r2Config';
 
-export interface UploadedDocument {
-  public_id: string;
-  secure_url: string;
-  original_filename: string;
-  bytes: number;
-  format: string;
-  resource_type: string;
-}
-
-export interface DocumentUploadResult {
-  [key: string]: UploadedDocument[];
-}
+import type { DocumentUploadResult } from '@tourbnt/shared';
 
 // Uploads seller onboarding documents to R2 under an admin-only folder.
 export const uploadSellerDocuments = async (files: { [fieldname: string]: Express.Multer.File[] }): Promise<DocumentUploadResult> => {

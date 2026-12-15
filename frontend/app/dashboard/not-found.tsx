@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { FileQuestion, Home, ArrowLeft, Search } from 'lucide-react';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { baseNavigationItems, getFlatNavigationForSearch } from '@/components/dashboard/layout/dashboardNavigation';
-import { isAdmin } from '@/lib/utils/roles';
+import { isAdmin } from '@tourbnt/shared';
 import { getUserRole } from '@/lib/utils/auth';
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 

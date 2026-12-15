@@ -5,7 +5,7 @@ import { useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { DashboardLayoutClient } from '@/components/dashboard/layout/DashboardLayoutClient';
 import { useAuth } from '@/lib/hooks/useAuth';
-import { canAccessDashboard, isRegularUser } from '@/lib/utils/roles';
+import { canAccessDashboard, isRegularUser } from '@tourbnt/shared';
 import { canAccessDashboardPath } from '@/lib/config/dashboardAccess';
 import { redirectToLogin } from '@/lib/api/apiClient';
 

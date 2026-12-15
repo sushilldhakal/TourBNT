@@ -21,18 +21,22 @@ export function cacheRoute(prefix: string, ttlSeconds: number, varyBy?: (req: Re
   return async (req: Request, res: Response, next: NextFunction) => {
     const key = `route:${prefix}:${varyBy ? varyBy(req) + ':' : ''}${req.originalUrl}`;
 
+    // `body` is stored as the finished JSON text, so a hit is sent as-is instead of being decoded and
+    // re-encoded. (Entries written before this change hold an object; send() still answers those as JSON.)
     const { value: cached, epoch } = await cacheGetWithEpoch<{ status: number; body: unknown }>(key);
     if (cached) {
-      res.status(cached.status).json(cached.body);
+      if (typeof cached.body === 'string') res.status(cached.status).type('json').send(cached.body);
+      else res.status(cached.status).json(cached.body);
       return;
     }
 
-    const originalJson = res.json.bind(res);
     res.json = ((body: unknown) => {
-      if (res.statusCode >= 200 && res.statusCode < 300) {
-        void cacheSetIfEpoch(key, { status: res.statusCode, body }, ttlSeconds, epoch);
+      const text = JSON.stringify(body);
+      if (res.statusCode >= 200 && res.statusCode < 300 && text !== undefined) {
+        void cacheSetIfEpoch(key, { status: res.statusCode, body: text }, ttlSeconds, epoch);
       }
-      return originalJson(body);
+      if (!res.get('Content-Type')) res.type('json');
+      return res.send(text);
     }) as Response['json'];
 
     next();

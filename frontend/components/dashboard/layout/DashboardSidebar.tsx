@@ -12,7 +12,7 @@ import {
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { useAuth } from '@/lib/hooks/useAuth';
-import { isAdmin } from '@/lib/utils/roles';
+import { isAdmin } from '@tourbnt/shared';
 import { canAccessDashboardPath } from '@/lib/config/dashboardAccess';
 import { useMyBusinessPartners } from '@/lib/queries';
 import type { BusinessPartnerType } from '@/lib/api/businessPartners';

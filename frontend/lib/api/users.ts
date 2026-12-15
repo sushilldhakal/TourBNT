@@ -20,21 +20,9 @@ export const fetchCurrentUser = async (): Promise<User | null> => {
         const response = await api.get('/users/me');
         const userData = extractResponseData<User>(response);
         
-        // Normalize roles: server returns array, frontend expects string
-        let normalizedRoles: string = '';
-        if (Array.isArray(userData.roles)) {
-            normalizedRoles = userData.roles[0] || '';
-        } else if (typeof userData.roles === 'string') {
-            normalizedRoles = userData.roles;
-        }
-        
-        const normalizedUser: User = {
-            ...userData,
-            roles: normalizedRoles,
-        };
-        
-        useUserStore.getState().setUser(normalizedUser);
-        return normalizedUser;
+        // The server sends one role as a string under `roles`.
+        useUserStore.getState().setUser(userData);
+        return userData;
     } catch {
         // Not authenticated or session expired
         useUserStore.getState().clearUser();

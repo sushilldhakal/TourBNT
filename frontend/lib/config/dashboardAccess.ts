@@ -1,4 +1,4 @@
-import { UserRole } from '@/lib/utils/roles';
+import { UserRole } from '@tourbnt/shared';
 
 /**
  * Which roles may open which /dashboard routes — the single source of truth

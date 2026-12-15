@@ -232,3 +232,6 @@ public/uploads/
 !.gitignore
 .qodo
 .neon
+
+# Built output of the shared workspace (rebuilt by its prepare script on npm install)
+shared/dist/

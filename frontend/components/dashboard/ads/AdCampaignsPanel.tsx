@@ -15,7 +15,7 @@ import {
     formatPrice,
     getAdPricing,
     getMyAdCampaigns,
-    quoteAd,
+    priceAdOrder,
     updateAdCampaign,
     updateAdTargeting,
     type AdBillingModel,
@@ -131,7 +131,7 @@ function NewCampaignForm({ business, onCreated }: { business: BusinessLike; onCr
 
     const home = destinations.find((d) => d.id === business.destinationId);
     const roundedViews = Math.ceil(Math.max(viewQuota, 100) / 100) * 100;
-    const price = pricing ? quoteAd(pricing, billingModel, durationMonths, roundedViews) : null;
+    const price = pricing ? priceAdOrder({ billingModel, durationMonths, viewQuota: roundedViews }, pricing) : null;
     const noPlace = !home && destinationIds.length === 0 && categoryIds.length === 0;
 
     const createMutation = useMutation({

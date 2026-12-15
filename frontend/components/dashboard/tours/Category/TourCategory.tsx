@@ -20,7 +20,7 @@ import { CategoryData } from "@/types/types";
 import { ViewToggle, ViewMode } from "../ViewToggle";
 import { getViewPreference, setViewPreference } from "@/lib/utils/viewPreferences";
 import { useAuth } from "@/lib/hooks/useAuth";
-import { isAdminOrSeller } from "@/lib/utils/roles";
+import { isAdminOrSeller } from "@tourbnt/shared";
 import Image from "next/image";
 import RichTextRenderer from "@/components/RichTextRenderer";
 

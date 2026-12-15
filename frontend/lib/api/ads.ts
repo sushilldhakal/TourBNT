@@ -1,75 +1,21 @@
 import { api, handleApiError, extractResponseData } from './apiClient';
 
-export type AdPlacementSlot = 'tour_detail' | 'tour_sidebar' | 'hotel_page' | 'search_results' | 'homepage';
-export type AdCampaignStatus = 'draft' | 'active' | 'paused' | 'ended';
-export type AdBillingModel = 'monthly' | 'per_view';
+import type { AdPlacementPreview, AdPlacementSlot, AdPricing, AdStats, Advertisement } from '@tourbnt/shared';
 
-export interface AdTargets {
-    categories: { id: string; name: string }[];
-    destinations: { id: string; name: string }[];
-}
-
-export interface AdPricing {
-    monthlyPrice: number;
-    pricePer100Views: number;
-    currency: string;
-    updatedAt?: string | null;
-}
-
-export interface AdStats {
-    totalImpressions: number;
-    totalClicks: number;
-    ctr: number;
-    billingModel: AdBillingModel;
-    viewQuota: number | null;
-    viewsRemaining: number | null;
-    startDate: string | null;
-    endDate: string | null;
-    daysRemaining: number | null;
-    priceAmount: number;
-    currency: string;
-    isPaid: boolean;
-    daily: Array<{ date: string; impressions: number; clicks: number }>;
-}
-
-/** Mirrors the server's pricing rule (adPricing.ts) so the form can show the price up front. */
-export function quoteAd(pricing: AdPricing, billingModel: AdBillingModel, durationMonths: number, viewQuota: number): number {
-    return billingModel === 'monthly'
-        ? durationMonths * pricing.monthlyPrice
-        : (Math.ceil(Math.max(viewQuota, 0) / 100)) * pricing.pricePer100Views;
-}
+export { priceAdOrder } from '@tourbnt/shared';
+export type {
+    AdBillingModel,
+    AdCampaignStatus,
+    AdPlacementPreview,
+    AdPlacementSlot,
+    AdPricing,
+    AdStats,
+    AdTargets,
+    Advertisement,
+} from '@tourbnt/shared';
 
 export function formatPrice(amount: number, currency = 'NPR'): string {
     return `${currency === 'NPR' ? 'Rs' : currency} ${amount.toLocaleString('en-IN')}`;
-}
-
-export interface Advertisement {
-    id: string;
-    businessPartnerId: string;
-    title: string;
-    description?: string | null;
-    imageUrl?: string | null;
-    ctaLabel?: string | null;
-    ctaUrl: string;
-    placementSlot: AdPlacementSlot;
-    campaignStatus: AdCampaignStatus;
-    approvalStatus: 'pending' | 'approved' | 'rejected';
-    rejectionReason?: string | null;
-    startDate?: string | null;
-    endDate?: string | null;
-    impressionCount: number;
-    clickCount: number;
-    isPaid: boolean;
-    paidAt?: string | null;
-    billingModel: AdBillingModel;
-    durationMonths: number;
-    viewQuota?: number | null;
-    priceAmount: number;
-    currency: string;
-    business?: { id: string; name: string; slug?: string; type?: string; destinationId?: string | null };
-    targets?: AdTargets;
-    createdAt: string;
-    updatedAt: string;
 }
 
 export const createAdCampaign = async (formData: FormData) => {
@@ -123,8 +69,6 @@ export const getAdminAds = async (status: AdminAdFilter = 'all', page = 1, limit
     }
 };
 
-export const getPendingAds = async (page = 1, limit = 10) => getAdminAds('pending', page, limit);
-
 export const markAdPaid = async (adId: string) => {
     try {
         const response = await api.patch(`/ads/${adId}/mark-paid`);
@@ -167,14 +111,6 @@ export const rejectAd = async (adId: string, reason: string) => {
         return extractResponseData<Advertisement>(response);
     } catch (error) {
         throw handleApiError(error, 'rejecting ad');
-    }
-};
-
-export const deleteAdCampaign = async (adId: string) => {
-    try {
-        await api.delete(`/ads/${adId}`);
-    } catch (error) {
-        throw handleApiError(error, 'deleting ad campaign');
     }
 };
 
@@ -242,16 +178,6 @@ export const recordAdClick = async (adId: string) => {
         return null;
     }
 };
-
-export interface AdPlacementPreview {
-    serving: boolean;
-    blockers: string[];
-    places: { id: string; name: string; source: 'business location' | 'business listing' | 'ad targeting' }[];
-    tourTypes: { id: string; name: string }[];
-    tours: { id: string; title: string }[];
-    tourCount: number;
-    surfaces: string[];
-}
 
 /** Where an ad appears right now, or why it doesn't. Owner or admin. */
 export const getAdPlacementPreview = async (adId: string) => {

@@ -5,6 +5,7 @@ import { ThemeProvider } from "@/providers/ThemeProvider";
 import { LayoutProvider } from "@/providers/LayoutProvider";
 import { QueryProvider } from "@/providers/QueryProvider";
 import { Toaster } from "@/components/ui/toaster";
+import { Toaster as SonnerToaster } from "@/components/ui/sonner";
 import { WebVitalsReporter } from "@/components/WebVitalsReporter";
 import { AuthRedirect } from "@/components/auth/AuthRedirect";
 import AuthBootstrap from "@/providers/AuthBootstrap";
@@ -66,6 +67,7 @@ export default function RootLayout({
               <WebVitalsReporter />
               {children}
               <Toaster />
+              <SonnerToaster />
               <CookieConsent />
               <Suspense fallback={null}><Analytics /></Suspense>
             </LayoutProvider>

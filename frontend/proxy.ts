@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { ROUTES } from '@/lib/config/routes';
 import { canAccessDashboardPath } from '@/lib/config/dashboardAccess';
-import { canAccessDashboard, isRegularUser } from '@/lib/utils/roles';
+import { canAccessDashboard, isRegularUser } from '@tourbnt/shared';
 
 const DASHBOARD_PREFIX = '/dashboard';
 const LOGIN_PATH = ROUTES.LOGIN;

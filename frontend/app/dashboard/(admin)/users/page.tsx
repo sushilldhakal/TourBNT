@@ -20,7 +20,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { getUsersPage, getUserRoleCounts } from '@/lib/api/adminLists';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
-import { getRoleBadgeColor } from '@/lib/utils/roles';
+import { getRoleBadgeColor } from '@tourbnt/shared';
 
 // One tab per kind of account. `role` is the DB role value; 'all' means no filter.
 const TABS: Array<{ key: string; label: string; role?: string }> = [

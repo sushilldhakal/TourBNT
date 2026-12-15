@@ -1,24 +1,8 @@
 import { api, apiErrorMessage } from './apiClient';
 
-export interface PromoCode {
-    id: string;
-    code: string;
-    description: string | null;
-    discountType: 'percentage' | 'fixed';
-    discountValue: number;
-    maxDiscountAmount: number | null;
-    minBookingAmount: number | null;
-    startsAt: string | null;
-    expiresAt: string | null;
-    maxUses: number | null;
-    usedCount: number;
-    isActive: boolean;
-    ownerId: string;
-    tourIds: string[] | null;
-    createdAt: string;
-}
+import type { PromoCode, PromoCodeInput as PromoInput } from '@tourbnt/shared';
 
-export type PromoInput = Partial<Pick<PromoCode, 'code' | 'description' | 'discountType' | 'discountValue' | 'maxDiscountAmount' | 'minBookingAmount' | 'startsAt' | 'expiresAt' | 'maxUses' | 'isActive' | 'tourIds'>>;
+export type { PromoCode } from '@tourbnt/shared';
 
 const message = (e: unknown, fallback: string) => new Error(apiErrorMessage(e, fallback));
 

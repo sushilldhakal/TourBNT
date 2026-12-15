@@ -10,7 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { loginUser } from "@/lib/api/users";
 import { api, apiErrorMessage, extractResponseData } from "@/lib/api/apiClient";
 import useUserStore, { type User } from "@/lib/store/useUserStore";
-import { canAccessDashboard, signedInHome } from "@/lib/utils/roles";
+import { canAccessDashboard, signedInHome } from "@tourbnt/shared";
 import { Mail, Lock, UserIcon, Phone, CheckCircle2, Loader2, EyeIcon, EyeOffIcon } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import { cn } from "@/lib/utils";

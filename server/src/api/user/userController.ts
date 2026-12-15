@@ -15,7 +15,7 @@ import { ensureMediaFolder } from "../../services/mediaFolderService";
 import { HTTP_STATUS, sendSuccess, sendPaginatedResponse } from "../../utils/apiResponse";
 import { getAuthCookieOptions, getClearCookieOptions, COOKIE_NAMES, COOKIE_DURATIONS } from "../../utils/cookieUtils";
 import * as pgUsers from "./userRepo.pg";
-import type { SellerInfo } from "./userTypes";
+import type { SellerInfo } from "@tourbnt/shared";
 import { coerceUserRole, isUserRole } from "../../utils/roles";
 import { invalidateAgency } from '../../services/cacheInvalidation';
 

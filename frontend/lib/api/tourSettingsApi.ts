@@ -183,38 +183,6 @@ export interface TourTemplatePreset {
   updatedAt?: string;
 }
 
-export interface UserTourSettings {
-  id: string;
-  _id: string;
-  userId: string;
-  preferences: {
-    defaultPricingPresetId?: string;
-    defaultDatePresetId?: string;
-    defaultPaxPresetId?: string;
-    defaultDiscountPresetId?: string;
-    autoApplyDefaults?: boolean;
-  };
-  createdAt?: string;
-  updatedAt?: string;
-}
-
-// ============================================
-// USER TOUR SETTINGS (MAIN)
-// ============================================
-
-export const getUserTourSettings = async (userId: string): Promise<UserTourSettings> => {
-  const response = await api.get(`/users/${userId}/tour-settings`);
-  return response.data.data || response.data;
-};
-
-export const updatePreferences = async (
-  userId: string,
-  preferences: Partial<UserTourSettings['preferences']>
-): Promise<UserTourSettings> => {
-  const response = await api.patch(`/users/${userId}/tour-settings/preferences`, preferences);
-  return response.data.data || response.data;
-};
-
 // ============================================
 // PRICING OPTION PRESETS
 // ============================================
@@ -229,14 +197,6 @@ export const createPricingPreset = async (
   data: Partial<PricingOptionPreset>
 ): Promise<PricingOptionPreset> => {
   const response = await api.post(`/users/${userId}/tour-settings/pricing-presets`, data);
-  return response.data.data || response.data;
-};
-
-export const getPricingPresetById = async (
-  userId: string,
-  presetId: string
-): Promise<PricingOptionPreset> => {
-  const response = await api.get(`/users/${userId}/tour-settings/pricing-presets/${presetId}`);
   return response.data.data || response.data;
 };
 
@@ -275,14 +235,6 @@ export const createDatePreset = async (
   data: Partial<DatePreset>
 ): Promise<DatePreset> => {
   const response = await api.post(`/users/${userId}/tour-settings/date-presets`, data);
-  return response.data.data || response.data;
-};
-
-export const getDatePresetById = async (
-  userId: string,
-  presetId: string
-): Promise<DatePreset> => {
-  const response = await api.get(`/users/${userId}/tour-settings/date-presets/${presetId}`);
   return response.data.data || response.data;
 };
 
@@ -332,14 +284,6 @@ export const createPaxPreset = async (
   return response.data.data || response.data;
 };
 
-export const getPaxPresetById = async (
-  userId: string,
-  presetId: string
-): Promise<PaxPreset> => {
-  const response = await api.get(`/users/${userId}/tour-settings/pax-presets/${presetId}`);
-  return response.data.data || response.data;
-};
-
 export const updatePaxPreset = async (
   userId: string,
   presetId: string,
@@ -383,14 +327,6 @@ export const createDiscountPreset = async (
   data: Partial<DiscountPreset>
 ): Promise<DiscountPreset> => {
   const response = await api.post(`/users/${userId}/tour-settings/discount-presets`, data);
-  return response.data.data || response.data;
-};
-
-export const getDiscountPresetById = async (
-  userId: string,
-  presetId: string
-): Promise<DiscountPreset> => {
-  const response = await api.get(`/users/${userId}/tour-settings/discount-presets/${presetId}`);
   return response.data.data || response.data;
 };
 
@@ -442,14 +378,6 @@ export const createContentPreset = async (
   return response.data.data || response.data;
 };
 
-export const getContentPresetById = async (
-  userId: string,
-  presetId: string
-): Promise<ContentPreset> => {
-  const response = await api.get(`/users/${userId}/tour-settings/content-presets/${presetId}`);
-  return response.data.data || response.data;
-};
-
 export const updateContentPreset = async (
   userId: string,
   presetId: string,
@@ -488,14 +416,6 @@ export const createItineraryPreset = async (
   return response.data.data || response.data;
 };
 
-export const getItineraryPresetById = async (
-  userId: string,
-  presetId: string
-): Promise<ItineraryPreset> => {
-  const response = await api.get(`/users/${userId}/tour-settings/itinerary-presets/${presetId}`);
-  return response.data.data || response.data;
-};
-
 export const updateItineraryPreset = async (
   userId: string,
   presetId: string,
@@ -531,14 +451,6 @@ export const createTourTemplatePreset = async (
   data: Partial<TourTemplatePreset>
 ): Promise<TourTemplatePreset> => {
   const response = await api.post(`/users/${userId}/tour-settings/tour-template-presets`, data);
-  return response.data.data || response.data;
-};
-
-export const getTourTemplatePresetById = async (
-  userId: string,
-  presetId: string
-): Promise<TourTemplatePreset> => {
-  const response = await api.get(`/users/${userId}/tour-settings/tour-template-presets/${presetId}`);
   return response.data.data || response.data;
 };
 

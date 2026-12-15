@@ -1,16 +1,13 @@
 import { create } from 'zustand';
 import { subscribeWithSelector } from 'zustand/middleware';
+import type { Role, User as SharedUser } from '@tourbnt/shared';
 
-export interface User {
+/** The signed-in user, or empty fields when nobody is signed in. */
+export type User = Partial<Omit<SharedUser, 'id' | 'email' | 'roles'>> & {
     id: string | null;
-    roles: string; // Server returns single role as string
     email: string | null;
-    name?: string;
-    avatar?: string;
-    phone?: string;
-    verified?: boolean;
-    sellerStatus?: string;
-}
+    roles: Role | '';
+};
 
 interface UserStore {
     user: User;

@@ -36,6 +36,7 @@ import { getSwaggerSpec } from './config/swagger';
 import cookieParser from 'cookie-parser';
 import { TRUST_PROXY } from './config/trustProxy';
 import helmet from 'helmet';
+import compression from 'compression';
 import { Sentry, sentryEnabled } from './config/sentry';
 import healthRouter from "./api/health/healthRoutes";
 import promoRouter from "./api/promo/promoRoutes";
@@ -57,6 +58,10 @@ app.use(helmet({
   crossOriginResourcePolicy: { policy: 'cross-origin' }, // the site on another origin loads API images/files
   strictTransportSecurity: { maxAge: 31536000, includeSubDomains: false },
 }));
+
+// Gzip responses (JSON lists and tour pages shrink 5-10x). Skips bodies under 1 KB and anything the
+// client didn't ask to have compressed.
+app.use(compression({ threshold: 1024 }));
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));

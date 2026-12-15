@@ -47,6 +47,7 @@ import { useMyBusinessPartners, useMyCapacity, useCapacityOverrides, useMyItiner
 import { queryKeys } from '@/lib/queries/queryKeys';
 import type { DestinationTypes } from '@/types/types';
 import AddDestination from '@/components/dashboard/tours/Destination/AddDestination';
+import { addIsoDays, localIsoDate } from '@tourbnt/shared';
 
 const ADD_DESTINATION = '__add_destination__';
 
@@ -438,19 +439,10 @@ const CHANNEL_LABEL: Record<UnitBlockChannel, string> = {
     maintenance: 'Maintenance',
 };
 
-function todayISO() {
-    return new Date().toISOString().slice(0, 10);
-}
-function addDaysISO(date: string, days: number) {
-    const d = new Date(date);
-    d.setUTCDate(d.getUTCDate() + days); // UTC to match toISOString; local setDate duplicates a day across DST
-    return d.toISOString().slice(0, 10);
-}
-
 function UnitTypeInventoryTable({ businessPartnerId, unitType }: { businessPartnerId: string; unitType: BusinessPartnerUnitType }) {
     const queryClient = useQueryClient();
-    const [from] = useState(todayISO());
-    const [to] = useState(addDaysISO(todayISO(), 13));
+    const [from] = useState(localIsoDate());
+    const [to] = useState(addIsoDays(localIsoDate(), 13));
     const { data: inventory, isLoading } = useUnitTypeInventory(businessPartnerId, unitType.id, from, to);
     const [blockDrafts, setBlockDrafts] = useState<Record<string, { channel: UnitBlockChannel; count: string }>>({});
 

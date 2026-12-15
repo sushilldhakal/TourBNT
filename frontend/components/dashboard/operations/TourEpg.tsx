@@ -39,6 +39,7 @@ import {
     type TransportKind,
 } from '@/lib/api/operationsEpg';
 import { cn } from '@/lib/utils';
+import { addIsoDays, localIsoDate } from '@tourbnt/shared';
 
 /**
  * Tour operations EPG.
@@ -148,19 +149,6 @@ const PARTNER_ROW = { detailed: 140, compact: 72 } as const;
 
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-
-function localIso(date = new Date()): string {
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    return `${date.getFullYear()}-${month}-${day}`;
-}
-
-function addIsoDays(iso: string, days: number): string {
-    const [year, month, day] = iso.split('-').map(Number);
-    const date = new Date(Date.UTC(year, month - 1, day));
-    date.setUTCDate(date.getUTCDate() + days);
-    return date.toISOString().slice(0, 10);
-}
 
 function dateParts(iso: string) {
     const [year, month, day] = iso.split('-').map(Number);
@@ -629,7 +617,7 @@ export function TourEpg() {
         const tick = () => {
             const now = new Date();
             setClock({
-                today: localIso(now),
+                today: localIsoDate(now),
                 fraction: (now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds()) / 86_400,
             });
         };

@@ -8,7 +8,11 @@ module.exports = {
     // directory PM2 happened to be invoked from instead.
     cwd: __dirname,
     script: './dist/server.js',
-    instances: 1,  // Run 1 instances
+    // One Node process uses one CPU core. Rate limits, caches and passkey challenges live in Redis
+    // and the background jobs are safe to run in every process, so workers can share the load.
+    // The Next.js app runs on the same VM, so this stays below "max". Override with API_INSTANCES.
+    // Each worker opens its own DB pool (DATABASE_POOL_MAX, default 10) through Neon's pooler.
+    instances: Number(process.env.API_INSTANCES) || 2,
     exec_mode: 'cluster',
     env: {
       NODE_ENV: 'production',

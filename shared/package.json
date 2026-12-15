@@ -1,0 +1,18 @@
+{
+  "name": "@tourbnt/shared",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Platform-free types and logic shared by the server, the Next.js frontend and a future React Native app. No DOM, no Node APIs, no React.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": ["dist"],
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.json",
+    "prepare": "npm run build",
+    "test": "tsx --test src/*.test.ts"
+  },
+  "devDependencies": {
+    "tsx": "*",
+    "typescript": "^5.5.3"
+  }
+}

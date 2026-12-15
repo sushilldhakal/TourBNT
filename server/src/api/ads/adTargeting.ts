@@ -13,6 +13,7 @@ import {
 } from '../../db';
 import { and, eq, gte, inArray, isNotNull, isNull, lt, lte, or, sql } from 'drizzle-orm';
 import { cacheGet, cacheSet } from '../../config/redisClient';
+import type { AdPlacementPreview } from '@tourbnt/shared';
 
 /**
  * Contextual ad matching.
@@ -296,18 +297,7 @@ function itineraryPlaceTexts(itinerary: unknown): string[] {
 // Mirrors the serving rules above, so what it reports is what visitors get.
 // ---------------------------------------------------------------------------
 
-export interface AdPlacementPreview {
-  serving: boolean;
-  /** Why it is not on the site right now (empty when serving). */
-  blockers: string[];
-  places: { id: string; name: string; source: 'business location' | 'business listing' | 'ad targeting' }[];
-  tourTypes: { id: string; name: string }[];
-  /** Published tours whose pages show this ad (first 50). */
-  tours: { id: string; title: string }[];
-  tourCount: number;
-  /** Other surfaces, in plain words. */
-  surfaces: string[];
-}
+export type { AdPlacementPreview } from '@tourbnt/shared';
 
 export async function previewAdPlacements(ad: typeof advertisements.$inferSelect): Promise<AdPlacementPreview> {
   const now = new Date();

@@ -205,7 +205,7 @@ function ReviewCard({ review, tourId, onUpdate }: ReviewCardProps) {
     };
 
     const userName = review.user?.name || review.name || 'Anonymous';
-    const userAvatar = review.user?.profilePicture;
+    const userAvatar = review.user?.avatar ?? undefined;
     const initials = userName
         .split(' ')
         .map((n) => n[0])
@@ -434,7 +434,7 @@ function ReplyCard({ reply, tourId, reviewId, onUpdate }: ReplyCardProps) {
     };
 
     const userName = reply.user?.name || 'Anonymous';
-    const userAvatar = reply.user?.profilePicture;
+    const userAvatar = reply.user?.avatar ?? undefined;
     const initials = userName
         .split(' ')
         .map((n) => n[0])

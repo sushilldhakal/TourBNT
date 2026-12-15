@@ -12,20 +12,26 @@
  * drag/resize). This projection is departure × calendar date.
  */
 
-export const EPG_STATUSES = [
-  'all',
-  'running',
-  'upcoming',
-  'starting-today',
-  'ending-today',
-  'completed',
-  'cancelled',
-  'delayed',
-  'attention',
-] as const;
+import {
+  addIsoDays,
+  diffIsoDays,
+  eachIsoDate,
+  isIsoDate,
+  parseIsoDate,
+  EPG_STATUSES,
+  type EpgDay,
+  type EpgDayIssue,
+  type EpgDeparture,
+  type EpgOperationalStatus,
+  type EpgPartnerService,
+  type EpgProjection,
+  type EpgStatusFilter,
+  type TransportKind,
+} from '@tourbnt/shared';
 
-export type EpgStatusFilter = (typeof EPG_STATUSES)[number];
-export type EpgOperationalStatus = Exclude<EpgStatusFilter, 'all' | 'starting-today' | 'ending-today'>;
+// Re-exported so the controller, partner view and tests keep one import site.
+export { addIsoDays, diffIsoDays, eachIsoDate, isIsoDate, parseIsoDate, EPG_STATUSES };
+export type { EpgDay, EpgDayIssue, EpgDeparture, EpgOperationalStatus, EpgPartnerService, EpgProjection, EpgStatusFilter, TransportKind };
 
 export interface EpgQuery {
   from: string;
@@ -68,147 +74,10 @@ export interface EpgRequestAgg {
   partnerName: string;
 }
 
-export type TransportKind = 'flight' | 'road' | 'trek' | 'boat' | 'safari';
-
-/** What one business has been asked to provide on one calendar day (partner scope only). */
-export interface EpgPartnerService {
-  requestId: string;
-  partnerId: string;
-  partnerName: string;
-  role: string;
-  status: string;
-  serviceTime: string | null;
-  serviceEndTime: string | null;
-  headcount: number;
-  unitsRequested: number;
-  capacityConfirmed: number | null;
-  unitType: string | null;
-  counterDate: string | null;
-}
-
-export interface EpgDay {
-  index: number;
-  dayNumber: number;
-  date: string;
-  dayId?: string;
-  title: string;
-  destination: string;
-  accommodation: string | null;
-  guide: string | null;
-  transport: string | null;
-  vehicle: string | null;
-  activity: string | null;
-  transportKind: TransportKind | null;
-  /** Present only in partner scope: this business's own services on this day. */
-  services?: EpgPartnerService[];
-  /** Supplier requests for this exact day that are not in good standing. Absent when the day is fine. */
-  issues?: EpgDayIssue[];
-}
-
-/** One supplier on one day that has not said yes: declined/expired (problem), countered or still unanswered (waiting). */
-export interface EpgDayIssue {
-  role: string;
-  status: 'declined' | 'expired' | 'countered' | 'pending';
-  partnerName: string;
-}
-
 const DAY_ISSUE_STATUSES = new Set(['declined', 'expired', 'countered', 'pending']);
 
-export interface EpgDeparture {
-  id: string;
-  tourId: string;
-  title: string;
-  code: string;
-  departureLabel: string;
-  /** Tour-package destination (global destination), when the tour has one. */
-  destination: string | null;
-  startDate: string;
-  endDate: string;
-  totalDays: number;
-  guestCount: number;
-  bookingCount: number;
-  capacity: number | null;
-  status: EpgOperationalStatus;
-  /** True when a linked supplier request on this departure is declined or expired. */
-  needsAttention: boolean;
-  /** True when a linked supplier request on this departure is countered. */
-  delayed: boolean;
-  cancelled: boolean;
-  currentDay: number | null;
-  guideName: string | null;
-  todayStop: EpgDay | null;
-  nextStop: EpgDay | null;
-  issues: string[];
-  /** Itinerary days whose calendar date falls inside the requested window. */
-  days: EpgDay[];
-}
-
-export interface EpgProjection {
-  /** `all` = tour operator view; `partner` = only what the caller's own businesses were asked to provide. */
-  scope?: 'all' | 'partner';
-  /** Partner scope: the caller's own businesses this view covers. */
-  partners?: { id: string; name: string; type: string }[];
-  from: string;
-  to: string;
-  today: string;
-  dates: string[];
-  truncated: boolean;
-  totalMatched: number;
-  counts: Record<EpgStatusFilter, number>;
-  facets: {
-    destinations: string[];
-    guides: string[];
-    transports: string[];
-  };
-  departures: EpgDeparture[];
-}
-
-const ISO_DATE = /^(\d{4}-\d{2}-\d{2})/;
 const MAX_RECURRENCE = 120;
 const DEFAULT_LIMIT = 400;
-
-export function isIsoDate(value: string): boolean {
-  if (!ISO_DATE.test(value)) return false;
-  const [y, m, d] = value.split('-').map(Number);
-  const dt = new Date(Date.UTC(y, m - 1, d));
-  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
-}
-
-/** Calendar date as YYYY-MM-DD. Date-only strings keep their prefix so a local offset cannot shift the day. */
-export function parseIsoDate(value: unknown): string | null {
-  if (value instanceof Date) {
-    if (Number.isNaN(value.getTime())) return null;
-    return value.toISOString().slice(0, 10);
-  }
-  if (typeof value !== 'string') return null;
-  const match = value.match(ISO_DATE);
-  if (!match) return null;
-  return isIsoDate(match[1]) ? match[1] : null;
-}
-
-export function addIsoDays(iso: string, days: number): string {
-  const [y, m, d] = iso.split('-').map(Number);
-  const dt = new Date(Date.UTC(y, m - 1, d));
-  dt.setUTCDate(dt.getUTCDate() + days);
-  return dt.toISOString().slice(0, 10);
-}
-
-export function diffIsoDays(from: string, to: string): number {
-  const a = Date.parse(`${from}T00:00:00Z`);
-  const b = Date.parse(`${to}T00:00:00Z`);
-  return Math.round((b - a) / 86_400_000);
-}
-
-export function eachIsoDate(from: string, to: string): string[] {
-  if (from > to) return [];
-  const dates: string[] = [];
-  let cursor = from;
-  while (cursor <= to) {
-    dates.push(cursor);
-    cursor = addIsoDays(cursor, 1);
-  }
-  return dates;
-}
 
 interface Partner {
   role: string;

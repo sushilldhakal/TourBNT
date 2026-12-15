@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from '@/components/ui/use-toast';
 import { getApprovedDestinations } from '@/lib/api/globalApi';
-import { longDate } from '@/lib/operations/dates';
+import { longDate } from '@tourbnt/shared';
 import {
     dayKeyOf,
     getDayDetail,
@@ -473,7 +473,7 @@ function SupplierRow({
                 </Button>
             </div>
             {locked && (
-                <p className="text-xs text-muted-foreground">{row.name} has confirmed {row.confirmedRequests} upcoming date{row.confirmedRequests === 1 ? '' : 's'}. That is across the tour's other departures, so replacing them here would affect those too. To change only this date, use the replace option above.</p>
+                <p className="text-xs text-muted-foreground">{row.name} has confirmed {row.confirmedRequests} upcoming date{row.confirmedRequests === 1 ? '' : 's'}. That is across the tour&apos;s other departures, so replacing them here would affect those too. To change only this date, use the replace option above.</p>
             )}
             {!locked && row.liveRequests > 0 && (
                 <p className="text-xs text-amber-700 dark:text-amber-300">{row.name} has {row.liveRequests} open request{row.liveRequests === 1 ? '' : 's'}. If you replace or remove them, those are declined and they are told.</p>

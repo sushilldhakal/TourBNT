@@ -4,6 +4,7 @@
     "description": "TourBNT - Tour booking and management platform",
     "private": true,
     "workspaces": [
+        "shared",
         "frontend",
         "server"
     ],

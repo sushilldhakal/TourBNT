@@ -1,8 +1,9 @@
 import { Response, Request, NextFunction } from 'express';
-import { db, faqs, tours } from '../../../db';
-import { eq, desc, inArray, count, sql } from 'drizzle-orm';
+import { db, faqs } from '../../../db';
+import { eq, desc, inArray, count } from 'drizzle-orm';
 import { sendSuccess, sendPaginatedResponse, HTTP_STATUS, handleUnauthorized, handleForbidden, handleResourceNotFound, sendValidationError } from '../../../utils/apiResponse';
 import { invalidateTours } from '../../../services/cacheInvalidation';
+import { patchTourSnapshots } from '../../tours/utils/tourSnapshots';
 
 export const getUserFaqs = async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -117,23 +118,12 @@ export const updateFaqs = async (req: Request, res: Response, next: NextFunction
       .returning();
 
     // Cascade update to all tours that embed a snapshot of this FAQ.
-    const affectedTours = await db
-      .select({ id: tours.id, faqs: tours.faqs })
-      .from(tours)
-      .where(sql`EXISTS (SELECT 1 FROM jsonb_array_elements(${tours.faqs}) elem WHERE elem->>'faqId' = ${faqId})`);
-
-    for (const tour of affectedTours) {
-      const updatedTourFaqs = ((tour.faqs ?? []) as Array<{ faqId?: string; question?: string; answer?: string }>).map((f) =>
-        f.faqId === faqId ? { ...f, question: updatedFaq.question, answer: updatedFaq.answer } : f
-      );
-      await db.update(tours).set({ faqs: updatedTourFaqs, updatedAt: new Date() }).where(eq(tours.id, tour.id));
-    }
-
-    await invalidateTours(affectedTours.map((t) => t.id));
+    const affectedTourIds = await patchTourSnapshots('faqs', 'faqId', faqId, { question: updatedFaq.question, answer: updatedFaq.answer });
+    await invalidateTours(affectedTourIds);
 
     sendSuccess(res, {
       faqs: updatedFaq,
-      toursUpdated: affectedTours.length,
+      toursUpdated: affectedTourIds.length,
     }, 'FAQ updated successfully');
   } catch (error) {
     next(error);

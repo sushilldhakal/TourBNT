@@ -178,6 +178,20 @@ export async function claimOnce(key: string, ttlSeconds: number): Promise<boolea
 }
 
 /**
+ * Short-lived lock (SET NX EX), e.g. so only one request rebuilds an expired cache entry. True when
+ * this caller got it, and also when Redis is unusable: without Redis there is nothing to wait for.
+ * Release with cacheDel(key).
+ */
+export async function tryLock(key: string, ttlSeconds: number): Promise<boolean> {
+  if (!redisUsable()) return true;
+  try {
+    return (await getRedis().set(key, '1', 'EX', ttlSeconds, 'NX')) === 'OK';
+  } catch {
+    return true;
+  }
+}
+
+/**
  * Raw client for call sites that need primitives the helpers above don't
  * cover (INCR-based counters, a rate-limit store). Still best-effort —
  * callers must handle/tolerate a rejected promise themselves.

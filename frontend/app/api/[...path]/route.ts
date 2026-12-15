@@ -66,8 +66,9 @@ async function proxyRequest(request: NextRequest, pathSegments: string[], method
         }
 
         const response = await fetch(fullUrl, { method, headers, body });
-        const responseData = await response.text();
-        const nextResponse = new NextResponse(responseData, {
+        // Pass the body through as a stream: the browser starts receiving while the API is still
+        // sending, and large responses are never held in memory here in full.
+        const nextResponse = new NextResponse(response.body, {
             status: response.status,
             statusText: response.statusText,
         });

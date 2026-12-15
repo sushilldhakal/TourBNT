@@ -6,7 +6,7 @@ import {
     isAdminOrSeller,
     isRegularUser,
     UserRole
-} from '@/lib/utils/roles';
+} from '@tourbnt/shared';
 
 /**
  * useRole Hook

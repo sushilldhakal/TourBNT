@@ -1,6 +1,6 @@
 import { db, users } from '../../db';
 import { eq } from 'drizzle-orm';
-import type { SellerInfo } from './userTypes';
+import type { SellerInfo, SellerStatus } from '@tourbnt/shared';
 import { cacheGet, cacheSet, cacheDel } from '../../config/redisClient';
 import { invalidateUser } from '../../services/cacheInvalidation';
 
@@ -72,7 +72,7 @@ export async function removeUser(id: string): Promise<PgUser | undefined> {
   return user;
 }
 
-export function computeSellerStatus(sellerInfo: SellerInfo | null | undefined): 'none' | 'approved' | 'rejected' | 'pending' {
+export function computeSellerStatus(sellerInfo: SellerInfo | null | undefined): SellerStatus {
   if (!sellerInfo) return 'none';
   if (sellerInfo.isApproved) return 'approved';
   if (sellerInfo.rejectionReason) return 'rejected';

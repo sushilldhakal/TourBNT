@@ -1,5 +1,5 @@
-import { UserRole } from './roles';
-import { RoleGroups } from './roles';
+import { UserRole } from '@tourbnt/shared';
+import { RoleGroups } from '@tourbnt/shared';
 
 export const ROUTES = {
     DASHBOARD: '/dashboard',

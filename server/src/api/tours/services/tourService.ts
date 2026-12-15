@@ -1,9 +1,9 @@
 import { db, tours, tourCategories, tourAuthors, globalCategories, users, facts as factsTable, tourItineraryPartners, businessPartners, businessPartnerUnitTypes } from '../../../db';
 import { eq, and, or, ilike, gte, lte, gt, desc, asc, sql, inArray, count, getTableColumns, type SQL } from 'drizzle-orm';
 import createHttpError from 'http-errors';
-import { Tour, isItineraryRole, type StoredItineraryDay, type StoredTourFact } from '../tourTypes';
+import { isItineraryRole, type StoredItineraryDay, type StoredTourFact } from '../tourTypes';
 import { ITINERARY_ROLE_TO_PARTNER_TYPES } from '../../businessPartners/businessPartnerTypes';
-import { cacheGetWithEpoch, cacheSetIfEpoch, getRedisClient } from '../../../config/redisClient';
+import { cacheDel, cacheGetWithEpoch, cacheSetIfEpoch, getRedisClient, tryLock } from '../../../config/redisClient';
 import { invalidateTour } from '../../../services/cacheInvalidation';
 import { ItineraryRequestService } from './itineraryRequestService';
 import { isUuid } from '../../../utils/uuid';
@@ -261,8 +261,9 @@ async function enrichItineraryPartners(itinerary: unknown[]): Promise<unknown[]>
 }
 
 /** Splits raw tour input into columns that live on `tours` vs. the join tables. */
-function splitTourData(tourData: Partial<Tour> & Record<string, unknown>) {
-  const { category, author, ...rest } = tourData as Record<string, unknown>;
+/** `tourData` is the request body after extractTourFields; only known tour columns are kept. */
+function splitTourData(tourData: Record<string, unknown>) {
+  const { category, author, ...rest } = tourData;
 
   const categoryIds = category === undefined ? undefined : (Array.isArray(category) ? category.map(String) : [String(category)]);
   const authorIds = author === undefined ? undefined : (Array.isArray(author) ? author.map(String) : [String(author)]);
@@ -357,40 +358,57 @@ export class TourService {
   }
 
   static async getTourById(tourId: string) {
-    const { value: cached, epoch } = await cacheGetWithEpoch<TourDetail>(TourService.tourCacheKey(tourId));
+    const key = TourService.tourCacheKey(tourId);
+    const { value: cached, epoch } = await cacheGetWithEpoch<TourDetail>(key);
     if (cached) return cached;
 
-    const [tour] = await db.select().from(tours).where(eq(tours.id, tourId)).limit(1);
-    if (!tour) {
-      throw createHttpError(404, 'Tour not found');
+    // When a popular tour's entry expires, only one request rebuilds it; the others wait briefly for
+    // that result instead of all running the same queries at once.
+    const lockKey = `lock:${key}`;
+    const locked = await tryLock(lockKey, 5);
+    if (!locked) {
+      for (let i = 0; i < 6; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        const { value } = await cacheGetWithEpoch<TourDetail>(key);
+        if (value) return value;
+      }
+      // The rebuild is slow or failed: query directly rather than wait any longer.
     }
 
-    const [enriched] = await attachRelations([tour]);
+    try {
+      const [tour] = await db.select().from(tours).where(eq(tours.id, tourId)).limit(1);
+      if (!tour) {
+        throw createHttpError(404, 'Tour not found');
+      }
 
-    // Enrich facts with current data from the master facts table.
-    const factsArr = Array.isArray(enriched.facts) ? enriched.facts : [];
-    if (factsArr.length > 0) {
-      const tourFacts = factsArr as StoredTourFact[];
+      // Authors/categories, master facts and itinerary partners each need only the tour row: fetch them together.
+      const tourFacts = (Array.isArray(tour.facts) ? tour.facts : []) as StoredTourFact[];
       const factIds = tourFacts.map((f) => f.factId).filter((id): id is string => !!id);
-      const masterFacts = factIds.length
-        ? await db.select().from(factsTable).where(inArray(factsTable.id, factIds))
-        : [];
-      const masterById = new Map(masterFacts.map((f) => [f.id, f]));
+      const [[enriched], masterFacts, itinerary] = await Promise.all([
+        attachRelations([tour]),
+        factIds.length ? db.select().from(factsTable).where(inArray(factsTable.id, factIds)) : Promise.resolve([]),
+        enrichItineraryPartners(tour.itinerary ?? []),
+      ]);
 
-      enriched.facts = tourFacts.map((fact) => {
-        const master = fact.factId ? masterById.get(fact.factId) : undefined;
-        if (!master) return fact;
-        return { ...fact, title: master.name, name: master.name, icon: master.icon, field_type: master.fieldType };
-      });
+      // Enrich facts with current data from the master facts table.
+      if (tourFacts.length > 0) {
+        const masterById = new Map(masterFacts.map((f) => [f.id, f]));
+        enriched.facts = tourFacts.map((fact) => {
+          const master = fact.factId ? masterById.get(fact.factId) : undefined;
+          if (!master) return fact;
+          return { ...fact, title: master.name, name: master.name, icon: master.icon, field_type: master.fieldType };
+        });
+      }
+      enriched.itinerary = itinerary;
+
+      await cacheSetIfEpoch(key, enriched, 60, epoch);
+      return enriched;
+    } finally {
+      if (locked) await cacheDel(lockKey);
     }
-
-    enriched.itinerary = await enrichItineraryPartners(enriched.itinerary ?? []);
-
-    await cacheSetIfEpoch(TourService.tourCacheKey(tourId), enriched, 60, epoch);
-    return enriched;
   }
 
-  static async createTour(tourData: Partial<Tour> & Record<string, unknown>, authorId: string) {
+  static async createTour(tourData: Record<string, unknown>, authorId: string) {
     const { columnData, categoryIds } = splitTourData(tourData);
 
     const [newTour] = await db
@@ -408,7 +426,7 @@ export class TourService {
     return enriched;
   }
 
-  static async updateTour(tourId: string, updateData: Partial<Tour> & Record<string, unknown>, authorId?: string) {
+  static async updateTour(tourId: string, updateData: Record<string, unknown>, authorId?: string) {
     const where = authorId
       ? and(eq(tours.id, tourId), inArray(tours.id, db.select({ tourId: tourAuthors.tourId }).from(tourAuthors).where(eq(tourAuthors.userId, authorId))))
       : eq(tours.id, tourId);

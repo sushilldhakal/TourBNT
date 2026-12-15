@@ -1,106 +1,17 @@
 import { api, handleApiError, extractResponseData } from './apiClient';
 
-export type EpgStatusFilter =
-    | 'all'
-    | 'running'
-    | 'upcoming'
-    | 'starting-today'
-    | 'ending-today'
-    | 'completed'
-    | 'cancelled'
-    | 'delayed'
-    | 'attention';
+import type { EpgProjection, EpgScope, EpgStatusFilter } from '@tourbnt/shared';
 
-export type EpgOperationalStatus = 'upcoming' | 'running' | 'completed' | 'cancelled' | 'delayed' | 'attention';
-export type TransportKind = 'flight' | 'road' | 'trek' | 'boat' | 'safari';
-
-/** What one of the caller's own businesses was asked to provide on a day (partner scope). */
-export interface EpgPartnerService {
-    requestId: string;
-    partnerId: string;
-    partnerName: string;
-    role: string;
-    status: string;
-    serviceTime: string | null;
-    serviceEndTime: string | null;
-    headcount: number;
-    unitsRequested: number;
-    capacityConfirmed: number | null;
-    unitType: string | null;
-    counterDate: string | null;
-}
-
-export type EpgScope = 'all' | 'partner';
-
-/** One supplier on one day that has not said yes: declined/expired = problem, countered/pending = waiting. */
-export interface EpgDayIssue {
-    role: string;
-    status: 'declined' | 'expired' | 'countered' | 'pending';
-    partnerName: string;
-}
-
-export interface EpgDay {
-    index: number;
-    dayNumber: number;
-    date: string;
-    dayId?: string;
-    title: string;
-    destination: string;
-    accommodation: string | null;
-    guide: string | null;
-    transport: string | null;
-    vehicle: string | null;
-    activity: string | null;
-    transportKind: TransportKind | null;
-    /** Partner scope only. */
-    services?: EpgPartnerService[];
-    /** Suppliers on this exact day that have not confirmed. Absent when the day is fine. */
-    issues?: EpgDayIssue[];
-}
-
-export interface EpgDeparture {
-    id: string;
-    tourId: string;
-    title: string;
-    code: string;
-    departureLabel: string;
-    destination: string | null;
-    startDate: string;
-    endDate: string;
-    totalDays: number;
-    guestCount: number;
-    bookingCount: number;
-    capacity: number | null;
-    status: EpgOperationalStatus;
-    needsAttention: boolean;
-    delayed: boolean;
-    cancelled: boolean;
-    currentDay: number | null;
-    guideName: string | null;
-    todayStop: EpgDay | null;
-    nextStop: EpgDay | null;
-    issues: string[];
-    days: EpgDay[];
-}
-
-export interface EpgTimeline {
-    scope?: EpgScope;
-    /** Partner scope: the caller's own businesses this view covers. */
-    partners?: { id: string; name: string; type: string }[];
-    from: string;
-    to: string;
-    today: string;
-    dates: string[];
-    truncated: boolean;
-    totalMatched: number;
-    counts: Record<EpgStatusFilter, number>;
-    facets: {
-        destinations: string[];
-        guides: string[];
-        transports: string[];
-    };
-    departures: EpgDeparture[];
-}
+export type {
+    EpgDay,
+    EpgDayIssue,
+    EpgDeparture,
+    EpgOperationalStatus,
+    EpgPartnerService,
+    EpgScope,
+    EpgStatusFilter,
+    TransportKind,
+} from '@tourbnt/shared';
 
 export interface EpgParams {
     from: string;
@@ -120,7 +31,7 @@ export const getOperationsEpg = async (params: EpgParams) => {
         const response = await api.get('/operations/epg', {
             params: Object.fromEntries(Object.entries(params).filter(([, value]) => value !== undefined && value !== '' && value !== 'all')),
         });
-        return extractResponseData<EpgTimeline>(response);
+        return extractResponseData<EpgProjection>(response);
     } catch (error) {
         throw handleApiError(error, 'fetching the tour timeline');
     }

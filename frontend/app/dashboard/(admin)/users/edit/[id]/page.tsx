@@ -21,7 +21,7 @@ import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AdminGuard } from '@/components/dashboard/RoleGuard';
 import { Badge } from '@/components/ui/badge';
-import { UserRole, isAdmin } from '@/lib/utils/roles';
+import { UserRole, isAdmin } from '@tourbnt/shared';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { Gallery } from '@/components/dashboard/gallery/Gallery';
 import { User as UserType } from '@/types/types';
@@ -311,7 +311,7 @@ export default function EditUserPage() {
                             {/* Avatar Section */}
                             <div className="relative group">
                                 <Avatar className="h-32 w-32 border-4 border-background shadow-lg">
-                                    <AvatarImage src={userData?.avatar} alt={userData?.name} />
+                                    <AvatarImage src={userData?.avatar ?? undefined} alt={userData?.name} />
                                     <AvatarFallback className="text-2xl font-semibold">
                                         {getInitials(userData?.name || 'U')}
                                     </AvatarFallback>

@@ -86,27 +86,44 @@ async function sellerSummary(userId: string) {
 
 /** Business listings the user owns, each with its own workload/inventory/reviews/ads. */
 async function partnerListings(userId: string) {
-  const listings = await rows(sql`select id, name, type, approval_status as "approvalStatus", rejection_reason as "rejectionReason", is_active as "isActive",
-    average_rating as "averageRating", approved_review_count as "reviewCount", views, logo from business_partners where owner_id = ${userId} order by created_at asc`);
-
-  return Promise.all(listings.map(async (l) => {
-    const [req, inventory, nextRequests, reviews, ads] = await Promise.all([
-      one(sql`select count(*) filter (where status = 'pending')::int pending, count(*) filter (where status = 'held')::int held, count(*) filter (where status = 'countered')::int countered,
-        count(*) filter (where status = 'confirmed')::int confirmed, count(*) filter (where status = 'declined')::int declined, count(*) filter (where status = 'expired')::int expired,
-        count(*) filter (where status = 'confirmed' and service_date >= current_date and service_date < current_date + 30)::int "upcomingConfirmed"
-        from itinerary_partner_requests where business_partner_id = ${l.id}`),
-      one(sql`select coalesce(sum(total_units), 0)::int "totalUnits", count(*)::int types,
-        coalesce((select unit_label from business_partner_capacity where business_partner_id = ${l.id}), 'unit') as "unitLabel"
-        from business_partner_unit_types where business_partner_id = ${l.id} and is_active`),
-      rows(sql`select r.id, t.title as "tourTitle", r.role, r.service_date::text as "serviceDate", r.service_time as "serviceTime", r.units_requested as "unitsRequested", r.status,
-        r.respond_by_at as "respondByAt", r.hold_expires_at as "holdExpiresAt"
+  // One query per kind of figure, grouped by listing, all run together: the cost no longer grows with
+  // the number of listings the user owns.
+  const owned = sql`(select id from business_partners where owner_id = ${userId})`;
+  const [listings, reqRows, inventoryRows, nextRows, reviewRows, adRows] = await Promise.all([
+    rows(sql`select id, name, type, approval_status as "approvalStatus", rejection_reason as "rejectionReason", is_active as "isActive",
+      average_rating as "averageRating", approved_review_count as "reviewCount", views, logo from business_partners where owner_id = ${userId} order by created_at asc`),
+    rows(sql`select business_partner_id as id, count(*) filter (where status = 'pending')::int pending, count(*) filter (where status = 'held')::int held, count(*) filter (where status = 'countered')::int countered,
+      count(*) filter (where status = 'confirmed')::int confirmed, count(*) filter (where status = 'declined')::int declined, count(*) filter (where status = 'expired')::int expired,
+      count(*) filter (where status = 'confirmed' and service_date >= current_date and service_date < current_date + 30)::int "upcomingConfirmed"
+      from itinerary_partner_requests where business_partner_id in ${owned} group by business_partner_id`),
+    rows(sql`select bp.id, coalesce(sum(ut.total_units), 0)::int "totalUnits", count(ut.business_partner_id)::int types, coalesce(cap.unit_label, 'unit') as "unitLabel"
+      from business_partners bp
+      left join business_partner_unit_types ut on ut.business_partner_id = bp.id and ut.is_active
+      left join business_partner_capacity cap on cap.business_partner_id = bp.id
+      where bp.owner_id = ${userId} group by bp.id, cap.unit_label`),
+    rows(sql`select * from (
+        select r.business_partner_id as "partnerId", r.id, t.title as "tourTitle", r.role, r.service_date::text as "serviceDate", r.service_time as "serviceTime", r.units_requested as "unitsRequested", r.status,
+          r.respond_by_at as "respondByAt", r.hold_expires_at as "holdExpiresAt",
+          row_number() over (partition by r.business_partner_id order by r.service_date asc) as rn
         from itinerary_partner_requests r join tours t on t.id = r.tour_id
-        where r.business_partner_id = ${l.id} and r.status in ('pending','held','countered') order by r.service_date asc limit 5`),
-      one(sql`select count(*) filter (where status = 'pending')::int pending from business_reviews where business_partner_id = ${l.id}`),
-      one(sql`select count(*)::int total, count(*) filter (where campaign_status = 'active' and approval_status = 'approved')::int active,
-        count(*) filter (where approval_status = 'pending')::int pending, coalesce(sum(impression_count), 0)::int impressions, coalesce(sum(click_count), 0)::int clicks
-        from advertisements where business_partner_id = ${l.id}`),
-    ]);
+        where r.business_partner_id in ${owned} and r.status in ('pending','held','countered')
+      ) x where rn <= 5 order by "serviceDate" asc`),
+    rows(sql`select business_partner_id as id, count(*) filter (where status = 'pending')::int pending from business_reviews where business_partner_id in ${owned} group by business_partner_id`),
+    rows(sql`select business_partner_id as id, count(*)::int total, count(*) filter (where campaign_status = 'active' and approval_status = 'approved')::int active,
+      count(*) filter (where approval_status = 'pending')::int pending, coalesce(sum(impression_count), 0)::int impressions, coalesce(sum(click_count), 0)::int clicks
+      from advertisements where business_partner_id in ${owned} group by business_partner_id`),
+  ]);
+
+  const byId = (list: Record<string, unknown>[]) => new Map(list.map((r) => [r.id as string, r]));
+  const reqById = byId(reqRows), inventoryById = byId(inventoryRows), reviewsById = byId(reviewRows), adsById = byId(adRows);
+
+  return listings.map((l) => {
+    const id = l.id as string;
+    const req = reqById.get(id) ?? {};
+    const inventory = inventoryById.get(id) ?? { unitLabel: 'unit' };
+    const reviews = reviewsById.get(id) ?? {};
+    const ads = adsById.get(id) ?? {};
+    const nextRequests = nextRows.filter((r) => r.partnerId === id).map(({ partnerId: _p, rn: _rn, ...r }) => r);
     const impressions = n(ads.impressions);
     return {
       ...l,
@@ -117,7 +134,7 @@ async function partnerListings(userId: string) {
       pendingReviews: n(reviews.pending),
       ads: { total: n(ads.total), active: n(ads.active), pending: n(ads.pending), impressions, clicks: n(ads.clicks), ctr: impressions ? Math.round((n(ads.clicks) / impressions) * 1000) / 10 : 0 },
     };
-  }));
+  });
 }
 
 export const getDashboardSummary = async (req: Request, res: Response, next: NextFunction) => {

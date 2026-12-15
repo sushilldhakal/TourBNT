@@ -93,6 +93,8 @@ jobs:
 
             echo "♻️  Reloading PM2 processes (zero-downtime)..."
             pm2 startOrReload server/ecosystem.config.js --update-env
+            # A reload keeps the running worker count, so apply the one in ecosystem.config.js.
+            pm2 scale tourbnt-server "$(node -p "require('./server/ecosystem.config.js').apps[0].instances")" || true
             pm2 startOrReload frontend/ecosystem.config.js --update-env
             pm2 save
 

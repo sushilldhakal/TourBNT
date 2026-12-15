@@ -31,7 +31,7 @@ import {
     CommandItem,
 } from '@/components/ui/command';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { isAdmin } from '@/lib/utils/roles';
+import { isAdmin } from '@tourbnt/shared';
 import { useMyBusinessPartners } from '@/lib/queries';
 import { baseNavigationItems, getFlatNavigationForSearch } from './dashboardNavigation';
 import type { DashboardHeaderProps } from '@/types/dashboard';
@@ -393,7 +393,7 @@ export function DashboardHeader({ onToggleSidebar, onLogout }: DashboardHeaderPr
                 <DropdownMenuTrigger asChild>
                     <Button variant="ghost" className="relative h-10 w-10 rounded-full">
                         <Avatar className="h-10 w-10">
-                            <AvatarImage src={user?.avatar} alt={user?.name || 'User'} />
+                            <AvatarImage src={user?.avatar ?? undefined} alt={user?.name || 'User'} />
                             <AvatarFallback>
                                 {user?.name?.charAt(0).toUpperCase() || userEmail?.charAt(0).toUpperCase() || 'U'}
                             </AvatarFallback>

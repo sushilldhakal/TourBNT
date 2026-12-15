@@ -1,5 +1,5 @@
 import { db, tours } from '../db';
-import { eq, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import { getRedisClient } from '../config/redisClient';
 
 const DIRTY_SET_KEY = 'tour:views:dirty';
@@ -7,9 +7,8 @@ const pendingKey = (tourId: string) => `tour:views:pending:${tourId}`;
 
 /**
  * Applies every tour's buffered view count (see TourService.incrementTourViews)
- * to Postgres in one pass, then clears it. Best-effort: a tour whose flush
- * fails is left dirty and picked up on the next tick rather than losing the
- * count.
+ * to Postgres in one statement, then clears it. Best-effort: if the update
+ * fails, the counts are put back and retried on the next tick.
  */
 export async function flushViewCounters(): Promise<void> {
   const redis = getRedisClient();
@@ -22,21 +21,32 @@ export async function flushViewCounters(): Promise<void> {
   }
   if (tourIds.length === 0) return;
 
-  for (const tourId of tourIds) {
-    try {
-      // Atomically read the accumulated count and reset it to 0, so a view
-      // buffered mid-flush isn't lost — it lands in the *next* tick's read.
-      const raw = await redis.getset(pendingKey(tourId), '0');
-      const delta = parseInt(raw ?? '0', 10) || 0;
+  // Read-and-reset every buffered count in one round trip (GETSET to 0, so a view buffered
+  // mid-flush lands in the next tick instead of being lost).
+  let deltas: Array<[string, number]>;
+  try {
+    const results = (await redis.pipeline(tourIds.map((id) => ['getset', pendingKey(id), '0'])).exec()) ?? [];
+    deltas = tourIds
+      .map((id, i): [string, number] => [id, parseInt(String(results[i]?.[1] ?? '0'), 10) || 0])
+      .filter(([, delta]) => delta > 0);
+  } catch (err) {
+    console.error('View counter flush: could not read counts:', (err as Error).message);
+    return;
+  }
 
-      if (delta > 0) {
-        await db.update(tours).set({ views: sql`${tours.views} + ${delta}` }).where(eq(tours.id, tourId));
-      }
-      await redis.srem(DIRTY_SET_KEY, tourId);
+  if (deltas.length > 0) {
+    try {
+      const values = sql.join(deltas.map(([id, delta]) => sql`(${id}::text, ${delta}::int)`), sql`, `);
+      await db.execute(sql`update ${tours} set views = ${tours.views} + v.delta from (values ${values}) as v(id, delta) where ${tours.id} = v.id`);
     } catch (err) {
-      console.error(`View counter flush failed for tour ${tourId}, will retry next tick:`, (err as Error).message);
+      // Put the counts back so the next tick retries them; the tours stay in the dirty set.
+      console.error('View counter flush failed, will retry next tick:', (err as Error).message);
+      await redis.pipeline(deltas.map(([id, delta]) => ['incrby', pendingKey(id), delta])).exec().catch(() => undefined);
+      return;
     }
   }
+
+  await redis.srem(DIRTY_SET_KEY, ...tourIds).catch((err) => console.error('View counter flush: could not clear dirty set:', (err as Error).message));
 }
 
 let intervalHandle: ReturnType<typeof setInterval> | undefined;

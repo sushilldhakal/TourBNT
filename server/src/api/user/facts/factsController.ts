@@ -1,6 +1,6 @@
 import { Response, Request, NextFunction } from 'express';
-import { db, facts, tours } from '../../../db';
-import { eq, desc, inArray, count, sql } from 'drizzle-orm';
+import { db, facts } from '../../../db';
+import { eq, desc, inArray, count } from 'drizzle-orm';
 import {
   sendSuccess,
   sendPaginatedResponse,
@@ -12,7 +12,7 @@ import {
   sendValidationError,
 } from '../../../utils/apiResponse';
 import { invalidateTours } from '../../../services/cacheInvalidation';
-import type { StoredTourFact } from '../../tours/tourTypes';
+import { patchTourSnapshots } from '../../tours/utils/tourSnapshots';
 
 export const getUserFacts = async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -142,23 +142,12 @@ export const updateFacts = async (req: Request, res: Response, next: NextFunctio
       .returning();
 
     // Cascade update to all tours that embed a snapshot of this fact.
-    const affectedTours = await db
-      .select({ id: tours.id, facts: tours.facts })
-      .from(tours)
-      .where(sql`EXISTS (SELECT 1 FROM jsonb_array_elements(${tours.facts}) elem WHERE elem->>'factId' = ${factId})`);
-
-    for (const tour of affectedTours) {
-      const updatedTourFacts = ((tour.facts ?? []) as StoredTourFact[]).map((f) =>
-        f.factId === factId ? { ...f, title: updatedFact.name, icon: updatedFact.icon, field_type: updatedFact.fieldType } : f
-      );
-      await db.update(tours).set({ facts: updatedTourFacts, updatedAt: new Date() }).where(eq(tours.id, tour.id));
-    }
-
-    await invalidateTours(affectedTours.map((t) => t.id));
+    const affectedTourIds = await patchTourSnapshots('facts', 'factId', factId, { title: updatedFact.name, icon: updatedFact.icon, field_type: updatedFact.fieldType });
+    await invalidateTours(affectedTourIds);
 
     sendSuccess(res, {
       facts: updatedFact,
-      toursUpdated: affectedTours.length,
+      toursUpdated: affectedTourIds.length,
     }, 'Fact updated successfully');
   } catch (error) {
     console.error('Error updating fact:', error);

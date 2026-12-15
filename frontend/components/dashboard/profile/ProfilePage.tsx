@@ -164,7 +164,7 @@ export function ProfilePage() {
     });
 
     useEffect(() => {
-        const uid = (user as UserType)?._id ?? (user as { id?: string })?.id;
+        const uid = user?.id;
         if (!uid) return;
         const bankDetails = (user?.sellerInfo as { bankDetails?: { bankName?: string; accountNumber?: string; accountHolderName?: string; branchCode?: string } })?.bankDetails;
         const u = user as UserType & { phone?: string | number };
@@ -178,7 +178,7 @@ export function ProfilePage() {
             branchCode: bankDetails?.branchCode || '',
         });
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [(user as UserType)?._id ?? (user as { id?: string })?.id]);
+    }, [user?.id]);
 
     const onProfileSubmit = async (data: ProfileFormData) => {
         const formData = new FormData();

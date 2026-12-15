@@ -1,3 +1,4 @@
+import type { Role } from '@tourbnt/shared';
 import { userRoleEnum } from '../db';
 
 /**
@@ -22,3 +23,7 @@ export function coerceUserRole(value: unknown, fallback: UserRole): UserRole {
   }
   return fallback;
 }
+
+// Fails to compile when the database enum and the shared role list (@tourbnt/shared) drift apart.
+const rolesMatch: [UserRole, Role] extends [Role, UserRole] ? true : never = true;
+void rolesMatch;
