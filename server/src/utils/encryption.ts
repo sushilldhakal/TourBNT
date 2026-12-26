@@ -7,7 +7,11 @@ dotenv.config();
 // Get encryption key from environment variable or use a default (in production, always use env variable)
 // Using a fixed default key for development - in production, this should ALWAYS be an environment variable
 const DEFAULT_KEY = 'this-is-a-32-char-development-key!';
-const ENCRYPTION_KEY = process.env.ENCRYPTION_KEY || DEFAULT_KEY; 
+const ENCRYPTION_KEY = process.env.ENCRYPTION_KEY || DEFAULT_KEY;
+if (!process.env.ENCRYPTION_KEY && process.env.NODE_ENV === 'production') {
+  // The default key is in this public repository, so anything encrypted with it is effectively plain text.
+  console.error('[encryption] ENCRYPTION_KEY is not set: stored API keys are encrypted with the public development key.');
+}
 const IV_LENGTH = 16; // For AES, this is always 16 bytes
 
 // Create a fixed-length key using a consistent method

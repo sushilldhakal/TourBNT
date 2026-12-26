@@ -125,7 +125,7 @@ async function assertCanDiscountTours(requester: Requester, tourIds: string[]) {
 }
 
 /** Validates the fields of a create or (partial) update and returns what to write. */
-async function parseInput(input: PromoInput, requester: Requester, partial: boolean) {
+async function parseInput(input: PromoInput, requester: Requester, partial: boolean, existing?: PromoRow) {
   const out: Partial<typeof promoCodes.$inferInsert> = {};
 
   if (!partial || input.code !== undefined) {
@@ -142,15 +142,21 @@ async function parseInput(input: PromoInput, requester: Requester, partial: bool
     if (v == null) throw createHttpError(400, 'discountValue is required.');
     out.discountValue = v;
   }
-  const type = out.discountType ?? (input.discountType as string | undefined);
-  if (out.discountValue != null && (type ?? 'percentage') === 'percentage' && out.discountValue > 100) throw createHttpError(400, 'A percentage discount cannot be more than 100.');
+  // Check the type and value the code will have after this write, falling back to the stored ones: on a partial
+  // update, switching a $500 fixed code to 'percentage' made it 500% (100%) off, and raising a fixed code above
+  // 100 was refused as if it were a percentage.
+  const type = out.discountType ?? existing?.discountType;
+  const value = out.discountValue ?? existing?.discountValue;
+  if (value != null && type === 'percentage' && value > 100) throw createHttpError(400, 'A percentage discount cannot be more than 100.');
 
   if (input.description !== undefined) out.description = input.description ? String(input.description).slice(0, 300) : null;
   if (input.maxDiscountAmount !== undefined) out.maxDiscountAmount = optionalNumber(input.maxDiscountAmount, 'maxDiscountAmount', { min: 0.01 });
   if (input.minBookingAmount !== undefined) out.minBookingAmount = optionalNumber(input.minBookingAmount, 'minBookingAmount', { min: 0 });
   if (input.startsAt !== undefined) out.startsAt = optionalDate(input.startsAt, 'startsAt');
   if (input.expiresAt !== undefined) out.expiresAt = optionalDate(input.expiresAt, 'expiresAt');
-  if (out.startsAt && out.expiresAt && out.expiresAt <= out.startsAt) throw createHttpError(400, 'The expiry date must be after the start date.');
+  const startsAt = out.startsAt !== undefined ? out.startsAt : existing?.startsAt;
+  const expiresAt = out.expiresAt !== undefined ? out.expiresAt : existing?.expiresAt;
+  if (startsAt && expiresAt && expiresAt <= startsAt) throw createHttpError(400, 'The expiry date must be after the start date.');
   if (input.maxUses !== undefined) out.maxUses = optionalNumber(input.maxUses, 'maxUses', { min: 1, integer: true });
   if (input.isActive !== undefined) out.isActive = input.isActive === true || input.isActive === 'true';
   if (input.tourIds !== undefined) {
@@ -185,8 +191,8 @@ async function loadOwned(requester: Requester, id: string): Promise<PromoRow> {
 }
 
 export async function updatePromo(requester: Requester, id: string, input: PromoInput) {
-  await loadOwned(requester, id);
-  const values = await parseInput(input, requester, true);
+  const existing = await loadOwned(requester, id);
+  const values = await parseInput(input, requester, true, existing);
   try {
     const [row] = await db.update(promoCodes).set({ ...values, updatedAt: new Date() }).where(eq(promoCodes.id, id)).returning();
     return row;

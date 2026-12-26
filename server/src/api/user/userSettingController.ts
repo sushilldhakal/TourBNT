@@ -83,31 +83,16 @@ export const getDecryptedApiKey = async (req: Request, res: Response) => {
       return sendNotFoundError(res, 'Settings not found');
     }
 
+    // Only ever the caller's OWN saved key. This used to fall back to the platform's OPENAI_API_KEY (and copy it
+    // into the caller's settings) whenever they had none saved, so any signed-up account could read the
+    // platform's secret key here.
     let decryptedKey = '';
-    let fallbackKey = '';
-    let updates: Partial<typeof userSettings.$inferInsert> | undefined;
-
     switch (keyType) {
       case 'openai_api_key':
         decryptedKey = decrypt(settings.openaiApiKey || '');
-        fallbackKey = process.env.OPENAI_API_KEY || '';
         break;
       default:
         return sendValidationError(res, 'Invalid key type requested');
-    }
-
-    if (!decryptedKey && fallbackKey) {
-      decryptedKey = fallbackKey;
-
-      switch (keyType) {
-        case 'openai_api_key':
-          updates = { openaiApiKey: encrypt(fallbackKey) };
-          break;
-      }
-
-      if (updates) {
-        await db.update(userSettings).set({ ...updates, updatedAt: new Date() }).where(eq(userSettings.userId, userId));
-      }
     }
 
     sendSuccess(res, { key: decryptedKey }, 'Decrypted API key retrieved successfully');
