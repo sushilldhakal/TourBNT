@@ -3,8 +3,11 @@ import { db, reviews, reviewReplies, tours, tourAuthors, users, bookings } from 
 import { eq, and, or, ilike, desc, asc, avg, count, inArray, sql, type SQLWrapper } from 'drizzle-orm';
 import { sendSuccess } from '../../utils/apiResponse';
 import { invalidateTour } from '../../services/cacheInvalidation';
+import { optionalViewer } from '../../middlewares/optionalViewer';
 
-const USER_COLUMNS = { id: users.id, name: users.name, email: users.email, avatar: users.avatar, roles: users.role } as const;
+// No email: these rows go out on public pages (tour reviews, replies, the reviews feed), and listed every
+// reviewer's email address to anyone.
+const USER_COLUMNS = { id: users.id, name: users.name, avatar: users.avatar, roles: users.role } as const;
 
 /** Recomputes and persists a tour's averageRating/reviewCount/approvedReviewCount. */
 async function recalculateTourRating(tourId: string) {
@@ -66,11 +69,12 @@ export const getAllApprovedReviews = async (req: Request, res: Response) => {
   try {
     const { page, limit, skip } = req.pagination || { page: 1, limit: 10, skip: 0 };
     const pageLimit = typeof limit === 'number' ? limit : 10;
-    const status = (req.filters?.status as string) || 'approved';
+    // Public and cached: only approved reviews, whatever ?status asks for (pending/rejected leaked here).
+    const status = 'approved' as const;
     const sortField = req.sort?.field === 'rating' ? reviews.rating : reviews.createdAt;
     const sortOrderFn = req.sort?.order === 'asc' ? asc : desc;
 
-    const where = eq(reviews.status, status as 'pending' | 'approved' | 'rejected');
+    const where = eq(reviews.status, status);
 
     const [rows, [{ value: total }]] = await Promise.all([
       db
@@ -145,14 +149,20 @@ export const getReviewEligibility = async (req: Request, res: Response) => {
 export const addReview = async (req: Request, res: Response) => {
   try {
     const { tourId } = req.params;
-    const { rating, comment } = req.body;
+    const { comment } = req.body;
+    // Number() and isFinite: a non-numeric rating ("abc") passed the range check as NaN, was stored as NaN and
+    // turned the tour's average rating into NaN.
+    const rating = Number(req.body.rating);
     const userId = req.user?.id;
 
     if (!userId) {
       return res.status(401).json({ message: 'You must be logged in to add a review' });
     }
-    if (!rating || rating < 0.5 || rating > 5) {
+    if (!Number.isFinite(rating) || rating < 0.5 || rating > 5) {
       return res.status(400).json({ message: 'Rating must be between 0.5 and 5' });
+    }
+    if (comment !== undefined && comment !== null && typeof comment !== 'string') {
+      return res.status(400).json({ message: 'Comment must be text' });
     }
 
     const [tour] = await db.select({ id: tours.id }).from(tours).where(eq(tours.id, tourId)).limit(1);
@@ -195,7 +205,7 @@ export const addReview = async (req: Request, res: Response) => {
     });
   } catch (error) {
     console.error('Error in addReview:', error);
-    res.status(500).json({ message: 'Failed to add review', error });
+    res.status(500).json({ message: 'Failed to add review' });
   }
 };
 
@@ -203,17 +213,28 @@ export const addReview = async (req: Request, res: Response) => {
 export const getTourReviews = async (req: Request, res: Response) => {
   try {
     const { tourId } = req.params;
-    const page = parseInt(req.query.page as string) || 1;
-    const limit = parseInt(req.query.limit as string) || 10;
+    const page = Math.max(1, parseInt(req.query.page as string) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit as string) || 10));
     const skip = (page - 1) * limit;
-    const status = (req.query.status as string) || 'all';
+    const requested = typeof req.query.status === 'string' ? req.query.status : 'approved';
 
     const [tour] = await db.select({ averageRating: tours.averageRating, reviewCount: tours.reviewCount, approvedReviewCount: tours.approvedReviewCount }).from(tours).where(eq(tours.id, tourId)).limit(1);
     if (!tour) {
       return res.status(404).json({ message: 'Tour not found' });
     }
 
-    const where = status === 'all' ? eq(reviews.tourId, tourId) : and(eq(reviews.tourId, tourId), eq(reviews.status, status as 'pending' | 'approved' | 'rejected'));
+    // This route is public. Reviews waiting for moderation (or rejected) are only for admins and the tour's
+    // authors; everyone else gets approved reviews whatever they ask for. It used to default to 'all', so
+    // anyone could read unmoderated and rejected reviews.
+    let status: 'all' | 'pending' | 'approved' | 'rejected' = 'approved';
+    if (requested === 'all' || requested === 'pending' || requested === 'rejected') {
+      const viewer = await optionalViewer(req);
+      const isModerator = !!viewer && (viewer.isAdmin || (await db.select({ u: tourAuthors.userId }).from(tourAuthors)
+        .where(and(eq(tourAuthors.tourId, tourId), eq(tourAuthors.userId, viewer.id))).limit(1)).length > 0);
+      if (isModerator) status = requested;
+    }
+
+    const where = status === 'all' ? eq(reviews.tourId, tourId) : and(eq(reviews.tourId, tourId), eq(reviews.status, status));
 
     const [rows, [{ value: totalItems }]] = await Promise.all([
       db
