@@ -11,8 +11,10 @@ import {
     resetPassword
 } from '../user/userController';
 import { requireHuman } from '../../middlewares/turnstile';
+import { rejectInvalid } from '../../middlewares/validate';
 
 const authRouter = express.Router();
+
 
 /**
  * @swagger
@@ -83,6 +85,7 @@ authRouter.post(
         body('email').isEmail().withMessage('Valid email is required'),
         body('password').isLength({ min: 6 }).withMessage('Password must be at least 6 characters')
     ],
+    rejectInvalid,
     createUser
 );
 
@@ -165,6 +168,7 @@ authRouter.post(
         body('email').isEmail().withMessage('Valid email is required'),
         body('password').isLength({ min: 6 }).withMessage('Password must be at least 6 characters')
     ],
+    rejectInvalid,
     loginUser
 );
 
@@ -209,6 +213,7 @@ authRouter.post(
     '/verify-email',
     authLimiter,
     [body('token').notEmpty().withMessage('Token is required')],
+    rejectInvalid,
     verifyUser
 );
 
@@ -250,6 +255,7 @@ authRouter.post(
     authLimiter,
     requireHuman(),
     [body('email').isEmail().withMessage('Valid email is required')],
+    rejectInvalid,
     forgotPassword
 );
 
@@ -298,6 +304,7 @@ authRouter.post(
         body('token').notEmpty().withMessage('Token is required'),
         body('password').isLength({ min: 6 }).withMessage('Password must be at least 6 characters')
     ],
+    rejectInvalid,
     resetPassword
 );
 

@@ -20,6 +20,7 @@ import { ensureMediaFolder } from '../../services/mediaFolderService';
 import * as notifications from '../notifications/notificationController';
 import type { BusinessPartnerType } from './businessPartnerTypes';
 import { invalidateBusinessPartner } from '../../services/cacheInvalidation';
+import { clearCachedUser } from '../user/userRepo.pg';
 
 type BusinessPartnerRow = typeof businessPartners.$inferSelect;
 
@@ -404,6 +405,7 @@ export const approveBusinessPartner = async (req: Request, res: Response, next: 
     const [owner] = await db.select({ role: users.role }).from(users).where(eq(users.id, existing.ownerId)).limit(1);
     if (owner && owner.role !== 'admin' && owner.role !== 'seller') {
       await db.update(users).set({ role: existing.type, updatedAt: new Date() }).where(eq(users.id, existing.ownerId));
+      await clearCachedUser(existing.ownerId);
     }
 
     // Create their tour-media R2 folder now, so it's ready before their first upload.

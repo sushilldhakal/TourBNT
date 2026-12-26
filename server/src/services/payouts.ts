@@ -1,6 +1,7 @@
 import createHttpError from 'http-errors';
 import { and, asc, desc, eq, gte, inArray, isNull, lt, sql } from 'drizzle-orm';
 import { db, appSettings, bookings, payouts, tourAuthors, users } from '../db';
+import { clearCachedUser } from '../api/user/userRepo.pg';
 
 /**
  * Seller commission and payouts.
@@ -51,6 +52,7 @@ export async function getSellerCommissionRate(sellerId: string): Promise<number>
 export async function setSellerCommissionRate(sellerId: string, rate: unknown): Promise<number | null> {
   const value = rate === null || rate === '' || rate === undefined ? null : assertRate(rate);
   const updated = await db.update(users).set({ commissionRate: value, updatedAt: new Date() }).where(eq(users.id, sellerId)).returning({ id: users.id });
+  await clearCachedUser(sellerId);
   if (updated.length === 0) throw createHttpError(404, 'Seller not found.');
   return value;
 }

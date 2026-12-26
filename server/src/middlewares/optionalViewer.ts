@@ -15,7 +15,9 @@ export async function optionalViewer(req: Request): Promise<{ id: string; isAdmi
   if (!token) return null;
   let id: string | undefined;
   try {
-    id = (verify(token, config.jwtSecret) as { sub?: string }).sub;
+    const decoded = verify(token, config.jwtSecret) as { sub?: string; purpose?: string };
+    // A token with a purpose is an email link (password reset, verification), not a session.
+    id = decoded.purpose === undefined ? decoded.sub : undefined;
   } catch {
     return null;
   }

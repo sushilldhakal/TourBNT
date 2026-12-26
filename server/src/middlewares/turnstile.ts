@@ -19,7 +19,8 @@ function isSignedIn(req: Request): boolean {
   const token = req.cookies?.[COOKIE_NAMES.AUTH_TOKEN];
   if (!token) return false;
   try {
-    return !!(verify(token, config.jwtSecret) as { sub?: string })?.sub;
+    const decoded = verify(token, config.jwtSecret) as { sub?: string; purpose?: string };
+    return !!decoded?.sub && decoded.purpose === undefined;
   } catch {
     return false;
   }

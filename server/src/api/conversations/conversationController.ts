@@ -16,8 +16,8 @@ function getOptionalRequester(req: Request): RequesterUser | undefined {
   const token = req.cookies?.[COOKIE_NAMES.AUTH_TOKEN];
   if (!token) return undefined;
   try {
-    const decoded = verify(token, config.jwtSecret) as JwtPayload & { roles?: unknown };
-    if (!decoded?.sub) return undefined;
+    const decoded = verify(token, config.jwtSecret) as JwtPayload & { roles?: unknown; purpose?: unknown };
+    if (!decoded?.sub || decoded.purpose !== undefined) return undefined;
     const roles = Array.isArray(decoded.roles) ? decoded.roles.map(String) : decoded.roles ? [String(decoded.roles)] : [];
     return { id: decoded.sub as string, roles };
   } catch {

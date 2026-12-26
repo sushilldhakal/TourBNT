@@ -4,6 +4,7 @@ import { eq, and, or, ilike, ne, desc, isNull, isNotNull, inArray, sql } from 'd
 import type { SellerInfo } from '@tourbnt/shared';
 import * as notifications from '../../notifications/notificationController';
 import { isApprovalStatus } from '../../../db/enums';
+import { clearCachedUser } from '../../user/userRepo.pg';
 
 // Get all approved destinations (public)
 /**
@@ -304,6 +305,7 @@ export const submitDestination = async (req: Request, res: Response) => {
       const destinationList = sellerInfo.destination || [];
       destinationList.push({ destinationId: destination.id, destinationName: destination.name, isActive: false, isApproved: false, approvalStatus: 'pending', addedAt: new Date() });
       await db.update(users).set({ sellerInfo: { ...sellerInfo, destination: destinationList }, updatedAt: new Date() }).where(eq(users.id, createdBy));
+      await clearCachedUser(createdBy);
     }
 
     res.status(201).json({ success: true, message: 'Destination submitted for approval', data: destination });
@@ -386,6 +388,7 @@ const syncUserDestinationStatus = async (createdBy: string | null, destinationId
   if (!entry) return;
   Object.assign(entry, patch);
   await db.update(users).set({ sellerInfo: { ...sellerInfo, destination: destinationList }, updatedAt: new Date() }).where(eq(users.id, createdBy));
+  await clearCachedUser(createdBy);
 };
 
 // Admin: Approve destination
@@ -799,6 +802,7 @@ export const addExistingDestinationToSeller = async (req: Request, res: Response
       }
 
       await db.update(users).set({ sellerInfo: { ...sellerInfo, destination: destinationList }, updatedAt: new Date() }).where(eq(users.id, sellerId));
+      await clearCachedUser(sellerId);
     }
 
     const prefs = await db.select().from(sellerDestinationPreferences).where(eq(sellerDestinationPreferences.sellerId, sellerId));
@@ -847,6 +851,7 @@ export const toggleDestinationActiveStatus = async (req: Request, res: Response)
     if (!entry) {
       destinationList.push({ destinationId, destinationName: globalDestination.name, isActive: isApproved, isApproved, approvalStatus: globalDestination.approvalStatus, addedAt: new Date() });
       await db.update(users).set({ sellerInfo: { ...sellerInfo, destination: destinationList }, updatedAt: new Date() }).where(eq(users.id, sellerId));
+      await clearCachedUser(sellerId);
 
       return res.json({
         success: true,
@@ -864,6 +869,7 @@ export const toggleDestinationActiveStatus = async (req: Request, res: Response)
 
     entry.isActive = !entry.isActive;
     await db.update(users).set({ sellerInfo: { ...sellerInfo, destination: destinationList }, updatedAt: new Date() }).where(eq(users.id, sellerId));
+    await clearCachedUser(sellerId);
 
     res.json({
       success: true,
@@ -1002,6 +1008,7 @@ export const removeExistingDestinationFromSeller = async (req: Request, res: Res
           if (entry) {
             entry.isActive = false;
             await db.update(users).set({ sellerInfo, updatedAt: new Date() }).where(eq(users.id, sellerId));
+            await clearCachedUser(sellerId);
           }
         }
 
@@ -1016,6 +1023,7 @@ export const removeExistingDestinationFromSeller = async (req: Request, res: Res
         if (user && sellerInfo?.destination) {
           const filtered = sellerInfo.destination.filter((d) => d.destinationId !== destinationId);
           await db.update(users).set({ sellerInfo: { ...sellerInfo, destination: filtered }, updatedAt: new Date() }).where(eq(users.id, sellerId));
+          await clearCachedUser(sellerId);
         }
 
         res.json({ success: true, message: 'Destination deleted successfully' });
@@ -1044,6 +1052,7 @@ export const removeExistingDestinationFromSeller = async (req: Request, res: Res
       const filtered = sellerInfo.destination.filter((d) => d.destinationId !== destinationId);
       if (filtered.length < sellerInfo.destination.length) {
         await db.update(users).set({ sellerInfo: { ...sellerInfo, destination: filtered }, updatedAt: new Date() }).where(eq(users.id, sellerId));
+        await clearCachedUser(sellerId);
       }
     }
 

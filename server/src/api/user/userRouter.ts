@@ -25,6 +25,8 @@ import { paginationMiddleware } from "../../middlewares/pagination";
 import { filterSortMiddleware } from "../../middlewares/filterSort";
 import { uploadNone, uploadAvatar as uploadAvatarMiddleware, uploadSellerDocs } from '../../middlewares/multer';
 import { authLimiter } from '../../middlewares/rateLimiter';
+import { requireHuman } from '../../middlewares/turnstile';
+import { rejectInvalid } from '../../middlewares/validate';
 import { sendValidationError } from '../../utils/apiResponse';
 import {
   addWishlist,
@@ -50,13 +52,17 @@ const userRouter = express.Router();
  *     tags: [Users]
  *     deprecated: true
  */
+// Same checks as /auth/login. Without requireHuman this old path skipped the bot check, so it could be
+// used to brute-force passwords around it.
 userRouter.post(
   '/login',
   authLimiter,
+  requireHuman(),
   [
     body('email').isEmail().withMessage('Valid email is required'),
     body('password').isLength({ min: 6 }).withMessage('Password must be at least 6 characters')
   ],
+  rejectInvalid,
   loginUser
 );
 

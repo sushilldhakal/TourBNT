@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { db, users, businessPartners } from '../db';
 import { eq } from 'drizzle-orm';
+import { clearCachedUser } from '../api/user/userRepo.pg';
 
 /** Turns a company/display name into a URL- and R2-key-safe slug. */
 const slugify = (input: string): string =>
@@ -53,5 +54,6 @@ export async function ensureMediaFolder(userId: string, preferredName?: string):
   }
 
   await db.update(users).set({ mediaFolder: slug, updatedAt: new Date() }).where(eq(users.id, userId));
+  await clearCachedUser(userId);
   return slug;
 }

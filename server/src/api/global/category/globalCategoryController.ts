@@ -3,6 +3,7 @@ import { db, globalCategories, sellerCategoryPreferences, sellerSettings, users,
 import { eq, and, or, ilike, desc, inArray, sql } from 'drizzle-orm';
 import type { SellerInfo } from '@tourbnt/shared';
 import { isApprovalStatus } from '../../../db/enums';
+import { clearCachedUser } from '../../user/userRepo.pg';
 
 type CategoryRow = typeof globalCategories.$inferSelect;
 
@@ -318,6 +319,7 @@ export const submitCategory = async (req: Request, res: Response): Promise<void>
         addedAt: new Date(),
       });
       await db.update(users).set({ sellerInfo: { ...sellerInfo, category: categoryList }, updatedAt: new Date() }).where(eq(users.id, createdBy));
+      await clearCachedUser(createdBy);
     }
 
     res.status(201).json({ success: true, message: 'Category submitted for approval', data: category });
@@ -460,6 +462,7 @@ const syncUserCategoryStatus = async (createdBy: string | null, categoryId: stri
   if (!entry) return;
   Object.assign(entry, patch);
   await db.update(users).set({ sellerInfo: { ...sellerInfo, category: categoryList }, updatedAt: new Date() }).where(eq(users.id, createdBy));
+  await clearCachedUser(createdBy);
 };
 
 // Admin: Approve category
@@ -782,6 +785,7 @@ export const addExistingCategoryToSeller = async (req: Request, res: Response): 
       }
 
       await db.update(users).set({ sellerInfo: { ...sellerInfo, category: categoryList }, updatedAt: new Date() }).where(eq(users.id, sellerId));
+      await clearCachedUser(sellerId);
     }
 
     const prefs = await db.select().from(sellerCategoryPreferences).where(eq(sellerCategoryPreferences.sellerId, sellerId));
@@ -830,6 +834,7 @@ export const toggleCategoryActiveStatus = async (req: Request, res: Response) =>
     if (!entry) {
       categoryList.push({ categoryId, categoryName: globalCategory.name, isActive: isApproved, isApproved, approvalStatus: globalCategory.approvalStatus, addedAt: new Date() });
       await db.update(users).set({ sellerInfo: { ...sellerInfo, category: categoryList }, updatedAt: new Date() }).where(eq(users.id, sellerId));
+      await clearCachedUser(sellerId);
 
       return res.json({
         success: true,
@@ -847,6 +852,7 @@ export const toggleCategoryActiveStatus = async (req: Request, res: Response) =>
 
     entry.isActive = !entry.isActive;
     await db.update(users).set({ sellerInfo: { ...sellerInfo, category: categoryList }, updatedAt: new Date() }).where(eq(users.id, sellerId));
+    await clearCachedUser(sellerId);
 
     res.json({
       success: true,
@@ -887,6 +893,7 @@ export const removeExistingCategoryFromSeller = async (req: Request, res: Respon
     const categoryName = categoryList[idx].categoryName;
     categoryList.splice(idx, 1);
     await db.update(users).set({ sellerInfo: { ...sellerInfo, category: categoryList }, updatedAt: new Date() }).where(eq(users.id, sellerId));
+    await clearCachedUser(sellerId);
 
     await db.update(globalCategories).set({ usageCount: sql`greatest(${globalCategories.usageCount} - 1, 0)` }).where(eq(globalCategories.id, categoryId));
 

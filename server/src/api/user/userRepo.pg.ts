@@ -1,5 +1,5 @@
 import { db, users } from '../../db';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import type { SellerInfo, SellerStatus } from '@tourbnt/shared';
 import { cacheGet, cacheSet, cacheDel } from '../../config/redisClient';
 import { invalidateUser } from '../../services/cacheInvalidation';
@@ -12,8 +12,18 @@ import { invalidateUser } from '../../services/cacheInvalidation';
 export type PgUser = typeof users.$inferSelect;
 export type NewPgUser = typeof users.$inferInsert;
 
+/**
+ * Case-insensitive: older rows were stored with the casing typed at sign-up, so "Ann@x.com" must still match
+ * "ann@x.com" (new writes are lower-cased). An exact match wins if two rows differ only by case.
+ */
 export async function findUserByEmail(email: string): Promise<PgUser | undefined> {
-  const [user] = await db.select().from(users).where(eq(users.email, email)).limit(1);
+  const wanted = email.trim();
+  const [user] = await db
+    .select()
+    .from(users)
+    .where(sql`lower(${users.email}) = lower(${wanted})`)
+    .orderBy(sql`(${users.email} = ${wanted}) desc`, users.createdAt)
+    .limit(1);
   return user;
 }
 
@@ -40,6 +50,15 @@ export async function findUserByIdCached(id: string): Promise<PgUser | undefined
   const user = await findUserById(id);
   if (user) await cacheSet(userCacheKey(id), user, USER_CACHE_TTL_SECONDS);
   return user;
+}
+
+/**
+ * Drop the cached row for a user whose `users` row was written outside updateUser/removeUser (role, seller info,
+ * media folder, commission...). Without it the auth middleware and /users/me keep serving the old row for up to
+ * USER_CACHE_TTL_SECONDS — e.g. a newly approved seller still has the 'user' role.
+ */
+export async function clearCachedUser(id: string): Promise<void> {
+  await cacheDel(userCacheKey(id));
 }
 
 export async function createUser(data: NewPgUser): Promise<PgUser> {

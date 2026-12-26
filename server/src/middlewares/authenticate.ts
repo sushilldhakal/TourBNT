@@ -50,8 +50,9 @@ const authenticate = async (req: Request, res: Response, next: NextFunction) => 
       }
     }
 
-    // Validate that decoded token has required fields
-    if (!decoded || !decoded.sub) {
+    // Validate that decoded token has required fields. A token with a `purpose` is an email link
+    // (password reset, email verification), never a session.
+    if (!decoded || !decoded.sub || decoded.purpose !== undefined) {
       return next(createHttpError(401, 'Token expired or invalid.'));
     }
 

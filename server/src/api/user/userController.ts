@@ -33,12 +33,34 @@ const BUSINESS_NAME_ROLES = new Set(['seller', 'hotel', 'guesthouse', 'restauran
  * expiry so the marker cleans itself up. Fails open (allows the request)
  * if Redis is unavailable — see claimOnce.
  */
-const tokenClaimKey = (kind: 'verify-email' | 'reset-password', token: string) =>
+const tokenClaimKey = (kind: TokenPurpose, token: string) =>
   `used-token:${kind}:${createHash('sha256').update(token).digest('hex')}`;
+
+/** Emails are compared and stored trimmed and lower-cased, so "Ann@x.com" and "ann@x.com" are one account. */
+export const normalizeEmail = (email: string) => email.trim().toLowerCase();
+
+/**
+ * Email links carry a `purpose` claim. Without it, every JWT signed with jwtSecret was interchangeable: a
+ * verification link worked as a password-reset link, a reset link worked as a session cookie, and so on.
+ * `authenticate` refuses any token that has a purpose.
+ */
+export type TokenPurpose = 'verify-email' | 'reset-password';
+
+function signPurposeToken(userId: string, purpose: TokenPurpose): string {
+  return jwt.sign({ sub: userId, purpose }, config.jwtSecret, { expiresIn: '1h', algorithm: 'HS256' });
+}
+
+/** The user id from an email-link token made for `purpose`. Throws if it is invalid, expired or for another purpose. */
+function verifyPurposeToken(token: string, purpose: TokenPurpose): string {
+  const decoded = jwt.verify(token, config.jwtSecret, { algorithms: ['HS256'] }) as { sub?: string; purpose?: string };
+  if (decoded.purpose !== purpose || !decoded.sub) throw new Error('Wrong token purpose');
+  return decoded.sub;
+}
 
 // create user
 export const createUser = async (req: Request, res: Response, next: NextFunction) => {
-  const { name, email, password, phone } = req.body;
+  const { name, password, phone } = req.body;
+  const email = typeof req.body.email === 'string' ? normalizeEmail(req.body.email) : '';
   if (!name || !email || !password) {
     return next(createHttpError(400, "All fields are required"));
   }
@@ -71,10 +93,7 @@ export const createUser = async (req: Request, res: Response, next: NextFunction
 
     // Send verification email in production
     try {
-      const verificationToken = jwt.sign({ sub: newUser.id }, config.jwtSecret, {
-        expiresIn: '1h',
-        algorithm: 'HS256',
-      });
+      const verificationToken = signPurposeToken(newUser.id, 'verify-email');
       await sendVerificationEmailMaileroo(email, name, verificationToken);
       return sendSuccess(res, null, 'Verification email sent. Please check your inbox.', HTTP_STATUS.CREATED);
     } catch (emailError) {
@@ -90,7 +109,8 @@ export const createUser = async (req: Request, res: Response, next: NextFunction
 
 // Login a user
 export const loginUser = async (req: Request, res: Response, next: NextFunction) => {
-  const { email, password, keepMeSignedIn = false } = req.body;
+  const { password, keepMeSignedIn = false } = req.body;
+  const email = typeof req.body.email === 'string' ? normalizeEmail(req.body.email) : '';
   if (!email || !password) {
     return next(createHttpError(400, "All fields are required"));
   }
@@ -106,7 +126,7 @@ export const loginUser = async (req: Request, res: Response, next: NextFunction)
       return next(createHttpError(400, "Username or password incorrect!"));
     }
 
-    return sendSuccess(res, { user: startSession(res, user, keepMeSignedIn) }, 'Login successful');
+    return sendSuccess(res, { user: startSession(res, user, keepMeSignedIn === true) }, 'Login successful');
   } catch (err) {
     console.error('Error while logging in user:', err);
     next(createHttpError(500, "Error while logging in user"));
@@ -175,7 +195,13 @@ async function findOrCreateSocialUser(p: { provider: 'google' | 'facebook'; prov
   const email = p.email.trim().toLowerCase();
   const byEmail = await pgUsers.findUserByEmail(email);
   if (byEmail) {
-    return (await pgUsers.updateUser(byEmail.id, { ...link, verified: true, avatar: byEmail.avatar ?? p.picture ?? null }))!;
+    // If this account never proved it owns the address (an unverified sign-up, or an email changed to it and not
+    // yet confirmed), whoever set its password may not be the mailbox owner. The provider has now proven who is,
+    // so replace that password: otherwise someone could register the address first and keep a way into the real
+    // owner's account after they sign in with Google/Facebook.
+    const patch: Partial<pgUsers.NewPgUser> = { ...link, verified: true, avatar: byEmail.avatar ?? p.picture ?? null };
+    if (!byEmail.verified) patch.password = await bcrypt.hash(randomBytes(32).toString('hex'), 10);
+    return (await pgUsers.updateUser(byEmail.id, patch))!;
   }
   return pgUsers.createUser({
     name: p.name?.trim() || email.split('@')[0],
@@ -459,114 +485,6 @@ export const getUserById = async (req: Request, res: Response, next: NextFunctio
   }
 };
 
-// Update a user by ID (self or admin)
-export const updateUser = async (req: Request, res: Response, next: NextFunction) => {
-  const errors = validationResult(req);
-  if (!errors.isEmpty()) {
-    return res.status(HTTP_STATUS.BAD_REQUEST).json({ errors: errors.array() });
-  }
-
-  const userId = req.user?.id;
-  if (!userId) {
-    return next(createHttpError(401, 'Not authenticated'));
-  }
-
-  try {
-    const user = await pgUsers.findUserById(userId);
-    if (!user) {
-      return next(createHttpError(404, "User not found"));
-    }
-
-    const isAdmin = req.user?.roles.includes('admin') || false;
-    if (!(userId === req.user?.id || isAdmin)) {
-      return next(createHttpError(403, "You cannot update other users."));
-    }
-
-    const isSellerApplication = req.body.companyName && req.body.companyRegistrationNumber && req.body.sellerType;
-
-    if (isSellerApplication) {
-      const existingSellerInfo = user.sellerInfo as SellerInfo | null;
-      if (existingSellerInfo?.isApproved) {
-        return next(createHttpError(400, "You already have an approved seller account."));
-      }
-
-      let uploadedDocuments = {};
-      if (req.files && Object.keys(req.files).length > 0) {
-        try {
-          uploadedDocuments = await uploadSellerDocuments(req.files as { [fieldname: string]: Express.Multer.File[] });
-        } catch (uploadError) {
-          console.error('Failed to upload documents:', uploadError);
-          return next(createHttpError(500, "Failed to upload documents. Please try again."));
-        }
-      }
-
-      const sellerInfo: SellerInfo = {
-        companyName: req.body.companyName,
-        companyRegistrationNumber: req.body.companyRegistrationNumber,
-        companyType: req.body.companyType,
-        registrationDate: req.body.registrationDate,
-        taxId: req.body.taxId,
-        website: req.body.website || '',
-        contactPerson: req.body.contactPerson,
-        phone: req.body.phone,
-        alternatePhone: req.body.alternatePhone,
-        businessAddress: {
-          address: req.body.address,
-          city: req.body.city,
-          state: req.body.state,
-          postalCode: req.body.postalCode,
-          country: req.body.country,
-        },
-        bankDetails: {
-          bankName: req.body.bankName,
-          accountNumber: req.body.accountNumber,
-          accountHolderName: req.body.accountHolderName,
-          branchCode: req.body.branchCode,
-        },
-        businessDescription: req.body.businessDescription,
-        sellerType: req.body.sellerType,
-        documents: uploadedDocuments,
-        isApproved: false,
-        appliedAt: new Date(),
-        rejectionReason: undefined,
-        reapplicationCount: existingSellerInfo?.reapplicationCount ? existingSellerInfo.reapplicationCount + 1 : 1,
-      };
-
-      const updatedUser = await pgUsers.updateUser(userId, { sellerInfo });
-      if (!updatedUser) {
-        return next(createHttpError(404, "User not found"));
-      }
-
-      return sendSuccess(res, {
-        user: pgUsers.withoutPassword(updatedUser),
-        documentsUploaded: Object.keys(uploadedDocuments)
-      }, "Seller application submitted successfully. It will be reviewed by our team.");
-    } else {
-      const { name, email, roles, password, phone } = req.body;
-
-      const updateData: Partial<typeof users.$inferInsert> = {
-        name: name || user.name,
-        email: email || user.email,
-        role: coerceUserRole(roles, user.role),
-        phone: phone || user.phone,
-      };
-
-      if (password) {
-        updateData.password = await bcrypt.hash(password, 10);
-      }
-
-      const updatedUser = await pgUsers.updateUser(userId, updateData);
-      if (!updatedUser) {
-        return next(createHttpError(404, "User not found"));
-      }
-      return sendSuccess(res, pgUsers.withoutPassword(updatedUser), 'User updated successfully');
-    }
-  } catch (err) {
-    console.error('Error while updating user:', err);
-    next(createHttpError(500, "Error while updating user"));
-  }
-};
-
 // Get all seller applications (admin only)
 export const getSellerApplications = async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -693,6 +611,7 @@ export const approveSellerApplication = async (req: Request, res: Response, next
       .set({ role: nextRole, sellerInfo: updatedSellerInfo, updatedAt: new Date() })
       .where(eq(users.id, userId))
       .returning();
+    await pgUsers.clearCachedUser(userId);
     await invalidateAgency(userId);
 
     // Create their tour-media R2 folder now, so it's ready before their first upload.
@@ -735,6 +654,7 @@ export const rejectSellerApplication = async (req: Request, res: Response, next:
       .set({ sellerInfo: updatedSellerInfo, updatedAt: new Date() })
       .where(eq(users.id, userId))
       .returning();
+    await pgUsers.clearCachedUser(userId);
     await invalidateAgency(userId);
 
     res.json({ user: pgUsers.withoutPassword(updatedUser), message: "Seller application rejected" });
@@ -744,13 +664,15 @@ export const rejectSellerApplication = async (req: Request, res: Response, next:
   }
 };
 
-// Delete a user by ID (self)
+// Delete a user by ID (self, or any user for an admin). The route has already checked
+// requireOwnerOrAdmin against :userId, so delete THAT user — not the caller, which used to make an
+// admin deleting someone delete their own account instead.
 export const deleteUser = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const userId = req.user?.id;
-    if (!userId) {
+    if (!req.user?.id) {
       return next(createHttpError(401, 'Not authenticated'));
     }
+    const userId = req.params.userId || req.user.id;
 
     const deleted = await pgUsers.removeUser(userId);
     if (!deleted) {
@@ -806,13 +728,13 @@ export const verifyUser = async (req: Request, res: Response, next: NextFunction
   }
 
   try {
-    const decoded = jwt.verify(token as string, config.jwtSecret) as { sub: string };
+    const userId = verifyPurposeToken(String(token), 'verify-email');
 
-    if (!(await claimOnce(tokenClaimKey('verify-email', token as string), 60 * 60))) {
+    if (!(await claimOnce(tokenClaimKey('verify-email', String(token)), 60 * 60))) {
       return next(createHttpError(400, "This verification link has already been used"));
     }
 
-    const user = await pgUsers.findUserById(decoded.sub);
+    const user = await pgUsers.findUserById(userId);
     if (!user) {
       return next(createHttpError(400, "Invalid token"));
     }
@@ -825,7 +747,7 @@ export const verifyUser = async (req: Request, res: Response, next: NextFunction
 };
 
 export const forgotPassword = async (req: Request, res: Response, next: NextFunction) => {
-  const { email } = req.body;
+  const email = typeof req.body.email === 'string' ? normalizeEmail(req.body.email) : '';
   if (!email) {
     return next(createHttpError(400, 'Email is required'));
   }
@@ -840,10 +762,7 @@ export const forgotPassword = async (req: Request, res: Response, next: NextFunc
       throw new Error('JWT Secret is not defined');
     }
 
-    const resetToken = jwt.sign({ sub: user.id }, config.jwtSecret, {
-      expiresIn: '1h',
-      algorithm: 'HS256',
-    });
+    const resetToken = signPurposeToken(user.id, 'reset-password');
 
     const isDevMode = config.env === 'development';
 
@@ -856,7 +775,7 @@ export const forgotPassword = async (req: Request, res: Response, next: NextFunc
     }
 
     try {
-      await sendResetPasswordEmailMaileroo(email, user.name, resetToken);
+      await sendResetPasswordEmailMaileroo(user.email, user.name, resetToken);
       res.status(HTTP_STATUS.OK).json({ message: 'Password reset email sent. Please check your inbox.' });
     } catch (emailError) {
       console.error('Email sending failed:', emailError);
@@ -877,13 +796,16 @@ export const resetPassword = async (req: Request, res: Response, next: NextFunct
   }
 
   try {
-    const decoded = jwt.verify(token, config.jwtSecret) as { sub: string };
+    if (typeof password !== 'string' || password.length < 6) {
+      return next(createHttpError(400, 'Password must be at least 6 characters'));
+    }
+    const userId = verifyPurposeToken(String(token), 'reset-password');
 
-    if (!(await claimOnce(tokenClaimKey('reset-password', token), 60 * 60))) {
+    if (!(await claimOnce(tokenClaimKey('reset-password', String(token)), 60 * 60))) {
       return next(createHttpError(400, 'This reset link has already been used'));
     }
 
-    const user = await pgUsers.findUserById(decoded.sub);
+    const user = await pgUsers.findUserById(userId);
     if (!user) {
       return next(createHttpError(404, 'User not found'));
     }
@@ -917,7 +839,8 @@ export const deleteSellerApplication = async (req: Request, res: Response, next:
       return next(createHttpError(400, "User is not a seller applicant"));
     }
 
-    await pgUsers.updateUser(userId, { sellerInfo: null, role: 'user' });
+    // Only the seller role came from this application; an admin or business-partner account keeps its role.
+    await pgUsers.updateUser(userId, { sellerInfo: null, role: user.role === 'seller' ? 'user' : user.role });
 
     res.status(HTTP_STATUS.OK).json({
       message: "Seller application deleted successfully. User converted to normal user."
@@ -945,14 +868,35 @@ export const updateMyProfile = async (req: Request, res: Response, next: NextFun
       return next(createHttpError(404, "User not found"));
     }
 
+    // The "Become a seller" page (apply-seller) submits its application here, as multipart with the
+    // documents. This branch used to live in an unrouted handler, so applications sent to /users/me were
+    // silently reduced to a profile edit: no sellerInfo was saved and the uploaded documents were dropped.
+    const isSellerApplication = req.body.companyName && req.body.companyRegistrationNumber && req.body.sellerType;
+    if (isSellerApplication) {
+      return submitSellerApplication(req, res, next, user);
+    }
+
     const { name, email, phone, bankName, accountNumber, accountHolderName, branchCode } = req.body;
 
     const updateData: Partial<typeof users.$inferInsert> = {
       name: name || user.name,
-      email: email || user.email,
       phone: phone || user.phone,
       updatedAt: new Date(),
     };
+
+    // A new email address is not proven until its owner clicks the link we send there. Until then the account
+    // counts as unverified, so a Google/Facebook sign-in by the real owner of that address takes it over instead
+    // of walking into this account (see findOrCreateSocialUser).
+    const newEmail = typeof email === 'string' ? normalizeEmail(email) : '';
+    const emailChanged = newEmail !== '' && newEmail !== normalizeEmail(user.email);
+    if (emailChanged) {
+      const taken = await pgUsers.findUserByEmail(newEmail);
+      if (taken && taken.id !== userId) {
+        return next(createHttpError(409, 'Another account already uses this email address.'));
+      }
+      updateData.email = newEmail;
+      updateData.verified = false;
+    }
 
     if (bankName || accountNumber || accountHolderName || branchCode) {
       const existingSellerInfo = (user.sellerInfo as SellerInfo | null) || ({} as SellerInfo);
@@ -972,6 +916,13 @@ export const updateMyProfile = async (req: Request, res: Response, next: NextFun
     if (!updatedUser) {
       return next(createHttpError(404, "User not found"));
     }
+    if (emailChanged && config.env !== 'development') {
+      try {
+        await sendVerificationEmailMaileroo(updatedUser.email, updatedUser.name, signPurposeToken(updatedUser.id, 'verify-email'));
+      } catch (emailError) {
+        console.error('Verification email for changed address failed:', emailError);
+      }
+    }
     res.json(pgUsers.withoutPassword(updatedUser));
   } catch (err) {
     console.error('Error while updating profile:', err);
@@ -979,11 +930,74 @@ export const updateMyProfile = async (req: Request, res: Response, next: NextFun
   }
 };
 
+/** Saves a seller application (with its uploaded documents) for the signed-in user. */
+async function submitSellerApplication(req: Request, res: Response, next: NextFunction, user: pgUsers.PgUser) {
+  const existingSellerInfo = user.sellerInfo as SellerInfo | null;
+  if (existingSellerInfo?.isApproved) {
+    return next(createHttpError(400, "You already have an approved seller account."));
+  }
+
+  let uploadedDocuments = {};
+  if (req.files && Object.keys(req.files).length > 0) {
+    try {
+      uploadedDocuments = await uploadSellerDocuments(req.files as { [fieldname: string]: Express.Multer.File[] });
+    } catch (uploadError) {
+      console.error('Failed to upload documents:', uploadError);
+      return next(createHttpError(500, "Failed to upload documents. Please try again."));
+    }
+  }
+
+  const sellerInfo: SellerInfo = {
+    companyName: req.body.companyName,
+    companyRegistrationNumber: req.body.companyRegistrationNumber,
+    companyType: req.body.companyType,
+    registrationDate: req.body.registrationDate,
+    taxId: req.body.taxId,
+    website: req.body.website || '',
+    contactPerson: req.body.contactPerson,
+    phone: req.body.phone,
+    alternatePhone: req.body.alternatePhone,
+    businessAddress: {
+      address: req.body.address,
+      city: req.body.city,
+      state: req.body.state,
+      postalCode: req.body.postalCode,
+      country: req.body.country,
+    },
+    bankDetails: {
+      bankName: req.body.bankName,
+      accountNumber: req.body.accountNumber,
+      accountHolderName: req.body.accountHolderName,
+      branchCode: req.body.branchCode,
+    },
+    businessDescription: req.body.businessDescription,
+    sellerType: req.body.sellerType,
+    documents: uploadedDocuments,
+    isApproved: false,
+    appliedAt: new Date(),
+    rejectionReason: undefined,
+    reapplicationCount: existingSellerInfo?.reapplicationCount ? existingSellerInfo.reapplicationCount + 1 : 1,
+  };
+
+  const updatedUser = await pgUsers.updateUser(user.id, { sellerInfo });
+  if (!updatedUser) {
+    return next(createHttpError(404, "User not found"));
+  }
+
+  return sendSuccess(res, {
+    user: pgUsers.withoutPassword(updatedUser),
+    documentsUploaded: Object.keys(uploadedDocuments)
+  }, "Seller application submitted successfully. It will be reviewed by our team.");
+}
+
 // Change current user's password
 export const changeMyPassword = async (req: Request, res: Response, next: NextFunction) => {
   const { currentPassword, newPassword } = req.body;
   if (!currentPassword || !newPassword) {
     return next(createHttpError(400, "Current password and new password are required"));
+  }
+  if (typeof newPassword !== 'string' || newPassword.length < 6) {
+    return next(createHttpError(400, "New password must be at least 6 characters"));
   }
 
   const userId = req.user?.id;
@@ -1045,7 +1059,7 @@ export const updateUserById = async (req: Request, res: Response, next: NextFunc
       phone: phone || user.phone,
     };
     if (isAdmin) {
-      updateData.email = email || user.email;
+      updateData.email = typeof email === 'string' && email.trim() ? normalizeEmail(email) : user.email;
       updateData.role = coerceUserRole(roles, user.role);
       if (password) {
         updateData.password = await bcrypt.hash(password, 10);

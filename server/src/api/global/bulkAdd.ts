@@ -8,6 +8,7 @@ import {
   sellerDestinationPreferences,
 } from '../../db';
 import { and, eq, ilike, inArray, sql, type SQL } from 'drizzle-orm';
+import { clearCachedUser } from '../user/userRepo.pg';
 
 /**
  * Bulk "add existing" for the seller's category / destination lists.
@@ -234,6 +235,7 @@ export const makeBulkAdd = (which: 'category' | 'destination') => async (req: Re
     ];
     if (toAdd.length > 0 || merged.length !== list.length) {
       await db.update(users).set({ sellerInfo: { ...sellerInfo, [kind.infoKey]: merged }, updatedAt: now }).where(eq(users.id, sellerId));
+      await clearCachedUser(sellerId);
     }
 
     res.json({
