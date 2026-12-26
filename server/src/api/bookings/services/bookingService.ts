@@ -1,5 +1,6 @@
 import { randomBytes } from 'crypto';
-import { db, bookings, tours, users, tourAuthors, bookingStatusEnum, paymentStatusEnum } from '../../../db';
+import { db, poolDb, bookings, tours, users, tourAuthors, bookingStatusEnum, paymentStatusEnum } from '../../../db';
+import { requestDbScope } from '../../../db/requestScope';
 import { eq, and, or, ilike, gte, lt, inArray, desc, asc, count, sql, type SQL } from 'drizzle-orm';
 import createHttpError from 'http-errors';
 import { calculateBookingPricing, type PaymentType } from '../utils/pricingCalculator';
@@ -63,6 +64,54 @@ function generateBookingReference(): string {
     const bytes = randomBytes(10);
     const random = Array.from(bytes, (b) => REF_ALPHABET[b % REF_ALPHABET.length]).join('');
     return `BK-${timestamp}-${random}`;
+}
+
+const PAYMENT_TYPES: readonly PaymentType[] = ['full_payment', 'deposit_percentage', 'pay_on_arrival'];
+const MAX_PARTICIPANTS_PER_CATEGORY = 100;
+
+/**
+ * Head counts from the request, checked: whole numbers from 0 to 100, at least one adult or child. Unchecked,
+ * a negative count produced a negative price (and slipped past the capacity check), a string such as "2"
+ * concatenated instead of adding up, and zero people could be booked.
+ */
+function parseParticipants(raw: { adults?: unknown; children?: unknown; infants?: unknown } | undefined) {
+    const read = (value: unknown, label: string) => {
+        if (value === undefined || value === null || value === '') return 0;
+        const n = typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : NaN;
+        if (!Number.isInteger(n) || n < 0 || n > MAX_PARTICIPANTS_PER_CATEGORY) {
+            throw createHttpError(400, `Number of ${label} must be a whole number between 0 and ${MAX_PARTICIPANTS_PER_CATEGORY}`);
+        }
+        return n;
+    };
+    if (!raw || typeof raw !== 'object') throw createHttpError(400, 'Participants are required');
+    const participants = { adults: read(raw.adults, 'adults'), children: read(raw.children, 'children'), infants: read(raw.infants, 'infants') };
+    if (participants.adults + participants.children < 1) {
+        throw createHttpError(400, 'A booking needs at least one adult or child');
+    }
+    return participants;
+}
+
+function parsePaymentType(value: unknown): PaymentType {
+    if (value === undefined || value === null || value === '') return 'full_payment';
+    if (typeof value !== 'string' || !(PAYMENT_TYPES as readonly string[]).includes(value)) {
+        throw createHttpError(400, `Payment type must be one of: ${PAYMENT_TYPES.join(', ')}`);
+    }
+    return value as PaymentType;
+}
+
+/**
+ * A departure date that is a real date and not in the past. The 36h allowance covers time zones: the site sends
+ * the traveller's local calendar date, which UTC can already have left behind.
+ */
+function parseDepartureDate(value: unknown): Date {
+    const date = new Date(value as string);
+    if (!(typeof value === 'string' || value instanceof Date) || Number.isNaN(date.getTime())) {
+        throw createHttpError(400, 'Departure date is not a valid date');
+    }
+    if (date.getTime() < Date.now() - 36 * 60 * 60 * 1000) {
+        throw createHttpError(400, 'Departure date is in the past');
+    }
+    return date;
 }
 
 /** Batches tour/user lookups for a set of bookings and merges them in as `tour`/`user`. */
@@ -220,9 +269,10 @@ export class BookingService {
 
     /** Price a booking without creating it (checkout preview). */
     static async quoteBooking(input: { tour: string; participants: { adults?: number; children?: number; infants?: number }; paymentType?: PaymentType; pricingOptionId?: string | null; promoCode?: unknown }) {
+        const participants = parseParticipants(input.participants);
+        const paymentType = parsePaymentType(input.paymentType);
         const tour = await BookingService.getTourForBooking(input.tour);
-        const participants = { adults: input.participants?.adults || 0, children: input.participants?.children || 0, infants: input.participants?.infants || 0 };
-        return (await BookingService.priceBooking(tour, participants, input.paymentType || 'full_payment', input.pricingOptionId ?? null, input.promoCode)).pricing;
+        return (await BookingService.priceBooking(tour, participants, paymentType, input.pricingOptionId ?? null, input.promoCode)).pricing;
     }
 
     static async createBooking(bookingData: NewBookingInput): Promise<BookingRow> {
@@ -230,76 +280,77 @@ export class BookingService {
             throw createHttpError(400, 'Tour, departure date, and participants are required');
         }
 
+        const participants = parseParticipants(bookingData.participants);
+        const paymentType = parsePaymentType(bookingData.paymentType);
+        const departureDate = parseDepartureDate(bookingData.departureDate);
         const tour = await BookingService.getTourForBooking(bookingData.tour);
-        const departureDate = new Date(bookingData.departureDate);
-        const participants = {
-            adults: bookingData.participants?.adults || 0,
-            children: bookingData.participants?.children || 0,
-            infants: bookingData.participants?.infants || 0,
-        };
         const totalParticipants = participants.adults + participants.children;
-
-        const availability = await BookingService.checkAvailabilityForTour(tour, departureDate);
-        if (availability.reason === 'logistics_pending') {
-            throw createHttpError(400, 'This departure date is not yet bookable — the hotel/guide/transport/restaurant providers for this itinerary haven\'t all confirmed availability yet.');
-        }
-        if (!availability.available || availability.remainingCapacity < totalParticipants) {
-            throw createHttpError(400, `Insufficient capacity. Only ${availability.remainingCapacity} spots remaining.`);
-        }
 
         // Pricing is always computed server-side from the tour's own stored
         // configuration — a client-submitted price/total is never trusted.
-        const paymentType: PaymentType = bookingData.paymentType || 'full_payment';
+        // (Priced before taking the lock: it may call out to the promo check and needs no lock.)
         const quote = await BookingService.priceBooking(tour, participants, paymentType, bookingData.pricingOptionId ?? null, bookingData.promoCode);
         const pricing = quote.pricing;
-
-        // Use up the promo code now (atomically, so the last redemption can't be taken twice); give it back if the
-        // booking can't be saved.
-        if (quote.promoId && !(await redeemPromo(quote.promoId))) {
-            throw createHttpError(400, 'This promo code has just reached its usage limit.');
-        }
 
         // Who is paid for this booking, and the platform's cut — frozen now (see services/payouts.ts).
         const earnings = await earningsForNewBooking(bookingData.tour, pricing.totalPrice);
 
-        let booking: BookingRow;
-        try {
-          [booking] = await db
-            .insert(bookings)
-            .values({
-                tourId: bookingData.tour,
-                // Snapshotted from the tour we just loaded, never from the
-                // client — bookingData.tourTitle/tourCode would let a caller
-                // record a booking against tourId X under a different tour's
-                // name/code, corrupting vouchers and admin listings.
-                tourTitle: tour.title,
-                tourCode: tour.code,
-                userId: bookingData.user ?? null,
-                isGuestBooking: !!bookingData.isGuestBooking,
-                guestInfo: bookingData.guestInfo ?? null,
-                departureDate,
-                participants,
-                travelers: bookingData.travelers ?? [],
-                pricingOptionId: bookingData.pricingOptionId ?? null,
-                pricing,
-                paymentType,
-                contactName: bookingData.contactName,
-                contactEmail: bookingData.contactEmail,
-                contactPhone: bookingData.contactPhone,
-                specialRequests: bookingData.specialRequests ?? null,
-                // Always ours: a client-chosen reference could be guessable or clash with someone else's.
-                bookingReference: generateBookingReference(),
-                promoCode: pricing.promo?.code ?? null,
-                sellerId: earnings.sellerId,
-                commissionRate: earnings.commissionRate,
-                commissionAmount: earnings.commissionAmount,
-                sellerEarning: earnings.sellerEarning,
-            })
-            .returning();
-        } catch (err) {
-            if (quote.promoId) await releasePromo({ id: quote.promoId }).catch(() => undefined);
-            throw err;
-        }
+        // The capacity check and the insert run in one transaction holding a lock for this tour and day.
+        // Without it two travellers booking at the same moment both saw the same free places and both got
+        // them, overbooking the departure. Queries made through `db` inside the scope use the transaction.
+        const dayKey = `booking:${tour.id}:${departureDate.toISOString().slice(0, 10)}`;
+        const booking: BookingRow = await poolDb().transaction(async (tx) => {
+            await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${dayKey}))`);
+            return requestDbScope.run({ tx, done: false }, async () => {
+                const availability = await BookingService.checkAvailabilityForTour(tour, departureDate);
+                if (availability.reason === 'logistics_pending') {
+                    throw createHttpError(400, 'This departure date is not yet bookable — the hotel/guide/transport/restaurant providers for this itinerary haven\'t all confirmed availability yet.');
+                }
+                if (!availability.available || availability.remainingCapacity < totalParticipants) {
+                    throw createHttpError(400, `Insufficient capacity. Only ${availability.remainingCapacity} spots remaining.`);
+                }
+
+                // Use up the promo code (atomically, so the last redemption can't be taken twice). If the booking
+                // isn't saved the transaction rolls this back too.
+                if (quote.promoId && !(await redeemPromo(quote.promoId))) {
+                    throw createHttpError(400, 'This promo code has just reached its usage limit.');
+                }
+
+                const [row] = await db
+                    .insert(bookings)
+                    .values({
+                        tourId: bookingData.tour,
+                        // Snapshotted from the tour we just loaded, never from the
+                        // client — bookingData.tourTitle/tourCode would let a caller
+                        // record a booking against tourId X under a different tour's
+                        // name/code, corrupting vouchers and admin listings.
+                        tourTitle: tour.title,
+                        tourCode: tour.code,
+                        userId: bookingData.user ?? null,
+                        isGuestBooking: !!bookingData.isGuestBooking,
+                        guestInfo: bookingData.guestInfo ?? null,
+                        departureDate,
+                        participants,
+                        travelers: bookingData.travelers ?? [],
+                        pricingOptionId: bookingData.pricingOptionId ?? null,
+                        pricing,
+                        paymentType,
+                        contactName: bookingData.contactName,
+                        contactEmail: bookingData.contactEmail,
+                        contactPhone: bookingData.contactPhone,
+                        specialRequests: bookingData.specialRequests ?? null,
+                        // Always ours: a client-chosen reference could be guessable or clash with someone else's.
+                        bookingReference: generateBookingReference(),
+                        promoCode: pricing.promo?.code ?? null,
+                        sellerId: earnings.sellerId,
+                        commissionRate: earnings.commissionRate,
+                        commissionAmount: earnings.commissionAmount,
+                        sellerEarning: earnings.sellerEarning,
+                    })
+                    .returning();
+                return row;
+            });
+        });
 
         // Fixed-departure dates already have their partner requests from
         // reconcileFixedDepartureRequests (checked above via
@@ -472,7 +523,7 @@ export class BookingService {
         return withRelations;
     }
 
-    static async updatePaymentStatus(bookingId: string, paymentStatus: string, paidAmount?: number, transactionId?: string, requester?: Requester) {
+    static async updatePaymentStatus(bookingId: string, paymentStatus: string, paidAmount?: number | string | null, transactionId?: string, requester?: Requester) {
         if (!isPaymentStatus(paymentStatus)) throw createHttpError(400, `Payment status must be one of: ${paymentStatusEnum.enumValues.join(', ')}`);
         if (requester && !requester.isAdmin) {
             const [existing] = await db.select({ tourId: bookings.tourId }).from(bookings).where(eq(bookings.id, bookingId)).limit(1);
@@ -485,8 +536,12 @@ export class BookingService {
         const [prior] = await db.select({ paymentStatus: bookings.paymentStatus }).from(bookings).where(eq(bookings.id, bookingId)).limit(1);
         const updateData: Partial<BookingRow> = { paymentStatus, updatedAt: new Date() };
 
-        if (paidAmount !== undefined) {
-            updateData.paidAmount = paidAmount;
+        if (paidAmount !== undefined && paidAmount !== null && paidAmount !== '') {
+            const amount = Number(paidAmount);
+            if (!Number.isFinite(amount) || amount < 0) {
+                throw createHttpError(400, 'Paid amount must be a number of 0 or more');
+            }
+            updateData.paidAmount = amount;
         }
 
         if (transactionId) {

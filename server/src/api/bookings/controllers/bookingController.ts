@@ -24,8 +24,11 @@ export const createBooking = async (req: Request
             throw createHttpError(400, 'Contact name, email and phone are required');
         }
 
-        // Determine if this is a guest booking
-        const isGuestBooking = !req.user;
+        // POST /bookings is public (guests can book), so `authenticate` never runs and req.user is never set.
+        // Read the session cookie here instead; before, every booking was saved as a guest booking and a
+        // signed-in traveller never saw it under "My bookings".
+        const viewer = await optionalViewer(req);
+        const isGuestBooking = !viewer;
 
         const bookingData: NewBookingInput = {
             tour: tourId,
@@ -42,8 +45,8 @@ export const createBooking = async (req: Request
         };
 
         // Add user reference if authenticated
-        if (req.user) {
-            bookingData.user = req.user.id;
+        if (viewer) {
+            bookingData.user = viewer.id;
         } else {
             // Add guest information
             bookingData.guestInfo = {
@@ -208,8 +211,8 @@ export const getUserBookings = async (req: Request, res: Response, next: NextFun
         const result = await BookingService.getUserBookings(
             userId,
             {
-                page: Number(page),
-                limit: Number(limit),
+                page: Math.max(1, Math.floor(Number(page)) || 1),
+                limit: Math.min(100, Math.max(1, Math.floor(Number(limit)) || 10)),
                 sortBy: 'createdAt',
                 sortOrder: 'desc',
             },
@@ -243,8 +246,8 @@ export const getTourBookings = async (req: Request, res: Response, next: NextFun
         const result = await BookingService.getTourBookings(
             tourId,
             {
-                page: Number(page),
-                limit: Number(limit),
+                page: Math.max(1, Math.floor(Number(page)) || 1),
+                limit: Math.min(100, Math.max(1, Math.floor(Number(limit)) || 10)),
                 sortBy: 'createdAt',
                 sortOrder: 'desc'
             },

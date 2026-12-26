@@ -135,8 +135,10 @@ function calculateBasePricing(
   let childSubtotal: number;
 
   if (tour.pricingOptionsEnabled && pricingOptions.length > 0) {
+    // A chosen option prices the adults, so it can't be the child option: that let anyone pay the child price
+    // for every adult by sending its id.
     const adultOption = pricingOptionId
-      ? pricingOptions.find((o) => o.id === pricingOptionId)
+      ? pricingOptions.find((o) => o.id === pricingOptionId && o.category !== 'child')
       : pricingOptions.find((o) => o.category === 'adult');
     const childOption = pricingOptions.find((o) => o.category === 'child');
 
