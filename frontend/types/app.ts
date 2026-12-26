@@ -4,13 +4,6 @@
 
 // ─── Page props ─────────────────────────────────────────────────────────────
 
-/** Booking confirmation page (app/booking/confirmation/[id]) */
-export interface BookingConfirmationPageProps {
-    params: {
-        id: string;
-    };
-}
-
 /** Tour detail page (app/(public)/tours/[id]) – Next.js 15 async params */
 export interface TourDetailPageProps {
     params: Promise<{

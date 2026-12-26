@@ -18,6 +18,7 @@ import {
 import { eq, and, or, inArray, sql, ne, lt } from 'drizzle-orm';
 import createHttpError from 'http-errors';
 import * as notifications from '../../notifications/notificationController';
+import { ITINERARY_ROLE_TO_PARTNER_TYPES } from '../../businessPartners/businessPartnerTypes';
 
 type TourRow = typeof tours.$inferSelect;
 type BookingRow = typeof bookings.$inferSelect;
@@ -837,17 +838,21 @@ export class ItineraryRequestService {
    * the request it had) instead of the delete-and-reinsert a normal tour
    * save does, which would silently cascade-delete any live request.
    * Declines any live request against the old partner (with an event note)
-   * and creates a fresh pending request for the new one if the old one had
-   * a real service date to carry over.
+   * and hands every one of those dates to the new business as a fresh ask.
    */
   static async replaceSupplier(tourItineraryPartnerId: string, requester: { id: string; isAdmin: boolean }, businessPartnerId: string, name: string) {
     const [link] = await db.select().from(tourItineraryPartners).where(eq(tourItineraryPartners.id, tourItineraryPartnerId)).limit(1);
     if (!link) throw createHttpError(404, 'Itinerary partner link not found');
     await ItineraryRequestService.assertTourAuthorOrAdmin(link.tourId, requester);
 
-    const [newPartner] = await db.select({ id: businessPartners.id, type: businessPartners.type, approvalStatus: businessPartners.approvalStatus }).from(businessPartners).where(eq(businessPartners.id, businessPartnerId)).limit(1);
-    if (!newPartner || newPartner.approvalStatus !== 'approved') {
-      throw createHttpError(400, 'The replacement business is unknown or not yet approved');
+    if (link.businessPartnerId === businessPartnerId) throw createHttpError(400, 'Choose a different business');
+
+    const [newPartner] = await db.select({ id: businessPartners.id, type: businessPartners.type, approvalStatus: businessPartners.approvalStatus, isActive: businessPartners.isActive }).from(businessPartners).where(eq(businessPartners.id, businessPartnerId)).limit(1);
+    if (!newPartner || newPartner.approvalStatus !== 'approved' || !newPartner.isActive) {
+      throw createHttpError(400, 'The replacement business is unknown or not available');
+    }
+    if (!(ITINERARY_ROLE_TO_PARTNER_TYPES[link.role] ?? []).includes(newPartner.type)) {
+      throw createHttpError(400, `A ${newPartner.type} business can't fill the ${link.role} slot`);
     }
 
     const liveRequests = await db
@@ -878,12 +883,17 @@ export class ItineraryRequestService {
       }
     }
 
-    await db.update(tourItineraryPartners).set({ businessPartnerId, name, updatedAt: new Date() }).where(eq(tourItineraryPartners.id, tourItineraryPartnerId));
+    // unitTypeId names one of the old business's room/vehicle types, so it can't follow the swap.
+    await db.update(tourItineraryPartners).set({ businessPartnerId, name, unitTypeId: null, updatedAt: new Date() }).where(eq(tourItineraryPartners.id, tourItineraryPartnerId));
 
-    // Carry the swap forward with a fresh request on the same date, if the old link had one.
-    const carryDate = liveRequests[0]?.serviceDate;
-    if (carryDate) {
-      await ItineraryRequestService.createManualRequest(tourItineraryPartnerId, requester, carryDate, liveRequests[0]?.serviceTime ?? undefined);
+    // Carry every date forward by reopening its request for the new business. There is one request per link, date
+    // and time, so creating a second one always failed. The swap already stands: one bad date must not hide the rest.
+    for (const { id } of liveRequests) {
+      try {
+        await ItineraryRequestService.reassignClosedRequest(id, requester, businessPartnerId);
+      } catch (err) {
+        console.error(`Supplier swapped on link ${tourItineraryPartnerId} but request ${id} was not passed on:`, err);
+      }
     }
 
     return { tourItineraryPartnerId, businessPartnerId, name };
@@ -922,6 +932,7 @@ export class ItineraryRequestService {
 
     await updateRequestWithVersion(request.id, request.version, {
       businessPartnerId,
+      unitTypeId: null, // belongs to the previous business
       status: 'pending',
       capacityConfirmed: null,
       holdExpiresAt: null,

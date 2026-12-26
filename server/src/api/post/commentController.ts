@@ -93,6 +93,13 @@ export const addReply = async (req: Request, res: Response, next: NextFunction):
     if (!parentComment) {
       return next(createHttpError(404, 'Parent comment not found'));
     }
+    const [post] = await db.select({ status: posts.status, enableComments: posts.enableComments }).from(posts).where(eq(posts.id, parentComment.postId)).limit(1);
+    if (!post || post.status !== 'Published') {
+      return next(createHttpError(404, 'Post not found'));
+    }
+    if (!post.enableComments) {
+      return next(createHttpError(403, 'Comments are turned off for this post.'));
+    }
 
     const [newReply] = await db
       .insert(comments)

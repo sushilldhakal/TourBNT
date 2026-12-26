@@ -86,7 +86,7 @@ function loadConversationRelations(convIds: string[] | SQLWrapper, requester: Re
       .where(inArray(conversationMessages.conversationId, convIds))
       .orderBy(conversationMessages.conversationId, desc(conversationMessages.createdAt)),
     db
-      .select({ conversationId: conversationParticipants.conversationId })
+      .select({ conversationId: conversationParticipants.conversationId, isArchived: conversationParticipants.isArchived })
       .from(conversationParticipants)
       .where(and(eq(conversationParticipants.userId, requester.id), inArray(conversationParticipants.conversationId, convIds))),
   ]);
@@ -102,6 +102,7 @@ async function populateConversations(
   const unreadByConv = new Map(unreadRows.map((r) => [r.conversationId, Number(r.value)]));
   const lastByConv = new Map(lastRows.map((r) => [r.conversationId, r]));
   const memberOf = new Set(myMemberships.map((m) => m.conversationId));
+  const archived = new Set(myMemberships.filter((m) => m.isArchived).map((m) => m.conversationId));
 
   const userById = new Map(userRows.map((u) => [u.id, u]));
   const tourById = new Map(tourRows.map((t) => [t.id, t]));
@@ -152,6 +153,7 @@ async function populateConversations(
       groupName: row.groupName ?? undefined,
       // An admin can see threads they're not part of; only count unread for ones they are in.
       unreadCount: memberOf.has(row.id) || row.fromUserId === requester.id ? unreadByConv.get(row.id) ?? 0 : 0,
+      isArchived: archived.has(row.id),
       lastMessage: lastByConv.get(row.id)?.content,
       lastMessageAt: lastByConv.get(row.id)?.createdAt ?? row.updatedAt,
       lastMessageFromMe: lastByConv.get(row.id)?.senderId === requester.id,
@@ -506,6 +508,8 @@ export const ConversationService = {
     const role = conversation.fromUserId === requester.id ? 'customer' : 'support';
 
     await db.insert(conversationMessages).values({ conversationId, senderId: requester.id, role, content });
+    // A new message brings an archived chat back, so nobody misses it.
+    await db.update(conversationParticipants).set({ isArchived: false }).where(and(eq(conversationParticipants.conversationId, conversationId), eq(conversationParticipants.isArchived, true)));
     // Replying means the sender has seen the thread up to now.
     await ConversationService.markRead(conversationId, requester);
     await db

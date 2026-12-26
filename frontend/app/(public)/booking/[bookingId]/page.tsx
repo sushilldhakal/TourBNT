@@ -3,27 +3,15 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { getBookingById, cancelBooking } from '@/lib/api/bookings';
-
-interface LegacyBookingDetail {
-    id?: string;
-    _id?: string;
-    reference?: string;
-    status?: string;
-    tourId?: { _id?: string; title?: string; code?: string };
-    tourTitle?: string;
-    departureDate?: string;
-    participants?: { adults?: number; children?: number };
-    pricing?: { totalPrice?: number; currency?: string };
-    contactInfo?: { fullName?: string; email?: string; phone?: string };
-    specialRequests?: string;
-    createdAt?: string;
-}
+import { getBookingById, cancelBooking, type BookingDetail } from '@/lib/api/bookings';
+import { apiErrorMessage } from '@/lib/api/apiClient';
+import { toast } from '@/components/ui/use-toast';
+import { formatMoney } from '@/lib/utils';
 
 export default function SingleBookingPage() {
     const params = useParams();
     const bookingId = typeof params.bookingId === 'string' ? params.bookingId : '';
-    const [booking, setBooking] = useState<LegacyBookingDetail | null>(null);
+    const [booking, setBooking] = useState<BookingDetail | null>(null);
     const [loading, setLoading] = useState(!!bookingId);
     const [error, setError] = useState<string | null>(null);
     const [cancelling, setCancelling] = useState(false);
@@ -33,7 +21,7 @@ export default function SingleBookingPage() {
         let cancelled = false;
         getBookingById(bookingId)
             .then((data) => {
-                if (!cancelled) setBooking(data as unknown as LegacyBookingDetail);
+                if (!cancelled) setBooking(data);
             })
             .catch(() => {
                 if (!cancelled) setError('Booking not found or you don’t have access.');
@@ -50,8 +38,9 @@ export default function SingleBookingPage() {
         try {
             await cancelBooking(bookingId);
             setBooking((prev) => (prev ? { ...prev, status: 'cancelled' } : null));
-        } catch {
-            setError('Failed to cancel booking.');
+        } catch (err) {
+            // A toast, not setError: that would replace the whole booking with the error.
+            toast({ title: 'Booking not cancelled', description: apiErrorMessage(err, 'Failed to cancel booking.'), variant: 'destructive' });
         } finally {
             setCancelling(false);
         }
@@ -75,12 +64,12 @@ export default function SingleBookingPage() {
         );
     }
 
-    const title = (booking as { tourTitle?: string }).tourTitle ?? (booking.tourId && typeof booking.tourId === 'object' && 'title' in booking.tourId ? (booking.tourId as { title?: string }).title : undefined) ?? 'Tour';
+    const title = booking.tourTitle || booking.tour?.title || 'Tour';
     const total = booking.pricing?.totalPrice;
     const guests = booking.participants
         ? (Number(booking.participants.adults ?? 0) + Number(booking.participants.children ?? 0))
         : null;
-    const canCancel = booking.status !== 'cancelled';
+    const canCancel = booking.status === 'pending' || booking.status === 'confirmed';
 
     return (
         <div className="w-full mx-auto px-4 py-16 transition-all duration-300">
@@ -92,7 +81,7 @@ export default function SingleBookingPage() {
                 <div className="mb-8">
                     <h1 className="text-4xl font-bold mb-4">Booking Details</h1>
                     <p className="text-muted-foreground">
-                        {booking.reference ? `Ref: ${booking.reference}` : `ID: ${(booking as { id?: string }).id ?? (booking as { _id?: string })._id}`}
+                        {booking.bookingReference ? `Ref: ${booking.bookingReference}` : `ID: ${booking.id}`}
                     </p>
                 </div>
 
@@ -110,13 +99,11 @@ export default function SingleBookingPage() {
 
                         <div className="bg-card border border-border rounded-lg p-6">
                             <h2 className="text-xl font-semibold mb-4">Traveler Information</h2>
-                            {booking.contactInfo && (
-                                <div className="space-y-1 text-sm">
-                                    {booking.contactInfo.fullName && <p><span className="text-muted-foreground">Name:</span> {booking.contactInfo.fullName}</p>}
-                                    {booking.contactInfo.email && <p><span className="text-muted-foreground">Email:</span> {booking.contactInfo.email}</p>}
-                                    {booking.contactInfo.phone && <p><span className="text-muted-foreground">Phone:</span> {booking.contactInfo.phone}</p>}
-                                </div>
-                            )}
+                            <div className="space-y-1 text-sm">
+                                {booking.contactName && <p><span className="text-muted-foreground">Name:</span> {booking.contactName}</p>}
+                                {booking.contactEmail && <p><span className="text-muted-foreground">Email:</span> {booking.contactEmail}</p>}
+                                {booking.contactPhone && <p><span className="text-muted-foreground">Phone:</span> {booking.contactPhone}</p>}
+                            </div>
                             {booking.specialRequests && (
                                 <p className="text-muted-foreground text-sm mt-2">{booking.specialRequests}</p>
                             )}
@@ -144,7 +131,7 @@ export default function SingleBookingPage() {
                                 <div className="flex justify-between pt-3 border-t border-border">
                                     <span className="font-semibold">Total:</span>
                                     <span className="font-semibold text-primary">
-                                        {total != null ? `${booking.pricing?.currency ?? '$'}${Number(total).toLocaleString()}` : '-'}
+                                        {total != null ? formatMoney(Number(total), booking.pricing?.currency) : '-'}
                                     </span>
                                 </div>
                             </div>

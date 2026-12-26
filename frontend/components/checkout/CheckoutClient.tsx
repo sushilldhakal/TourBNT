@@ -1,88 +1,40 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { Lock } from 'lucide-react';
+import { format } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { CheckoutSteps } from '@/components/cart/CheckoutSteps';
-import { toast } from '@/components/ui/use-toast';
-import { useProcessPayment } from '@/lib/queries/useBooking';
 import { clearCart, useCartBookings } from '@/lib/cartUtils';
 import { useIsClient } from '@/lib/hooks/useIsClient';
+import { formatMoney } from '@/lib/utils';
 
+/**
+ * The last look at bookings the tour page has already created. No payment provider is connected yet, so nothing
+ * is charged here: this used to post to a payment endpoint that doesn't exist, and always failed.
+ */
 export default function CheckoutClient() {
     const router = useRouter();
-    const [paymentMethod] = useState<'card' | 'paypal'>('card');
     const cartBookings = useCartBookings();
     const isClient = useIsClient();
-    // Set once paid, so emptying the cart doesn't bounce the traveller back to /cart.
-    const paidRef = useRef(false);
-
-    const [contactInfo, setContactInfo] = useState({
-        firstName: '',
-        lastName: '',
-        email: '',
-        phone: '',
-    });
-
-    const processPaymentMutation = useProcessPayment();
+    // Set once finished, so emptying the cart doesn't bounce the traveller back to /cart.
+    const finishedRef = useRef(false);
 
     // Nothing to check out: back to the cart.
     useEffect(() => {
-        if (isClient && cartBookings.length === 0 && !paidRef.current) router.push('/cart');
+        if (isClient && cartBookings.length === 0 && !finishedRef.current) router.push('/cart');
     }, [isClient, cartBookings.length, router]);
-    const isLoading = !isClient || cartBookings.length === 0;
 
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-
-        // Validate contact info
-        if (!contactInfo.firstName || !contactInfo.lastName || !contactInfo.email || !contactInfo.phone) {
-            toast({
-                title: 'Missing information',
-                description: 'Please fill in all contact information',
-                variant: 'destructive',
-            });
-            return;
-        }
-
-        processPaymentMutation.mutate(
-            {
-                bookings: cartBookings,
-                paymentMethod,
-                contactInfo,
-            },
-            {
-                onSuccess: () => {
-                    paidRef.current = true;
-                    clearCart();
-
-                    toast({
-                        title: 'Payment successful!',
-                        description: 'Your booking has been confirmed.',
-                    });
-
-                    router.push('/confirmation');
-                },
-                onError: (error: Error) => {
-                    toast({
-                        title: 'Payment failed',
-                        description: error.message || 'There was an error processing your payment. Please try again.',
-                        variant: 'destructive',
-                    });
-                },
-            }
-        );
+    const handleFinish = () => {
+        finishedRef.current = true;
+        clearCart();
+        router.push('/confirmation');
     };
 
-    const subtotal = cartBookings.reduce((sum, booking) => sum + booking.pricing.totalPrice, 0);
-    const tax = subtotal * 0.1; // 10% tax
-    const total = subtotal + tax;
+    const total = cartBookings.reduce((sum, booking) => sum + booking.pricing.totalPrice, 0);
 
-    if (isLoading) {
+    if (!isClient || cartBookings.length === 0) {
         return (
             <div className="min-h-screen bg-background flex items-center justify-center">
                 <div className="text-center">
@@ -98,136 +50,68 @@ export default function CheckoutClient() {
             {/* Booking Wizard Header */}
             <CheckoutSteps currentStep={1} />
 
-            {/* Main Checkout Content */}
             <div className="container mx-auto px-4 py-8">
-                <form onSubmit={handleSubmit}>
-                    <div className="grid lg:grid-cols-3 gap-6">
-                        {/* Main Form */}
-                        <div className="lg:col-span-2 space-y-6">
-                            {/* Contact Information */}
-                            <Card>
-                                <CardHeader>
-                                    <CardTitle>Contact Information</CardTitle>
-                                </CardHeader>
-                                <CardContent className="space-y-4">
-                                    <div className="grid md:grid-cols-2 gap-4">
-                                        <div>
-                                            <Label htmlFor="firstName">First Name</Label>
-                                            <Input
-                                                id="firstName"
-                                                required
-                                                value={contactInfo.firstName}
-                                                onChange={(e) => setContactInfo({ ...contactInfo, firstName: e.target.value })}
-                                            />
-                                        </div>
-                                        <div>
-                                            <Label htmlFor="lastName">Last Name</Label>
-                                            <Input
-                                                id="lastName"
-                                                required
-                                                value={contactInfo.lastName}
-                                                onChange={(e) => setContactInfo({ ...contactInfo, lastName: e.target.value })}
-                                            />
-                                        </div>
+                <div className="grid lg:grid-cols-3 gap-6">
+                    <div className="lg:col-span-2 space-y-6">
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>Your Bookings</CardTitle>
+                            </CardHeader>
+                            <CardContent className="divide-y">
+                                {cartBookings.map((booking) => (
+                                    <div key={booking.bookingReference} className="py-4 first:pt-0 last:pb-0 text-sm space-y-1">
+                                        <p className="font-medium text-base">{booking.tourTitle}</p>
+                                        <p className="text-muted-foreground">
+                                            Ref <span className="font-mono">{booking.bookingReference}</span> • {format(new Date(booking.departureDate), 'MMM dd, yyyy')}
+                                        </p>
+                                        <p className="text-muted-foreground">
+                                            {booking.contactName} • {booking.contactEmail} • {booking.contactPhone}
+                                        </p>
                                     </div>
-                                    <div>
-                                        <Label htmlFor="email">Email</Label>
-                                        <Input
-                                            id="email"
-                                            type="email"
-                                            required
-                                            value={contactInfo.email}
-                                            onChange={(e) => setContactInfo({ ...contactInfo, email: e.target.value })}
-                                        />
-                                    </div>
-                                    <div>
-                                        <Label htmlFor="phone">Phone</Label>
-                                        <Input
-                                            id="phone"
-                                            type="tel"
-                                            required
-                                            value={contactInfo.phone}
-                                            onChange={(e) => setContactInfo({ ...contactInfo, phone: e.target.value })}
-                                        />
-                                    </div>
-                                </CardContent>
-                            </Card>
+                                ))}
+                            </CardContent>
+                        </Card>
 
-                            {/* Payment Method */}
-                            <Card>
-                                <CardHeader>
-                                    <CardTitle>Payment Method</CardTitle>
-                                </CardHeader>
-                                <CardContent>
-                                    <p className="text-sm text-muted-foreground">
-                                        Card numbers are not collected. This booking stays unpaid until a payment provider is connected.
-                                    </p>
-                                </CardContent>
-                            </Card>
-                        </div>
-
-                        {/* Order Summary */}
-                        <div>
-                            <Card className="sticky top-4">
-                                <CardHeader>
-                                    <CardTitle>Order Summary</CardTitle>
-                                </CardHeader>
-                                <CardContent className="space-y-4">
-                                    <div className="space-y-2">
-                                        {cartBookings.map((booking) => (
-                                            <div key={booking.bookingReference} className="flex justify-between text-sm">
-                                                <span className="text-muted-foreground truncate mr-2">
-                                                    {booking.tourTitle}
-                                                </span>
-                                                <span className="font-medium">
-                                                    ${booking.pricing.totalPrice.toLocaleString()}
-                                                </span>
-                                            </div>
-                                        ))}
-                                    </div>
-
-                                    <div className="border-t pt-4 space-y-2">
-                                        <div className="flex justify-between">
-                                            <span>Subtotal</span>
-                                            <span>${subtotal.toLocaleString()}</span>
-                                        </div>
-                                        <div className="flex justify-between">
-                                            <span>Tax (10%)</span>
-                                            <span>${tax.toLocaleString()}</span>
-                                        </div>
-                                        <div className="border-t pt-4 flex justify-between font-bold text-lg">
-                                            <span>Total</span>
-                                            <span className="text-primary">${total.toLocaleString()}</span>
-                                        </div>
-                                    </div>
-
-                                    <Button
-                                        type="submit"
-                                        className="w-full"
-                                        size="lg"
-                                        disabled={processPaymentMutation.isPending}
-                                    >
-                                        {processPaymentMutation.isPending ? (
-                                            <>
-                                                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                                                Processing...
-                                            </>
-                                        ) : (
-                                            <>
-                                                <Lock className="h-4 w-4 mr-2" />
-                                                Pay Now
-                                            </>
-                                        )}
-                                    </Button>
-
-                                    <p className="text-xs text-center text-muted-foreground">
-                                        Your payment information is secure and encrypted
-                                    </p>
-                                </CardContent>
-                            </Card>
-                        </div>
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>Payment</CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                                <p className="text-sm text-muted-foreground">
+                                    Nothing is charged now. The tour operator will contact you to confirm your booking and arrange payment.
+                                </p>
+                            </CardContent>
+                        </Card>
                     </div>
-                </form>
+
+                    {/* Order Summary */}
+                    <div>
+                        <Card className="sticky top-4">
+                            <CardHeader>
+                                <CardTitle>Order Summary</CardTitle>
+                            </CardHeader>
+                            <CardContent className="space-y-4">
+                                <div className="space-y-2">
+                                    {cartBookings.map((booking) => (
+                                        <div key={booking.bookingReference} className="flex justify-between text-sm">
+                                            <span className="text-muted-foreground truncate mr-2">{booking.tourTitle}</span>
+                                            <span className="font-medium">{formatMoney(booking.pricing.totalPrice, booking.pricing.currency)}</span>
+                                        </div>
+                                    ))}
+                                </div>
+
+                                <div className="border-t pt-4 flex justify-between font-bold text-lg">
+                                    <span>Total</span>
+                                    <span className="text-primary">{formatMoney(total, cartBookings[0].pricing.currency)}</span>
+                                </div>
+
+                                <Button className="w-full" size="lg" onClick={handleFinish}>
+                                    Finish Booking
+                                </Button>
+                            </CardContent>
+                        </Card>
+                    </div>
+                </div>
             </div>
         </div>
     );

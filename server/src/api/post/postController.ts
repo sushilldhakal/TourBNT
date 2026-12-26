@@ -1,6 +1,6 @@
 import { NextFunction, Request, Response } from 'express';
 import createHttpError from 'http-errors';
-import { db, posts, users } from '../../db';
+import { db, posts, users, postStatusEnum } from '../../db';
 import { eq, and, ne, desc, asc, count, sql, type SQL } from 'drizzle-orm';
 import { canModeratePost } from './commentController';
 import { optionalViewer } from '../../middlewares/optionalViewer';
@@ -9,6 +9,21 @@ import { HTTP_STATUS, sendSuccess, sendPaginatedResponse, sendNotFoundError, sen
 const SORTABLE = new Set(['createdAt', 'updatedAt', 'title', 'views']);
 
 const authorSelect = { id: users.id, name: users.name } as const;
+
+/** Tags arrive as a list, a JSON list, or one plain word. */
+function parseTags(tags: unknown): string[] {
+  let parsed = tags;
+  if (typeof tags === 'string') {
+    try {
+      parsed = JSON.parse(tags);
+    } catch {
+      parsed = tags;
+    }
+  }
+  return (Array.isArray(parsed) ? parsed : [parsed]).filter((t) => t !== undefined && t !== null && t !== '').map(String);
+}
+
+const isPostStatus = (value: unknown): value is (typeof postStatusEnum.enumValues)[number] => postStatusEnum.enumValues.some((s) => s === value);
 
 // Add a new post
 export const addPost = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
@@ -20,7 +35,12 @@ export const addPost = async (req: Request, res: Response, next: NextFunction): 
       return next(createHttpError(401, 'Not authenticated'));
     }
 
-    const parsedTags = typeof tags === 'string' ? JSON.parse(tags) : tags || [];
+    if (typeof title !== 'string' || !title.trim() || !content) {
+      return next(createHttpError(400, 'Title and content are required'));
+    }
+    if (status && !isPostStatus(status)) {
+      return next(createHttpError(400, `Status must be one of: ${postStatusEnum.enumValues.join(', ')}`));
+    }
     const parsedContent = typeof content === 'object' ? JSON.stringify(content) : content;
 
     const [savedPost] = await db
@@ -29,8 +49,8 @@ export const addPost = async (req: Request, res: Response, next: NextFunction): 
         title,
         content: parsedContent,
         authorId,
-        tags: parsedTags,
-        enableComments: enableComments !== undefined ? enableComments : true,
+        tags: parseTags(tags),
+        enableComments: enableComments === undefined || enableComments === true || enableComments === 'true',
         image,
         status: status || 'Draft',
       })
@@ -198,24 +218,17 @@ export const editPost = async (req: Request, res: Response, next: NextFunction):
 
     const updates: Partial<typeof posts.$inferInsert> = {};
     if (req.body.title !== undefined) updates.title = req.body.title;
-    if (req.body.status !== undefined) updates.status = req.body.status;
+    if (req.body.status !== undefined) {
+      if (!isPostStatus(req.body.status)) return next(createHttpError(400, `Status must be one of: ${postStatusEnum.enumValues.join(', ')}`));
+      updates.status = req.body.status;
+    }
     if (req.body.image !== undefined) updates.image = req.body.image;
 
     if (req.body.content !== undefined) {
       updates.content = typeof req.body.content === 'string' ? req.body.content : JSON.stringify(req.body.content);
     }
 
-    if (req.body.tags !== undefined) {
-      let parsedTags = req.body.tags;
-      if (typeof parsedTags === 'string') {
-        try {
-          parsedTags = JSON.parse(parsedTags);
-        } catch {
-          parsedTags = [parsedTags];
-        }
-      }
-      updates.tags = Array.isArray(parsedTags) ? parsedTags : [parsedTags];
-    }
+    if (req.body.tags !== undefined) updates.tags = parseTags(req.body.tags);
 
     if (req.body.enableComments !== undefined) {
       updates.enableComments = req.body.enableComments === 'true' || req.body.enableComments === true;

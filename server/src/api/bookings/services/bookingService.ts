@@ -190,7 +190,8 @@ export class BookingService {
 
     private static async getTourForBooking(tourId: string) {
         const [tour] = await db.select().from(tours).where(eq(tours.id, tourId)).limit(1);
-        if (!tour) {
+        // A draft or archived tour isn't on sale, even to someone who still has its link or id.
+        if (!tour || tour.tourStatus !== 'Published') {
             throw createHttpError(404, 'Tour not found');
         }
         return tour;
@@ -496,18 +497,26 @@ export class BookingService {
         }
 
         const [before] = await db.select({ status: bookings.status }).from(bookings).where(eq(bookings.id, bookingId)).limit(1);
-        const [booking] = await db.update(bookings).set(updateData).where(eq(bookings.id, bookingId)).returning();
-        if (!booking) {
+        if (!before) {
             throw createHttpError(404, 'Booking not found');
+        }
+        // Cancelling gave the seats, promo code and supplier requests back, and someone else may have them now.
+        if (before.status === 'cancelled' && status !== 'cancelled') {
+            throw createHttpError(409, 'A cancelled booking cannot be reopened. Please make a new booking.');
+        }
+        // Only if nobody changed the status since it was read, so two cancels can't both give the promo code back.
+        const [booking] = await db.update(bookings).set(updateData).where(and(eq(bookings.id, bookingId), eq(bookings.status, before.status))).returning();
+        if (!booking) {
+            throw createHttpError(409, 'This booking was just changed. Reload it and try again.');
         }
 
         // Tell the traveller about a real change only (not a repeated save of the same status).
-        if (before?.status !== status) {
+        if (before.status !== status) {
             if (status === 'confirmed') void notifyBookingConfirmed(booking.id);
             if (status === 'cancelled') void notifyBookingCancelled(booking.id);
         }
 
-        if (status === 'cancelled' && before?.status !== 'cancelled' && booking.promoCode) {
+        if (status === 'cancelled' && before.status !== 'cancelled' && booking.promoCode) {
             await releasePromo({ code: booking.promoCode }).catch((err) => console.error(`Failed to release promo ${booking.promoCode} for cancelled booking ${booking.id}:`, err));
         }
 

@@ -21,6 +21,7 @@ import * as notifications from '../notifications/notificationController';
 import type { BusinessPartnerType } from './businessPartnerTypes';
 import { invalidateBusinessPartner } from '../../services/cacheInvalidation';
 import { clearCachedUser } from '../user/userRepo.pg';
+import { optionalViewer } from '../../middlewares/optionalViewer';
 
 type BusinessPartnerRow = typeof businessPartners.$inferSelect;
 
@@ -164,11 +165,16 @@ export const getBusinessPartnerById = async (req: Request, res: Response, next: 
     const [partner] = await db.select().from(businessPartners).where(eq(businessPartners.id, businessPartnerId)).limit(1);
     if (!partner) return sendNotFoundError(res, 'Business not found');
 
-    if (!isOwnerOrAdmin(partner, req) && !(partner.approvalStatus === 'approved' && partner.isActive)) {
+    // Public route, so req.user is never set: read the session here.
+    const viewer = await optionalViewer(req);
+    const canManage = !!viewer && (viewer.isAdmin || viewer.id === partner.ownerId);
+    if (!canManage && !(partner.approvalStatus === 'approved' && partner.isActive)) {
       return sendForbiddenError(res, 'Not authorized to view this business');
     }
 
-    return sendSuccess(res, await withDocuments(partner), 'Business retrieved successfully');
+    const { documents, ...profile } = await withDocuments(partner);
+    // The uploaded licences and ID papers are for the owner and admins only; they used to go to everyone.
+    return sendSuccess(res, canManage ? { ...profile, documents } : profile, 'Business retrieved successfully');
   } catch (error) {
     next(error);
   }

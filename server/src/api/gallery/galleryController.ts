@@ -204,7 +204,7 @@ export const updateMedia = async (req: Request
     }
 
     const [existing] = await db.select().from(mediaAssets).where(eq(mediaAssets.id, mediaId)).limit(1);
-    if (!existing || existing.userId !== userId) {
+    if (!existing || (existing.userId !== userId && !req.user!.roles.includes('admin'))) {
       return res.status(404).json({
         error: {
           code: 'MEDIA_NOT_FOUND',
@@ -259,29 +259,13 @@ export const deleteMedia = async (req: Request
       });
     }
 
-    // Get the actual owner of the media if the requester is admin
-    let targetUserId = user.id;
-    if (user.roles.includes('admin')) {
-      const owner = await findUserByPublicId(imageIds[0], kind);
-      if (typeof owner === 'string') {
-        targetUserId = owner;
-      } else {
-        return res.status(404).json({
-          error: {
-            code: 'MEDIA_OWNER_NOT_FOUND',
-            message: 'Media owner not found',
-            details: owner.message,
-            timestamp: new Date().toISOString(),
-            path: req.path
-          }
-        });
-      }
-    }
+    // An admin may delete anyone's media, and one selection can span several owners.
+    const scope = and(user.roles.includes('admin') ? undefined : eq(mediaAssets.userId, user.id), eq(mediaAssets.kind, kind));
 
     const mediaToDelete = await db
       .select()
       .from(mediaAssets)
-      .where(and(eq(mediaAssets.userId, targetUserId), eq(mediaAssets.kind, kind), inArray(mediaAssets.publicId, imageIds)));
+      .where(and(scope, inArray(mediaAssets.publicId, imageIds)));
 
     if (mediaToDelete.length === 0) {
       return res.status(404).json({
@@ -322,7 +306,7 @@ export const deleteMedia = async (req: Request
     if (results.success.length > 0) {
       await db
         .delete(mediaAssets)
-        .where(and(eq(mediaAssets.userId, targetUserId), eq(mediaAssets.kind, kind), inArray(mediaAssets.publicId, results.success)));
+        .where(and(scope, inArray(mediaAssets.publicId, results.success)));
     }
 
     const deleteResponse = {
@@ -333,18 +317,5 @@ export const deleteMedia = async (req: Request
     return sendSuccess(res, deleteResponse, 'Media deletion completed');
   } catch (error) {
     next(error);
-  }
-};
-
-// Helper function to find a media owner by R2 object key
-const findUserByPublicId = async (publicId: string, kind: MediaKind) => {
-  try {
-    const [media] = await db.select({ userId: mediaAssets.userId }).from(mediaAssets).where(and(eq(mediaAssets.publicId, publicId), eq(mediaAssets.kind, kind))).limit(1);
-    if (!media) {
-      return { message: 'No gallery found with this public_id' };
-    }
-    return media.userId;
-  } catch (error) {
-    throw new Error(`Error finding user by public_id: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 };

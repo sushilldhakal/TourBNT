@@ -17,6 +17,7 @@ import {
   getDiscountedTours,
   getSpecialOfferTours,
   getUserToursTitle,
+  getTourTitlesByIds,
   getMyTours,
   checkTourAvailability,
   getTourLogisticsStatus,
@@ -342,6 +343,7 @@ router.get('/me', authenticate, validatePagination, getMyTours);
  *               $ref: '#/components/schemas/ErrorResponse'
  */
 router.get('/user/:userId/titles', authenticate, getUserToursTitle);
+router.post('/titles', authenticate, getTourTitlesByIds);
 
 // RESTful single tour route (public) with automatic view tracking
 /**

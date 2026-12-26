@@ -6,6 +6,7 @@ import {
   businessPartnerCapacityOverrides,
   itineraryPartnerRequests,
   tours,
+  itineraryRequestStatusEnum,
 } from '../../db';
 import { eq, and, desc, count } from 'drizzle-orm';
 import { sendSuccess, sendPaginatedResponse, sendValidationError, sendNotFoundError, sendForbiddenError, handleUnauthorized } from '../../utils/apiResponse';
@@ -133,9 +134,8 @@ export const getMyItineraryRequests = async (req: Request, res: Response, next: 
     const pageLimit = typeof limit === 'number' ? limit : 10;
 
     const conditions = [eq(itineraryPartnerRequests.businessPartnerId, businessPartnerId)];
-    if (status && ['pending', 'confirmed', 'declined'].includes(status)) {
-      conditions.push(eq(itineraryPartnerRequests.status, status as 'pending' | 'confirmed' | 'declined'));
-    }
+    const known = itineraryRequestStatusEnum.enumValues.find((s) => s === status);
+    if (known) conditions.push(eq(itineraryPartnerRequests.status, known));
     const where = and(...conditions);
 
     const [rows, [{ value: totalItems }]] = await Promise.all([

@@ -64,6 +64,10 @@ export const createUser = async (req: Request, res: Response, next: NextFunction
   if (!name || !email || !password) {
     return next(createHttpError(400, "All fields are required"));
   }
+  // bcrypt throws on a non-string password; express-validator's isLength lets a number through.
+  if (typeof name !== 'string' || typeof password !== 'string') {
+    return next(createHttpError(400, "Name and password must be text"));
+  }
 
   try {
     const existing = await pgUsers.findUserByEmail(email);
@@ -74,8 +78,8 @@ export const createUser = async (req: Request, res: Response, next: NextFunction
     return next(createHttpError(500, "Error while getting user"));
   }
 
-  const hashedPassword = await bcrypt.hash(password, 10);
   try {
+    const hashedPassword = await bcrypt.hash(password, 10);
     const isDevMode = config.env === 'development';
 
     const newUser = await pgUsers.createUser({
@@ -651,7 +655,8 @@ export const rejectSellerApplication = async (req: Request, res: Response, next:
 
     const [updatedUser] = await db
       .update(users)
-      .set({ sellerInfo: updatedSellerInfo, updatedAt: new Date() })
+      // Rejecting an approved seller also takes the seller role away; it used to leave them full access.
+      .set({ sellerInfo: updatedSellerInfo, role: user.role === 'seller' ? 'user' : user.role, updatedAt: new Date() })
       .where(eq(users.id, userId))
       .returning();
     await pgUsers.clearCachedUser(userId);

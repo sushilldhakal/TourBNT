@@ -1,15 +1,17 @@
 'use client';
 
 import Image from 'next/image';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ShoppingCart, Trash2, Calendar, Clock, Users, ShieldCheck, CreditCard, Plus, Minus } from 'lucide-react';
+import { ShoppingCart, Trash2, Calendar, Clock, Users, ShieldCheck, CreditCard } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { format } from 'date-fns';
 import { toast } from '@/components/ui/use-toast';
 import { CheckoutSteps } from '@/components/cart/CheckoutSteps';
-import { removeFromCart, clearCart, saveCart, useCartBookings } from '@/lib/cartUtils';
+import { removeFromCart, clearCart, useCartBookings } from '@/lib/cartUtils';
 import { useIsClient } from '@/lib/hooks/useIsClient';
+import { formatMoney } from '@/lib/utils';
 
 export default function CartClient() {
     const router = useRouter();
@@ -19,51 +21,16 @@ export default function CartClient() {
     const handleRemove = (bookingReference: string) => {
         removeFromCart(bookingReference);
         toast({
-            title: 'Booking removed',
-            description: 'The booking has been removed from your cart.',
+            title: 'Removed from cart',
+            description: `Booking ${bookingReference} is still reserved. To cancel it, open My Bookings or contact us.`,
         });
-    };
-
-    const handleUpdateParticipants = (bookingReference: string, type: 'adults' | 'children', delta: number) => {
-        const updatedBookings = cartBookings.map(booking => {
-            if (booking.bookingReference === bookingReference) {
-                const currentCount = booking.participants[type];
-                const newCount = Math.max(type === 'adults' ? 1 : 0, currentCount + delta);
-
-                // Calculate new pricing based on participant changes
-                const basePrice = booking.pricing.totalPrice / (
-                    booking.participants.adults + (booking.participants.children * 0.5)
-                );
-
-                const updatedParticipants = {
-                    ...booking.participants,
-                    [type]: newCount
-                };
-
-                const newTotalPrice = basePrice * (
-                    updatedParticipants.adults + (updatedParticipants.children * 0.5)
-                );
-
-                return {
-                    ...booking,
-                    participants: updatedParticipants,
-                    pricing: {
-                        ...booking.pricing,
-                        totalPrice: Math.round(newTotalPrice)
-                    }
-                };
-            }
-            return booking;
-        });
-
-        saveCart(updatedBookings);
     };
 
     const handleClearCart = () => {
         clearCart();
         toast({
             title: 'Cart cleared',
-            description: 'All bookings have been removed from your cart.',
+            description: 'Your bookings are still reserved. To cancel one, open My Bookings or contact us.',
         });
     };
 
@@ -130,6 +97,7 @@ export default function CartClient() {
                                                     variant="ghost"
                                                     size="icon"
                                                     onClick={() => handleRemove(booking.bookingReference)}
+                                                    aria-label={`Remove ${booking.tourTitle} from cart`}
                                                     className="text-destructive hover:text-destructive hover:bg-destructive/10"
                                                 >
                                                     <Trash2 className="w-4 h-4" />
@@ -141,69 +109,23 @@ export default function CartClient() {
                                                     <Calendar className="w-4 h-4" />
                                                     <span>{format(new Date(booking.departureDate), 'MMM dd, yyyy')}</span>
                                                 </div>
-                                                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                                    <Clock className="w-4 h-4" />
-                                                    <span>{booking.tour?.duration || '5 Days / 4 Nights'}</span>
-                                                </div>
+                                                {booking.tour?.duration && (
+                                                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                                                        <Clock className="w-4 h-4" />
+                                                        <span>{booking.tour.duration}</span>
+                                                    </div>
+                                                )}
                                             </div>
 
                                             {/* Participants Controls and Price */}
                                             <div className="flex flex-wrap items-end justify-between gap-4">
                                                 <div className="space-y-3 flex-1">
-                                                    {/* Adults Counter */}
-                                                    <div className="flex items-center gap-3">
-                                                        <div className="flex items-center gap-2 text-sm text-muted-foreground min-w-[80px]">
-                                                            <Users className="w-4 h-4" />
-                                                            <span>Adults:</span>
-                                                        </div>
-                                                        <div className="flex items-center gap-2 border rounded-lg">
-                                                            <Button
-                                                                variant="ghost"
-                                                                size="icon"
-                                                                className="h-8 w-8"
-                                                                onClick={() => handleUpdateParticipants(booking.bookingReference, 'adults', -1)}
-                                                                disabled={booking.participants.adults <= 1}
-                                                            >
-                                                                <Minus className="w-4 h-4" />
-                                                            </Button>
-                                                            <span className="w-8 text-center font-medium">{booking.participants.adults}</span>
-                                                            <Button
-                                                                variant="ghost"
-                                                                size="icon"
-                                                                className="h-8 w-8"
-                                                                onClick={() => handleUpdateParticipants(booking.bookingReference, 'adults', 1)}
-                                                            >
-                                                                <Plus className="w-4 h-4" />
-                                                            </Button>
-                                                        </div>
-                                                    </div>
-
-                                                    {/* Children Counter */}
-                                                    <div className="flex items-center gap-3">
-                                                        <div className="flex items-center gap-2 text-sm text-muted-foreground min-w-[80px]">
-                                                            <Users className="w-4 h-4" />
-                                                            <span>Children:</span>
-                                                        </div>
-                                                        <div className="flex items-center gap-2 border rounded-lg">
-                                                            <Button
-                                                                variant="ghost"
-                                                                size="icon"
-                                                                className="h-8 w-8"
-                                                                onClick={() => handleUpdateParticipants(booking.bookingReference, 'children', -1)}
-                                                                disabled={booking.participants.children <= 0}
-                                                            >
-                                                                <Minus className="w-4 h-4" />
-                                                            </Button>
-                                                            <span className="w-8 text-center font-medium">{booking.participants.children}</span>
-                                                            <Button
-                                                                variant="ghost"
-                                                                size="icon"
-                                                                className="h-8 w-8"
-                                                                onClick={() => handleUpdateParticipants(booking.bookingReference, 'children', 1)}
-                                                            >
-                                                                <Plus className="w-4 h-4" />
-                                                            </Button>
-                                                        </div>
+                                                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                                                        <Users className="w-4 h-4" />
+                                                        <span>
+                                                            {booking.participants.adults} adult{booking.participants.adults === 1 ? '' : 's'}
+                                                            {booking.participants.children > 0 && `, ${booking.participants.children} child${booking.participants.children === 1 ? '' : 'ren'}`}
+                                                        </span>
                                                     </div>
                                                 </div>
 
@@ -212,7 +134,7 @@ export default function CartClient() {
                                                         Total for {booking.participants.adults + booking.participants.children} guest{(booking.participants.adults + booking.participants.children) > 1 ? 's' : ''}
                                                     </div>
                                                     <div className="text-2xl font-bold text-primary">
-                                                        ${booking.pricing.totalPrice.toLocaleString()}
+                                                        {formatMoney(booking.pricing.totalPrice, booking.pricing.currency)}
                                                     </div>
                                                 </div>
                                             </div>
@@ -240,7 +162,7 @@ export default function CartClient() {
                                     <div className="flex justify-between text-muted-foreground">
                                         <span>Subtotal ({cartBookings.length} booking{cartBookings.length > 1 ? 's' : ''})</span>
                                         <span className="font-medium text-foreground">
-                                            ${total.toLocaleString()}
+                                            {formatMoney(total, cartBookings[0]?.pricing.currency)}
                                         </span>
                                     </div>
 
@@ -251,7 +173,7 @@ export default function CartClient() {
 
                                     <div className="border-t pt-3 flex justify-between text-lg font-bold">
                                         <span>Total</span>
-                                        <span className="text-primary">${total.toLocaleString()}</span>
+                                        <span className="text-primary">{formatMoney(total, cartBookings[0]?.pricing.currency)}</span>
                                     </div>
                                 </div>
 
@@ -277,9 +199,9 @@ export default function CartClient() {
                                     <div className="flex items-start gap-2">
                                         <ShieldCheck className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" />
                                         <p>
-                                            <span className="font-medium text-foreground">Free cancellation</span>
+                                            <span className="font-medium text-foreground">Cancellation</span>
                                             <br />
-                                            Cancel up to 24 hours before your tour for a full refund
+                                            Cancel online up to 48 hours before departure. See our <Link href="/refund-policy" className="underline hover:text-foreground">refund policy</Link>
                                         </p>
                                     </div>
                                 </div>
@@ -294,9 +216,9 @@ export default function CartClient() {
 
                                 <div className="mt-6 pt-6 border-t text-center text-xs text-muted-foreground">
                                     By proceeding, you agree to our{' '}
-                                    <button className="underline hover:text-foreground">Terms of Service</button>
+                                    <Link href="/terms" className="underline hover:text-foreground">Terms of Service</Link>
                                     {' '}and{' '}
-                                    <button className="underline hover:text-foreground">Privacy Policy</button>
+                                    <Link href="/privacy" className="underline hover:text-foreground">Privacy Policy</Link>
                                 </div>
                             </Card>
                         </div>

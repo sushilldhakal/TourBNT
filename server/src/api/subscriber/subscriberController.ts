@@ -5,6 +5,8 @@ import { HTTP_STATUS, sendPaginatedResponse } from '../../utils/apiResponse';
 
 const normalizeEmail = (email: string) => email.trim().toLowerCase();
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Not unsubscribeToken: anyone can submit someone else's address, and the token would let them unsubscribe it.
+const PUBLIC_COLUMNS = { id: subscribers.id, email: subscribers.email, subscribedAt: subscribers.subscribedAt };
 
 /**
  * Subscribe a new email to newsletter
@@ -12,7 +14,8 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  * PUBLIC endpoint
  */
 export const createSubscriber = async (req: Request, res: Response) => {
-  const email = normalizeEmail(req.body.email || '');
+  // typeof: a number here threw outside the try, and an unhandled rejection stops the whole server.
+  const email = typeof req.body.email === 'string' ? normalizeEmail(req.body.email) : '';
 
   if (!email || !EMAIL_REGEX.test(email)) {
     return res.status(HTTP_STATUS.BAD_REQUEST).json({
@@ -30,7 +33,7 @@ export const createSubscriber = async (req: Request, res: Response) => {
     const [existing] = await db.select().from(subscribers).where(eq(subscribers.email, email)).limit(1);
     // Someone who unsubscribed earlier and signs up again is welcome back.
     if (existing && existing.unsubscribedAt) {
-      const [resubscribed] = await db.update(subscribers).set({ unsubscribedAt: null, subscribedAt: new Date(), updatedAt: new Date() }).where(eq(subscribers.id, existing.id)).returning();
+      const [resubscribed] = await db.update(subscribers).set({ unsubscribedAt: null, subscribedAt: new Date(), updatedAt: new Date() }).where(eq(subscribers.id, existing.id)).returning(PUBLIC_COLUMNS);
       return res.status(HTTP_STATUS.CREATED).json({ message: 'Successfully subscribed to newsletter', subscriber: resubscribed });
     }
     if (existing) {
@@ -45,7 +48,7 @@ export const createSubscriber = async (req: Request, res: Response) => {
       });
     }
 
-    const [subscriber] = await db.insert(subscribers).values({ email }).returning();
+    const [subscriber] = await db.insert(subscribers).values({ email }).returning(PUBLIC_COLUMNS);
     res.status(HTTP_STATUS.CREATED).json({
       message: 'Successfully subscribed to newsletter',
       subscriber

@@ -3,8 +3,10 @@ import { db, businessReviews, businessReviewReplies, businessReviewLikes, busine
 import { eq, and, desc, avg, count, inArray, sql } from 'drizzle-orm';
 import * as notifications from '../notifications/notificationController';
 import { invalidateBusinessPartner } from '../../services/cacheInvalidation';
+import { optionalViewer } from '../../middlewares/optionalViewer';
 
-const USER_COLUMNS = { id: users.id, name: users.name, email: users.email, avatar: users.avatar, roles: users.role } as const;
+// No email: these rows go out on public pages.
+const USER_COLUMNS = { id: users.id, name: users.name, avatar: users.avatar, roles: users.role } as const;
 
 /** Recomputes and persists a business's averageRating/reviewCount/approvedReviewCount. */
 async function recalculateBusinessRating(businessPartnerId: string) {
@@ -53,7 +55,7 @@ export const getBusinessRating = async (req: Request, res: Response) => {
 
     res.json({ success: true, data: { averageRating: partner?.averageRating || 0, numberOfReviews: partner?.reviewCount || 0 } });
   } catch (error) {
-    res.status(500).json({ message: 'Error calculating business rating', error });
+    res.status(500).json({ message: 'Error calculating business rating' });
   }
 };
 
@@ -61,19 +63,27 @@ export const getBusinessRating = async (req: Request, res: Response) => {
 export const addBusinessReview = async (req: Request, res: Response) => {
   try {
     const { businessPartnerId } = req.params;
-    const { rating, comment } = req.body;
+    const { comment } = req.body;
+    const rating = Number(req.body.rating); // "abc" becomes NaN, refused below instead of stored
     const userId = req.user?.id;
 
     if (!userId) {
       return res.status(401).json({ message: 'You must be logged in to add a review' });
     }
-    if (!rating || rating < 0.5 || rating > 5) {
+    if (!Number.isFinite(rating) || rating < 0.5 || rating > 5) {
       return res.status(400).json({ message: 'Rating must be between 0.5 and 5' });
+    }
+    if (comment !== undefined && comment !== null && typeof comment !== 'string') {
+      return res.status(400).json({ message: 'Comment must be text' });
     }
 
     const [partner] = await db.select({ id: businessPartners.id, ownerId: businessPartners.ownerId, name: businessPartners.name }).from(businessPartners).where(eq(businessPartners.id, businessPartnerId)).limit(1);
     if (!partner) {
       return res.status(404).json({ message: 'Business not found' });
+    }
+    // Owners approve their own listing's reviews, so a self-review would publish itself.
+    if (partner.ownerId === userId) {
+      return res.status(403).json({ message: 'You cannot review your own business' });
     }
 
     const roundedRating = Math.round(rating * 2) / 2;
@@ -111,7 +121,7 @@ export const addBusinessReview = async (req: Request, res: Response) => {
     });
   } catch (error) {
     console.error('Error in addBusinessReview:', error);
-    res.status(500).json({ message: 'Failed to add review', error });
+    res.status(500).json({ message: 'Failed to add review' });
   }
 };
 
@@ -119,17 +129,21 @@ export const addBusinessReview = async (req: Request, res: Response) => {
 export const getBusinessReviews = async (req: Request, res: Response) => {
   try {
     const { businessPartnerId } = req.params;
-    const page = parseInt(req.query.page as string) || 1;
-    const limit = parseInt(req.query.limit as string) || 10;
+    const page = Math.max(1, parseInt(req.query.page as string) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit as string) || 10));
     const skip = (page - 1) * limit;
-    const status = (req.query.status as string) || 'all';
+    const requested = typeof req.query.status === 'string' ? req.query.status : 'approved';
 
-    const [partner] = await db.select({ averageRating: businessPartners.averageRating, reviewCount: businessPartners.reviewCount, approvedReviewCount: businessPartners.approvedReviewCount }).from(businessPartners).where(eq(businessPartners.id, businessPartnerId)).limit(1);
+    const [partner] = await db.select({ ownerId: businessPartners.ownerId, averageRating: businessPartners.averageRating, reviewCount: businessPartners.reviewCount, approvedReviewCount: businessPartners.approvedReviewCount }).from(businessPartners).where(eq(businessPartners.id, businessPartnerId)).limit(1);
     if (!partner) {
       return res.status(404).json({ message: 'Business not found' });
     }
 
-    const where = status === 'all' ? eq(businessReviews.businessPartnerId, businessPartnerId) : and(eq(businessReviews.businessPartnerId, businessPartnerId), eq(businessReviews.status, status as 'pending' | 'approved' | 'rejected'));
+    // Public route: only the owner and admins may see reviews that aren't approved (it used to default to all).
+    const viewer = await optionalViewer(req);
+    const isModerator = !!viewer && (viewer.isAdmin || viewer.id === partner.ownerId);
+    const status = isModerator && (requested === 'all' || requested === 'pending' || requested === 'rejected') ? requested : 'approved';
+    const where = status === 'all' ? eq(businessReviews.businessPartnerId, businessPartnerId) : and(eq(businessReviews.businessPartnerId, businessPartnerId), eq(businessReviews.status, status));
 
     const [rows, [{ value: totalItems }]] = await Promise.all([
       db
@@ -144,7 +158,7 @@ export const getBusinessReviews = async (req: Request, res: Response) => {
     ]);
 
     const repliesByReview = await withReplies(rows.map((r) => r.review.id));
-    const requesterId = req.user?.id;
+    const requesterId = viewer?.id;
     let likedByRequester = new Set<string>();
     if (requesterId && rows.length > 0) {
       const likeRows = await db.select({ reviewId: businessReviewLikes.reviewId }).from(businessReviewLikes).where(and(eq(businessReviewLikes.userId, requesterId), inArray(businessReviewLikes.reviewId, rows.map((r) => r.review.id))));
@@ -180,8 +194,8 @@ export const getPendingBusinessReviews = async (req: Request, res: Response) => 
       return res.status(401).json({ error: { code: 'AUTHENTICATION_REQUIRED', message: 'You must be logged in to view pending reviews', timestamp: new Date().toISOString(), path: req.path } });
     }
 
-    const page = parseInt(req.query.page as string) || 1;
-    const limit = parseInt(req.query.limit as string) || 10;
+    const page = Math.max(1, parseInt(req.query.page as string) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit as string) || 10));
     const skip = (page - 1) * limit;
     const isAdmin = req.user?.roles.includes('admin') || false;
 
@@ -257,7 +271,7 @@ export const addBusinessReviewReply = async (req: Request, res: Response) => {
     if (!userId) {
       return res.status(401).json({ error: { code: 'AUTHENTICATION_REQUIRED', message: 'You must be logged in to reply to a review', timestamp: new Date().toISOString(), path: req.path } });
     }
-    if (!comment || comment.trim() === '') {
+    if (typeof comment !== 'string' || comment.trim() === '') {
       return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'Reply comment is required', timestamp: new Date().toISOString(), path: req.path } });
     }
 
@@ -317,13 +331,16 @@ export const getBusinessReviewById = async (req: Request, res: Response) => {
     const { reviewId } = req.params;
 
     const [row] = await db
-      .select({ review: businessReviews, user: USER_COLUMNS, business: { id: businessPartners.id, name: businessPartners.name, slug: businessPartners.slug } })
+      .select({ review: businessReviews, user: USER_COLUMNS, business: { id: businessPartners.id, name: businessPartners.name, slug: businessPartners.slug, ownerId: businessPartners.ownerId } })
       .from(businessReviews)
       .leftJoin(users, eq(businessReviews.userId, users.id))
       .leftJoin(businessPartners, eq(businessReviews.businessPartnerId, businessPartners.id))
       .where(eq(businessReviews.id, reviewId));
 
-    if (!row) {
+    // Public route: an unapproved review is only for its writer, the business owner and admins.
+    const viewer = row && row.review.status !== 'approved' ? await optionalViewer(req) : null;
+    const visible = !!row && (row.review.status === 'approved' || (!!viewer && (viewer.isAdmin || viewer.id === row.business?.ownerId || viewer.id === row.review.userId)));
+    if (!visible) {
       return res.status(404).json({ error: { code: 'REVIEW_NOT_FOUND', message: 'Review not found', timestamp: new Date().toISOString(), path: req.path } });
     }
 

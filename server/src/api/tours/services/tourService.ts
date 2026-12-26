@@ -592,6 +592,16 @@ export class TourService {
     return { items, page, limit, totalItems, totalPages: Math.ceil(totalItems / limit) };
   }
 
+  /** Titles for these tour ids: any tour for an admin, otherwise only published ones and the user's own. */
+  static async getTourTitlesByIds(ids: string[], userId: string, isAdmin: boolean) {
+    if (ids.length === 0) return [];
+    const own = inArray(tours.id, db.select({ tourId: tourAuthors.tourId }).from(tourAuthors).where(eq(tourAuthors.userId, userId)));
+    return db
+      .select({ id: tours.id, title: tours.title })
+      .from(tours)
+      .where(and(inArray(tours.id, ids), isAdmin ? undefined : or(eq(tours.tourStatus, 'Published'), own)));
+  }
+
   static async getUserTourTitles(userId: string) {
     return db
       .select({ id: tours.id, title: tours.title, code: tours.code })

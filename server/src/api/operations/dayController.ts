@@ -251,16 +251,7 @@ async function applySupplierChanges(
     const pairIdx = pool.findIndex((a) => a.role === old.role);
     if (pairIdx >= 0) {
       const [next] = pool.splice(pairIdx, 1);
-      try {
-        await ItineraryRequestService.replaceSupplier(link.id, requester, next.businessPartnerId, next.name);
-      } catch (error) {
-        // replaceSupplier moves the link first and only then asks the new supplier for the date. If that last
-        // step fails (e.g. they already hold a request for that date from another departure) the swap itself
-        // stands, so carry on and save the itinerary to match instead of leaving link and itinerary disagreeing.
-        const [moved] = await db.select({ businessPartnerId: tourItineraryPartners.businessPartnerId }).from(tourItineraryPartners).where(eq(tourItineraryPartners.id, link.id)).limit(1);
-        if (moved?.businessPartnerId !== next.businessPartnerId) throw error;
-        console.warn(`Supplier swapped on link ${link.id} but the new request was not created:`, error instanceof Error ? error.message : error);
-      }
+      await ItineraryRequestService.replaceSupplier(link.id, requester, next.businessPartnerId, next.name);
       continue;
     }
     // Removal with no replacement: decline what is live and tell them, instead of letting the cascade delete it unseen.

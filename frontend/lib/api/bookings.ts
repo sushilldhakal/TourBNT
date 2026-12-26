@@ -1,5 +1,4 @@
 import { api, apiErrorMessage, handleApiError, extractResponseData, extractList } from './apiClient';
-import type { CartBooking } from '@/lib/cartUtils';
 
 /**
  * Booking API Methods
@@ -276,31 +275,6 @@ export const getBookingStats = async () => {
         return extractResponseData(response);
     } catch (error) {
         throw handleApiError(error, 'fetching booking stats');
-    }
-};
-
-/**
- * Process payment for bookings
- * @param paymentData - Payment information
- * @returns Payment confirmation
- */
-export const processPayment = async (paymentData: {
-    bookings: CartBooking[];
-    paymentMethod: 'card' | 'paypal';
-    contactInfo: {
-        firstName: string;
-        lastName: string;
-        email: string;
-        phone: string;
-    };
-}) => {
-    try {
-        const response = await api.post('/bookings/payment', paymentData, {
-            timeout: 30000, // 30 seconds for payment processing
-        });
-        return extractResponseData(response);
-    } catch (error) {
-        throw handleApiError(error, 'processing payment');
     }
 };
 

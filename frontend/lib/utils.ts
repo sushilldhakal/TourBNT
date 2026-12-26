@@ -10,3 +10,7 @@ import { twMerge } from "tailwind-merge"
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
+
+/** "$1,234.00". `currency` is an ISO code; missing means USD, which is what tours are priced in. */
+export const formatMoney = (amount: number, currency?: string) =>
+  amount.toLocaleString('en-US', { style: 'currency', currency: currency || 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 })

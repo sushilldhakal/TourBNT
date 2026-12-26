@@ -10,9 +10,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { getBookingInvoice, type BookingInvoice } from '@/lib/api/bookings';
+import { formatMoney as money } from '@/lib/utils';
 
-const money = (n: number, currency: string) =>
-    n.toLocaleString('en-US', { style: 'currency', currency: currency || 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const day = (d: string | null | undefined) => (d ? format(new Date(d), 'd MMM yyyy') : '');
 
 const PAYMENT_TERMS: Record<BookingInvoice['paymentType'], string> = {

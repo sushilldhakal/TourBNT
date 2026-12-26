@@ -9,6 +9,9 @@ import { generateUniqueCode } from '../utils/codeGenerator';
 import { errorMessage, errorStatus } from '../../../utils/errors';
 import type { StoredTourFact } from '../tourTypes';
 
+/** ?limit= as a whole number from 1 to 100; missing or nonsense means 10. */
+const clampLimit = (value: unknown) => Math.min(100, Math.max(1, parseInt(String(value)) || 10));
+
 /**
  * Tour Controller
  * Thin HTTP layer over TourService (Drizzle/Postgres).
@@ -159,7 +162,7 @@ export const searchTours = asyncAuthHandler(async (req: Request, res: Response) 
     return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === day ? day : undefined;
   };
   const page = Math.max(1, parseInt(req.query.page as string) || 1);
-  const limit = Math.min(100, Math.max(1, parseInt(req.query.limit as string) || 10));
+  const limit = clampLimit(req.query.limit);
 
   const searchParams = {
     keyword: keyword as string,
@@ -185,7 +188,7 @@ export const searchTours = asyncAuthHandler(async (req: Request, res: Response) 
  * Get latest tours
  */
 export const getLatestTours = asyncAuthHandler(async (req: Request, res: Response) => {
-  const limit = parseInt(req.query.limit as string) || 10;
+  const limit = clampLimit(req.query.limit);
   const tours = await TourService.getToursBy('latest', limit);
   sendSuccess(res, tours, RESPONSE_MESSAGES.TOURS_RETRIEVED);
 });
@@ -194,7 +197,7 @@ export const getLatestTours = asyncAuthHandler(async (req: Request, res: Respons
  * Get tours by rating
  */
 export const getToursByRating = asyncAuthHandler(async (req: Request, res: Response) => {
-  const limit = parseInt(req.query.limit as string) || 10;
+  const limit = clampLimit(req.query.limit);
   const tours = await TourService.getToursBy('rating', limit);
   sendSuccess(res, tours, RESPONSE_MESSAGES.TOURS_RETRIEVED);
 });
@@ -203,7 +206,7 @@ export const getToursByRating = asyncAuthHandler(async (req: Request, res: Respo
  * Get discounted tours
  */
 export const getDiscountedTours = asyncAuthHandler(async (req: Request, res: Response) => {
-  const limit = parseInt(req.query.limit as string) || 10;
+  const limit = clampLimit(req.query.limit);
   const tours = await TourService.getToursBy('discounted', limit);
   sendSuccess(res, tours, RESPONSE_MESSAGES.TOURS_RETRIEVED);
 });
@@ -212,7 +215,7 @@ export const getDiscountedTours = asyncAuthHandler(async (req: Request, res: Res
  * Get special offer tours
  */
 export const getSpecialOfferTours = asyncAuthHandler(async (req: Request, res: Response) => {
-  const limit = parseInt(req.query.limit as string) || 10;
+  const limit = clampLimit(req.query.limit);
   const tours = await TourService.getToursBy('special-offers', limit);
   sendSuccess(res, tours, RESPONSE_MESSAGES.TOURS_RETRIEVED);
 });
@@ -232,6 +235,16 @@ export const getUserToursTitle = asyncAuthHandler(async (req: Request, res: Resp
   sendSuccess(res, tours, RESPONSE_MESSAGES.TOURS_RETRIEVED);
 });
 
+/** POST /tours/titles { ids }: names for a list of tour ids (the dashboard's "featured tours" lists). */
+export const getTourTitlesByIds = asyncAuthHandler(async (req: Request, res: Response) => {
+  const ids: unknown = req.body?.ids;
+  if (!Array.isArray(ids) || ids.length > 500 || !ids.every((id) => typeof id === 'string')) {
+    return sendError(res, 'ids must be a list of up to 500 tour ids', HTTP_STATUS.BAD_REQUEST);
+  }
+  const titles = await TourService.getTourTitlesByIds(ids, req.user!.id, req.user!.roles.includes('admin'));
+  return sendSuccess(res, titles, RESPONSE_MESSAGES.TOURS_RETRIEVED);
+});
+
 /**
  * Get current user's tours (httpOnly cookie auth)
  * - Admin: Returns all tours (published and unpublished)
@@ -241,10 +254,10 @@ export const getMyTours = asyncAuthHandler(async (req: Request, res: Response) =
   const userId = req.user!.id;
   const isAdmin = req.user?.roles?.includes('admin') || false;
 
-  const page = parseInt(req.query.page as string) || 1;
+  const page = Math.max(1, parseInt(req.query.page as string) || 1);
   const limitParam = req.query.limit as string;
   // `all` used to mean unbounded; cap it so one request can't read the whole table.
-  const limit = limitParam === 'all' ? 100 : Math.min(parseInt(limitParam) || 10, 100);
+  const limit = limitParam === 'all' ? 100 : clampLimit(limitParam);
 
   const result = await TourService.getUserTours(userId, isAdmin, { page, limit });
 

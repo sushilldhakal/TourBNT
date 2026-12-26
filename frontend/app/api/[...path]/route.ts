@@ -52,7 +52,8 @@ async function proxyRequest(request: NextRequest, pathSegments: string[], method
         if (forwardedFor) headers['X-Forwarded-For'] = forwardedFor;
 
         let body: string | FormData | undefined;
-        if (['POST', 'PUT', 'PATCH'].includes(method)) {
+        // DELETE too: cancelling a booking and bulk deletes send their reason/ids in the body, which was dropped here.
+        if (method !== 'GET') {
             const ct = request.headers.get('content-type');
             if (ct?.includes('multipart/form-data')) {
                 body = await request.formData();
@@ -61,7 +62,7 @@ async function proxyRequest(request: NextRequest, pathSegments: string[], method
                 // Forwarding it made the server fail with "Unexpected end of form".
                 delete (headers as Record<string, string>)['Content-Type'];
             } else {
-                body = await request.text();
+                body = (await request.text()) || undefined;
             }
         }
 

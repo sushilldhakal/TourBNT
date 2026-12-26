@@ -1,7 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import {
     createBooking,
-    processPayment,
     getUserBookings,
     getBookingById,
     getBookingByReference,
@@ -20,20 +19,6 @@ export const useCreateBooking = () => {
 
     return useMutation({
         mutationFn: createBooking,
-        onSuccess: () => {
-            cache.invalidateBookings();
-        },
-    });
-};
-
-/**
- * Hook to process payment
- */
-export const useProcessPayment = () => {
-    const cache = useCacheManager();
-
-    return useMutation({
-        mutationFn: processPayment,
         onSuccess: () => {
             cache.invalidateBookings();
         },

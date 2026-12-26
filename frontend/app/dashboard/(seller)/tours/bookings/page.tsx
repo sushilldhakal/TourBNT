@@ -188,11 +188,16 @@ export default function TourBookingsPage() {
                                                             <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Booking actions"><MoreHorizontal className="h-4 w-4" /></Button>
                                                         </DropdownMenuTrigger>
                                                         <DropdownMenuContent align="end">
-                                                            <DropdownMenuLabel>Booking status</DropdownMenuLabel>
-                                                            {(['confirmed', 'completed', 'cancelled'] as const).filter((s) => s !== b.status).map((s) => (
-                                                                <DropdownMenuItem key={s} className="capitalize" onClick={() => statusMutation.mutate({ id: b.id, next: s })}>Mark {s}</DropdownMenuItem>
-                                                            ))}
-                                                            <DropdownMenuSeparator />
+                                                            {/* A cancelled booking can't be reopened (the server refuses it). */}
+                                                            {b.status !== 'cancelled' && (
+                                                                <>
+                                                                    <DropdownMenuLabel>Booking status</DropdownMenuLabel>
+                                                                    {(['confirmed', 'completed', 'cancelled'] as const).filter((s) => s !== b.status).map((s) => (
+                                                                        <DropdownMenuItem key={s} className="capitalize" onClick={() => statusMutation.mutate({ id: b.id, next: s })}>Mark {s}</DropdownMenuItem>
+                                                                    ))}
+                                                                    <DropdownMenuSeparator />
+                                                                </>
+                                                            )}
                                                             <DropdownMenuLabel>Payment</DropdownMenuLabel>
                                                             {(['paid', 'partial', 'unpaid', 'refunded'] as const).filter((p) => p !== b.paymentStatus).map((p) => (
                                                                 <DropdownMenuItem key={p} className="capitalize" onClick={() => paymentMutation.mutate({ b, next: p })}>Mark {p}</DropdownMenuItem>

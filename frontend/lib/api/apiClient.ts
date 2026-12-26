@@ -262,6 +262,8 @@ export function apiErrorMessage(error: unknown, fallback: string): string {
             if (typeof body.message === 'string') return body.message;
         }
     }
+    // handleApiError prefixes its message ("cancelling booking: ..."); show people the server's own words.
+    if (error instanceof ApiError && isRecord(error.data) && typeof error.data.message === 'string') return error.data.message;
     if (error instanceof Error && error.message) return error.message;
     return fallback;
 }

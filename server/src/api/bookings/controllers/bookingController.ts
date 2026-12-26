@@ -3,6 +3,7 @@ import { BookingService, type NewBookingInput } from '../services/bookingService
 import { ItineraryRequestService } from '../../tours/services/itineraryRequestService';
 import { getBookingInvoice as getInvoice } from '../services/invoiceService';
 import { assertCanViewBooking, canViewBooking } from '../services/bookingAccess';
+import { forTraveller } from '../services/travellerView';
 import { optionalViewer } from '../../../middlewares/optionalViewer';
 import { HTTP_STATUS, sendSuccess, sendPaginatedResponse } from '../../../utils/apiResponse';
 import createHttpError from 'http-errors';
@@ -59,7 +60,7 @@ export const createBooking = async (req: Request
 
         const booking = await BookingService.createBooking(bookingData);
 
-        sendSuccess(res, booking, 'Booking created successfully', HTTP_STATUS.CREATED);
+        sendSuccess(res, forTraveller(booking), 'Booking created successfully', HTTP_STATUS.CREATED);
     } catch (error) {
         next(error);
     }
@@ -127,7 +128,8 @@ export const getBookingById = async (req: Request, res: Response, next: NextFunc
         const booking = await BookingService.getBookingById(bookingId);
         await assertCanViewBooking(booking, req.user ? { id: req.user.id, isAdmin: req.user.roles.includes('admin') } : null);
 
-        sendSuccess(res, booking, 'Booking retrieved successfully');
+        const isTraveller = booking.userId === req.user!.id && !req.user!.roles.includes('admin');
+        sendSuccess(res, isTraveller ? forTraveller(booking) : booking, 'Booking retrieved successfully');
     } catch (error) {
         next(error);
     }
@@ -171,7 +173,7 @@ export const getBookingByReference = async (req: Request, res: Response, next: N
             throw createHttpError(404, 'Booking not found');
         }
 
-        sendSuccess(res, booking, 'Booking retrieved successfully');
+        sendSuccess(res, forTraveller(booking), 'Booking retrieved successfully');
     } catch (error) {
         next(error);
     }
@@ -221,7 +223,7 @@ export const getUserBookings = async (req: Request, res: Response, next: NextFun
 
         sendPaginatedResponse(
             res,
-            result.items,
+            result.items.map(forTraveller),
             {
                 page: result.page,
             limit: result.limit,
@@ -330,7 +332,7 @@ export const cancelBooking = async (req: Request, res: Response, next: NextFunct
 
         const booking = await BookingService.cancelBooking(bookingId, reason);
 
-        sendSuccess(res, booking, 'Booking cancelled successfully');
+        sendSuccess(res, forTraveller(booking), 'Booking cancelled successfully');
     } catch (error) {
         next(error);
     }

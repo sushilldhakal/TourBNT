@@ -1,4 +1,4 @@
-import "./src/config/sentry"; // first: error tracking must start before the rest of the app loads
+import { Sentry } from "./src/config/sentry"; // first: error tracking must start before the rest of the app loads
 import app from "./src/app";
 import { config } from "./src/config/config";
 import connectDB from "./src/config/db";
@@ -6,6 +6,13 @@ import { startViewCounterFlusher, flushViewCounters } from "./src/services/viewC
 import { startItineraryRequestExpirySweep } from "./src/services/itineraryRequestExpiry";
 import { closeRedis } from "./src/config/redisClient";
 import { warmDb, startDbKeepAlive } from "./src/db";
+
+// Express 4 doesn't catch a rejected async handler, and Node exits on an unhandled rejection: without this,
+// one bad request could take the whole API down.
+process.on('unhandledRejection', (reason) => {
+  console.error('Unhandled rejection:', reason);
+  Sentry.captureException(reason);
+});
 
 const startServer = async () => {
   // Connect database
