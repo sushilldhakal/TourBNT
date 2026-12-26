@@ -244,18 +244,33 @@ export const updateAdCampaign = async (req: Request, res: Response, next: NextFu
       billing = { ...order, priceAmount: priceAdOrder(order, pricing), currency: pricing.currency };
     }
 
+    if (req.body.imageUrl && !isHttpUrl(req.body.imageUrl)) {
+      return sendValidationError(res, 'Validation failed', [{ field: 'imageUrl', message: 'imageUrl must be an http(s) link' }]);
+    }
+
     const file = req.file as Express.Multer.File | undefined;
     const imageUrl = file ? await uploadAdImageFile(file) : req.body.imageUrl;
 
-    const [updated] = await db.update(advertisements).set({
+    const content = {
       title: title ?? existing.title,
       description: description ?? existing.description,
       imageUrl: imageUrl ?? existing.imageUrl,
       ctaLabel: ctaLabel ?? existing.ctaLabel,
       ctaUrl: ctaUrl ?? existing.ctaUrl,
+    };
+    // What the ad shows was approved by an admin. If its owner changes it afterwards it goes back for review
+    // (and stops showing until then); before, an approved ad could be edited into anything, link included,
+    // and went live straight away. approveAd puts a paid campaign back live, keeping its end date.
+    const contentChanged = (Object.keys(content) as Array<keyof typeof content>).some((k) => content[k] !== existing[k]);
+    const isAdmin = req.user?.roles?.includes('admin') ?? false;
+    const needsReview = !isAdmin && contentChanged && existing.approvalStatus === 'approved';
+
+    const [updated] = await db.update(advertisements).set({
+      ...content,
       placementSlot: placementSlot ?? existing.placementSlot,
       campaignStatus: campaignStatus ?? existing.campaignStatus,
       ...billing,
+      ...(needsReview ? { approvalStatus: 'pending' as const, isApproved: false, campaignStatus: 'paused' as const } : {}),
       updatedAt: new Date(),
     }).where(eq(advertisements.id, adId)).returning();
 
