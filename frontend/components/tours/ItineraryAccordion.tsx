@@ -15,6 +15,24 @@ import {
 } from '@/components/ui/accordion';
 import RichTextRenderer from '@/components/RichTextRenderer';
 
+/**
+ * Older tours stored the outline as a map embed (an <iframe> snippet). That HTML is written by sellers, so it is
+ * never inserted as HTML (a <script> in it ran on the public tour page, on the site's own origin). Only the
+ * iframe's address is taken, and only if it is an https map embed; anything else is shown as plain text.
+ */
+const MAP_EMBED_HOSTS = /^(www\.)?google\.[a-z.]+$|^maps\.google\.[a-z.]+$|^(www\.)?openstreetmap\.org$|^umap\.openstreetmap\.[a-z]+$/i;
+function legacyMapSrc(html: string): string | null {
+    const match = /<iframe\b[^>]*\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(html);
+    const raw = (match?.[1] ?? match?.[2] ?? '').replace(/&amp;/g, '&').trim();
+    if (!raw) return null;
+    try {
+        const url = new URL(raw);
+        return url.protocol === 'https:' && MAP_EMBED_HOSTS.test(url.hostname) ? url.toString() : null;
+    } catch {
+        return null;
+    }
+}
+
 const PARTNER_ROLE_LABEL: Record<string, string> = {
     transport: 'Transport',
     accommodation: 'Stay',
@@ -68,12 +86,22 @@ export function ItineraryAccordion({ itinerary, outline, destinations }: Itinera
                     <div className="mb-4 sm:mb-6 text-sm sm:text-base text-muted-foreground" role="region" aria-label="Itinerary overview">
                         <RichTextRenderer content={outline} />
                     </div>
-                ) : (
+                ) : legacyMapSrc(outline) ? (
                     <div className="mb-4 sm:mb-6" role="region" aria-label="Tour route map">
-                        <div
-                            className="w-full rounded-lg overflow-hidden border"
-                            dangerouslySetInnerHTML={{ __html: outline }}
-                        />
+                        <div className="w-full rounded-lg overflow-hidden border">
+                            <iframe
+                                src={legacyMapSrc(outline)!}
+                                title="Tour route map"
+                                className="w-full h-[300px] sm:h-[450px] border-0"
+                                loading="lazy"
+                                referrerPolicy="no-referrer-when-downgrade"
+                                sandbox="allow-scripts allow-same-origin allow-popups"
+                            />
+                        </div>
+                    </div>
+                ) : (
+                    <div className="mb-4 sm:mb-6 text-sm sm:text-base text-muted-foreground" role="region" aria-label="Itinerary overview">
+                        <RichTextRenderer content={outline} />
                     </div>
                 )
             )}

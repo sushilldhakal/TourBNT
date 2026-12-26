@@ -272,13 +272,16 @@ function splitTourData(tourData: Record<string, unknown>) {
   // fields (like `dates`, `pricing`) that were only used to derive other
   // columns and don't map onto the tours table directly.
   const columnData: Record<string, unknown> = {};
+  // Counters the system keeps (views, bookingCount, averageRating, reviewCount, approvedReviewCount) are not
+  // here: the request body reaches this list, so a seller could set their own tour's rating and review count
+  // and rise to the top of the by-rating listing.
   const allowedKeys = new Set([
     'title', 'code', 'excerpt', 'description', 'coverImage', 'file', 'tourStatus', 'outline',
     'destination', 'destinationId', 'itinerary', 'include', 'exclude', 'facts', 'faqs', 'gallery',
     'location', 'fixedDepartures', 'discount', 'pricingOptions', 'pricingGroups', 'tourDates',
-    'enquiry', 'isSpecialOffer', 'views', 'bookingCount', 'price', 'pricePerPerson', 'minSize',
+    'enquiry', 'isSpecialOffer', 'price', 'pricePerPerson', 'minSize',
     'maxSize', 'groupSize', 'saleEnabled', 'salePrice', 'priceLockDate', 'pricingOptionsEnabled',
-    'fixedDeparture', 'multipleDates', 'averageRating', 'approvedReviewCount', 'reviewCount',
+    'fixedDeparture', 'multipleDates',
     'paymentOptions',
   ]);
 
@@ -304,7 +307,8 @@ export class TourService {
   static async getAllTours(filters: { destination?: string; category?: string; status?: string } = {}, paginationParams: TourPaginationParams & { cursor?: string }, sortOptions?: { field: string; order: 'asc' | 'desc' }, includeUnpublished: boolean = false) {
     const conditions: SQL[] = [this.notPriceLocked()];
     if (filters.destination) conditions.push(eq(tours.destinationId, filters.destination));
-    if (filters.status) conditions.push(eq(tours.tourStatus, filters.status as 'Draft' | 'Published' | 'Archived'));
+    // Only real statuses reach Postgres; anything else (e.g. ?status=foo) failed there as an invalid enum (a 500).
+    if (filters.status === 'Draft' || filters.status === 'Published' || filters.status === 'Archived') conditions.push(eq(tours.tourStatus, filters.status));
     if (!includeUnpublished) conditions.push(eq(tours.tourStatus, 'Published'));
 
     let where: SQL | undefined = and(...conditions);

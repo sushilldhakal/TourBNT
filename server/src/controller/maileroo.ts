@@ -2,6 +2,13 @@ import nodemailer from 'nodemailer';
 import { config } from "../config/config";
 
 /**
+ * The name is whatever was typed at sign-up, and the email can be sent to any address someone signs up with,
+ * so it is escaped: unescaped, a "name" could carry links or markup into a mail that comes from TourBNT.
+ */
+const escapeHtml = (s: string) =>
+    String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+/**
  * Create Maileroo SMTP transporter
  */
 const createMailerooTransporter = () => {
@@ -52,7 +59,7 @@ const getWelcomeEmailTemplate = (userName: string, verificationUrl: string): { h
               <!-- Content -->
               <tr>
                 <td style="padding: 40px 30px;">
-                  <h2 style="margin: 0 0 20px 0; color: #333333; font-size: 24px;">Hello ${userName}! 👋</h2>
+                  <h2 style="margin: 0 0 20px 0; color: #333333; font-size: 24px;">Hello ${escapeHtml(userName)}! 👋</h2>
                   <p style="margin: 0 0 20px 0; color: #666666; font-size: 16px; line-height: 1.6;">
                     Thank you for joining TourBNT - your gateway to amazing travel experiences! We're excited to have you on board.
                   </p>
@@ -155,7 +162,7 @@ const getPasswordResetTemplate = (userName: string, resetUrl: string): { html: s
               <!-- Content -->
               <tr>
                 <td style="padding: 40px 30px;">
-                  <h2 style="margin: 0 0 20px 0; color: #333333; font-size: 24px;">Hello ${userName}! 🔐</h2>
+                  <h2 style="margin: 0 0 20px 0; color: #333333; font-size: 24px;">Hello ${escapeHtml(userName)}! 🔐</h2>
                   <p style="margin: 0 0 20px 0; color: #666666; font-size: 16px; line-height: 1.6;">
                     We received a request to reset your password for your TourBNT account. Don't worry, we're here to help!
                   </p>

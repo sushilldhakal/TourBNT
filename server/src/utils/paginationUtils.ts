@@ -64,7 +64,9 @@ export const parsePaginationParams = (req: Request): PaginationOptions => {
   if (query.limit) {
     const limitStr = String(query.limit).toLowerCase();
     if (limitStr === 'all') {
-      limit = 'all';
+      // No list handler reads 'all' (they pass the limit straight to SQL, where 'all' failed with a 500),
+      // so "all" means the largest page.
+      limit = MAX_LIMIT;
     } else {
       const parsedLimit = parseInt(limitStr, 10);
       if (!isNaN(parsedLimit) && parsedLimit > 0) {

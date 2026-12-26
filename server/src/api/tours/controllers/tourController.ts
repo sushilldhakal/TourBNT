@@ -151,9 +151,15 @@ export const deleteTour = asyncAuthHandler(async (req: Request, res: Response) =
 export const searchTours = asyncAuthHandler(async (req: Request, res: Response) => {
   const { keyword, destination, minPrice, maxPrice, rating, category } = req.query;
   // Dates arrive as YYYY-MM-DD or a full ISO timestamp; keep the date part, ignore anything that isn't one.
-  const asDate = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : undefined);
-  const page = parseInt(req.query.page as string) || 1;
-  const limit = parseInt(req.query.limit as string) || 10;
+  // A date-shaped string that isn't a real date (2026-13-45) used to reach Postgres's ::date cast and fail with a 500.
+  const asDate = (v: unknown) => {
+    if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}/.test(v)) return undefined;
+    const day = v.slice(0, 10);
+    const parsed = new Date(`${day}T00:00:00Z`);
+    return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === day ? day : undefined;
+  };
+  const page = Math.max(1, parseInt(req.query.page as string) || 1);
+  const limit = Math.min(100, Math.max(1, parseInt(req.query.limit as string) || 10));
 
   const searchParams = {
     keyword: keyword as string,
