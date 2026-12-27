@@ -37,9 +37,6 @@ export default function EarningsPage() {
         <SellerGuard>
             <div className="container mx-auto py-8 px-4 max-w-6xl space-y-6">
                 <DashboardCardHeader
-                    variant="compact"
-                    icon={Banknote}
-                    badge="Earnings"
                     title="Earnings and payouts"
                     description={s ? `Your earnings are each paid booking minus TourBNT's ${s.commissionRate}% commission. A booking becomes payable the day after the trip.` : 'What you have earned and what has been paid out.'}
                 />

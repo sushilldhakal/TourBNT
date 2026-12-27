@@ -1,6 +1,6 @@
 import { NextFunction, Request, Response } from 'express';
 import createHttpError from 'http-errors';
-import { db, posts, users, postStatusEnum } from '../../db';
+import { db, comments, posts, users, postStatusEnum } from '../../db';
 import { eq, and, ne, desc, asc, count, sql, type SQL } from 'drizzle-orm';
 import { canModeratePost } from './commentController';
 import { optionalViewer } from '../../middlewares/optionalViewer';
@@ -114,13 +114,13 @@ export const getAllUserPosts = async (req: Request, res: Response, next: NextFun
     const where = isAdmin ? undefined : eq(posts.authorId, req.user!.id);
 
     const items = await db
-      .select({ post: posts, author: authorSelect })
+      .select({ post: posts, author: authorSelect, commentsCount: db.$count(comments, eq(comments.postId, posts.id)) })
       .from(posts)
       .leftJoin(users, eq(posts.authorId, users.id))
       .where(where)
       .orderBy(desc(posts.createdAt));
 
-    sendSuccess(res, items.map(({ post, author }) => ({ ...post, author })), 'User posts retrieved successfully');
+    sendSuccess(res, items.map(({ post, author, commentsCount }) => ({ ...post, author, commentsCount })), 'User posts retrieved successfully');
   } catch (err) {
     console.error('Error fetching posts:', err);
     next(createHttpError(500, 'Failed to get posts'));

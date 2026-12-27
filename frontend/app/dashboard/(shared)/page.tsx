@@ -2,7 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
-import { LayoutDashboard } from 'lucide-react';
+;
 import { useAuth } from '@/lib/hooks/useAuth';
 import { getDashboardSummary } from '@/lib/api/adminLists';
 import { DashboardCardHeader } from '@/components/dashboard/layout/CardHeader';
@@ -30,9 +30,6 @@ export default function DashboardPage() {
     return (
         <div className="container mx-auto py-8 px-4 max-w-6xl space-y-6">
             <DashboardCardHeader
-                variant="compact"
-                icon={LayoutDashboard}
-                badge="Dashboard"
                 title="Dashboard"
                 description={`Welcome back${user.name ? `, ${user.name}` : ''}! ${format(new Date(), 'EEEE, MMMM d, yyyy')}`}
             />

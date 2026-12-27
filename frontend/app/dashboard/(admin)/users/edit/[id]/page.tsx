@@ -16,7 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { toast } from '@/components/ui/use-toast';
 import { Loader2, Save, ArrowLeft, Eye, EyeOff, User, Mail, Lock, Building2, CreditCard, Camera, X, Shield } from 'lucide-react';
-import { updateUser, uploadMyAvatar } from '@/lib/api/users';
+import { updateUser } from '@/lib/api/users';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AdminGuard } from '@/components/dashboard/RoleGuard';
@@ -88,7 +88,12 @@ export default function EditUserPage() {
 
     // Upload avatar mutation
     const uploadAvatarMutation = useMutation({
-        mutationFn: (avatarData: File | string) => uploadMyAvatar(avatarData),
+        // This user's picture, not the signed-in admin's; an empty address removes it.
+        mutationFn: (avatarUrl: string) => {
+            const formData = new FormData();
+            formData.append('avatarUrl', avatarUrl);
+            return updateUser(userId!, formData);
+        },
         onSuccess: () => {
             toast({
                 title: 'Success',
@@ -141,7 +146,7 @@ export default function EditUserPage() {
                 email: userData.email || '',
                 phone: userData.phone?.toString() || '',
                 password: '', // Don't populate password
-                roles: (Array.isArray(userData.roles) ? userData.roles[0] : userData.roles) || '',
+                roles: String(userData.role ?? userData.roles ?? ''),
                 bankName: userData.sellerInfo?.bankDetails?.bankName || '',
                 accountNumber: userData.sellerInfo?.bankDetails?.accountNumber || '',
                 accountHolderName: userData.sellerInfo?.bankDetails?.accountHolderName || '',
@@ -207,10 +212,8 @@ export default function EditUserPage() {
     };
 
     const handleRemoveAvatar = () => {
-        toast({
-            title: 'Info',
-            description: 'Avatar removal not implemented yet',
-        });
+        setIsUploadingAvatar(true);
+        uploadAvatarMutation.mutate('');
     };
 
     const getInitials = (name: string) => {
@@ -285,32 +288,28 @@ export default function EditUserPage() {
         );
     }
 
-    const userData = user as UserType;
+    const userData = user as unknown as UserType & { role?: string };
     const sellerInfo: SellerInfoShape = (userData?.sellerInfo || {}) as SellerInfoShape;
-    const roles = Array.isArray(userData?.roles) ? userData.roles : [userData?.roles].filter(Boolean);
+    const roles = [userData?.role ?? userData?.roles].filter(Boolean).map(String);
     const hasSellerInfo = Boolean(sellerInfo.companyName);
 
     return (
         <AdminGuard>
             <div className="container mx-auto py-8 px-4 max-w-6xl space-y-6">
                 <DashboardCardHeader
-                    variant="split"
-                    icon={User}
-                    badge="User"
                     title="Edit User"
                     description="Update user information and settings"
                     backButton={{
-                        onClick: () => router.push('/dashboard/users'),
-                        icon: ArrowLeft,
+                        onClick: () => router.push('/dashboard/users')
                     }}
                 />
                 {/* Hero Section - Avatar and Basic Info */}
-                <Card className="border-2">
+                <Card>
                     <CardContent className="pt-6">
                         <div className="flex flex-col md:flex-row items-start md:items-center gap-6">
                             {/* Avatar Section */}
                             <div className="relative group">
-                                <Avatar className="h-32 w-32 border-4 border-background shadow-lg">
+                                <Avatar className="h-20 w-20">
                                     <AvatarImage src={userData?.avatar ?? undefined} alt={userData?.name} />
                                     <AvatarFallback className="text-2xl font-semibold">
                                         {getInitials(userData?.name || 'U')}
@@ -330,11 +329,8 @@ export default function EditUserPage() {
                             {/* User Info */}
                             <div className="flex-1 space-y-3">
                                 <div className="flex items-center gap-4">
-                                    <Button variant="ghost" size="icon" onClick={() => router.back()}>
-                                        <ArrowLeft className="h-4 w-4" />
-                                    </Button>
                                     <div>
-                                        <h1 className="text-3xl font-bold">{userData?.name || 'Unknown User'}</h1>
+                                        <h2 className="text-xl font-semibold">{userData?.name || 'Unknown User'}</h2>
                                         <div className="flex items-center gap-2 mt-1">
                                             <Mail className="h-4 w-4 text-muted-foreground" />
                                             <p className="text-muted-foreground">{userData?.email}</p>
@@ -466,7 +462,11 @@ export default function EditUserPage() {
                                                     <FormLabel>Role</FormLabel>
                                                     <FormControl>
                                                         {isCurrentUserAdmin ? (
-                                                            <Select onValueChange={field.onChange} value={field.value}>
+                                                            <Select
+                                                                value={field.value}
+                                                                // Radix reports '' when the value is set before its options exist, which blanked the role.
+                                                                onValueChange={(role) => { if (role) field.onChange(role); }}
+                                                            >
                                                                 <SelectTrigger>
                                                                     <SelectValue placeholder="Select a role" />
                                                                 </SelectTrigger>
@@ -749,12 +749,6 @@ export default function EditUserPage() {
                             </CardContent>
                         </Card>
 
-                        <div className="flex flex-col gap-4">
-                            <Button variant="outline" onClick={() => router.back()} size="lg" className="w-full">
-                                <ArrowLeft className="mr-2 h-4 w-4" />
-                                Back to Users
-                            </Button>
-                        </div>
                     </div>
                 </div>
             </div>

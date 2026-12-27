@@ -555,8 +555,11 @@ export class TourService {
     return attachRelations(rows);
   }
 
-  static async getUserTours(userId: string, isAdmin: boolean, paginationParams: TourPaginationParams) {
-    const where = isAdmin ? undefined : inArray(tours.id, db.select({ tourId: tourAuthors.tourId }).from(tourAuthors).where(eq(tourAuthors.userId, userId)));
+  static async getUserTours(userId: string, isAdmin: boolean, paginationParams: TourPaginationParams, q = '') {
+    const where = and(
+      isAdmin ? undefined : inArray(tours.id, db.select({ tourId: tourAuthors.tourId }).from(tourAuthors).where(eq(tourAuthors.userId, userId))),
+      q ? or(ilike(tours.title, `%${q}%`), ilike(tours.code, `%${q}%`)) : undefined,
+    );
 
     const page = paginationParams.page || 1;
     const limit = paginationParams.limit || 10;

@@ -81,7 +81,7 @@ export function DashboardLayoutClient({ children }: DashboardLayoutClientProps) 
         <BreadcrumbsProvider>
             <div
                 data-dashboard-layout={isFullWidth ? 'full' : 'boxed'}
-                className="flex min-h-screen w-full min-w-0 bg-gradient-to-b from-blue-50 via-blue-100 to-blue-50 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900"
+                className="flex min-h-screen w-full min-w-0 bg-background"
             >
                 {/* Mobile Overlay */}
                 {mobileMenuOpen && (
@@ -101,13 +101,12 @@ export function DashboardLayoutClient({ children }: DashboardLayoutClientProps) 
                 {/* Main Content */}
                 <div
                     className={cn(
-                        'flex flex-1 flex-col transition-all duration-300 min-w-0',
-                        sidebarCollapsed ? 'md:ml-[70px]' : 'md:ml-[280px]'
+                        'flex flex-1 flex-col transition-[margin] duration-200 min-w-0',
+                        sidebarCollapsed ? 'md:ml-16' : 'md:ml-60'
                     )}
                 >
                     {/* Header */}
                     <DashboardHeader
-                        isCollapsed={sidebarCollapsed}
                         onToggleSidebar={toggleSidebar}
                         onLogout={handleLogout}
                     />
@@ -118,7 +117,7 @@ export function DashboardLayoutClient({ children }: DashboardLayoutClientProps) 
                         <div
                             data-dashboard-shell
                             className={cn(
-                                'flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6 transition-[max-width] duration-300 min-w-0',
+                                'flex flex-1 flex-col p-4 lg:p-8 transition-[max-width] duration-300 min-w-0',
                                 isFullWidth || isMessagePage || isTimelinePage ? 'w-full max-w-none' : 'w-full max-w-7xl mx-auto'
                             )}
                         >

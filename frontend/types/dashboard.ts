@@ -8,16 +8,18 @@ import type { ColumnDef } from '@tanstack/react-table';
 // ─── Navigation ─────────────────────────────────────────────────────────────
 
 export interface NavigationItem {
+    /** Missing on a group, which has `children` instead. */
     href?: string;
     label: string;
     icon: ComponentType<{ className?: string }>;
     children?: NavigationItem[];
-    adminOnly?: boolean;
-    /** Personal/customer pages (e.g. My Bookings) that mean nothing in the admin view. */
-    hideForAdmin?: boolean;
-    partnerOnly?: boolean;
-    /** Roles that see this item. Omitted = every signed-in role. */
+    /** Roles that see this item. Omitted = every role that may open the page. */
     roles?: string[];
+}
+
+export interface NavigationSection {
+    title?: string;
+    items: NavigationItem[];
 }
 
 export interface FlatNavItem {
@@ -35,12 +37,16 @@ export interface DataTableProps<TData = unknown> {
     place?: string;
     column?: string;
     initialColumnVisibility?: Record<string, boolean>;
+    /** The page has its own search box. */
+    hideSearch?: boolean;
     serverSidePagination?: {
         totalCount: number;
         pageIndex: number;
         pageSize: number;
         onPageChange: (pageIndex: number) => void;
         onPageSizeChange: (pageSize: number) => void;
+        search?: string;
+        onSearchChange?: (value: string) => void;
     };
 }
 
@@ -51,7 +57,6 @@ export interface DashboardLayoutClientProps {
 }
 
 export interface DashboardHeaderProps {
-    isCollapsed?: boolean;
     onToggleSidebar?: () => void;
     onLogout?: () => void;
 }
@@ -111,6 +116,8 @@ export interface ActionItem {
 }
 
 export interface ActionDropdownProps {
+    /** Names the menu for screen readers. */
+    label?: string;
     actions: ActionItem[];
 }
 

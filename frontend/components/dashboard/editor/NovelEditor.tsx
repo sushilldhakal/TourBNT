@@ -46,7 +46,6 @@ function NovelEditorCore({
 }: NovelEditorProps) {
     // Editor state
     const [initialContent, setInitialContent] = useState<JSONContent | undefined>(undefined);
-    const [saveStatus, setSaveStatus] = useState<"Saved" | "Unsaved" | "Saving">("Saved");
     const [charsCount, setCharsCount] = useState<number | undefined>(undefined);
     const [editorInstance, setEditorInstance] = useState<EditorInstance | null>(null);
     // Core extensions (with this editor's placeholder) plus the heavy ones loaded on demand.
@@ -197,7 +196,6 @@ function NovelEditorCore({
             }
 
             onContentChange(json);
-            setSaveStatus("Saved");
         },
         500
     );
@@ -207,13 +205,9 @@ function NovelEditorCore({
      */
     const handleUpdate = useCallback(
         (editor: EditorInstance) => {
-            // Don't update state immediately to prevent re-render
-            if (saveStatus !== "Unsaved") {
-                setSaveStatus("Unsaved");
-            }
             debouncedUpdates(editor);
         },
-        [debouncedUpdates, saveStatus]
+        [debouncedUpdates]
     );
 
     const handleCreate = useCallback((editor: EditorInstance) => {
@@ -362,24 +356,7 @@ function NovelEditorCore({
             </EditorRoot>
 
             {/* FIX 10: Move status indicators outside to prevent affecting editor height */}
-            <div className="mt-2 flex items-center justify-between text-sm text-muted-foreground">
-                <div className="flex items-center gap-2">
-                    <span className={cn(
-                        "inline-flex items-center gap-1",
-                        saveStatus === "Saved" && "text-green-600 dark:text-green-400",
-                        saveStatus === "Unsaved" && "text-yellow-600 dark:text-yellow-400",
-                        saveStatus === "Saving" && "text-blue-600 dark:text-blue-400"
-                    )}>
-                        <span className={cn(
-                            "h-2 w-2 rounded-full",
-                            saveStatus === "Saved" && "bg-green-600 dark:bg-green-400",
-                            saveStatus === "Unsaved" && "bg-yellow-600 dark:bg-yellow-400",
-                            saveStatus === "Saving" && "bg-blue-600 dark:bg-blue-400 animate-pulse"
-                        )} />
-                        {saveStatus}
-                    </span>
-                </div>
-
+            <div className="mt-2 flex justify-end text-sm text-muted-foreground">
                 {charsCount !== undefined && (
                     <div className="flex items-center gap-1">
                         <span>{charsCount} characters</span>

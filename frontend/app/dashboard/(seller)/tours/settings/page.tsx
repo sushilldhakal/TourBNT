@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { PricingPresets, DatePresets, PaxPresets, DiscountPresets, ContentPresets, ItineraryPresets, TourTemplatePresets } from '@/components/dashboard/tours/Setting';
-import { Settings2, DollarSign, Calendar, Users, Percent, FileText, Route, LayoutTemplate, Info, CheckCircle2, Lightbulb } from 'lucide-react';
+import { DollarSign, Calendar, Users, Percent, FileText, Route, LayoutTemplate, Info, CheckCircle2, Lightbulb } from 'lucide-react';
 import { DashboardCardHeader } from '@/components/dashboard/layout/CardHeader';
 
 export default function TourSettingsPage() {
@@ -13,9 +13,6 @@ export default function TourSettingsPage() {
     return (
         <div className="container mx-auto py-8 px-4 max-w-6xl">
             <DashboardCardHeader
-                variant="compact"
-                icon={Settings2}
-                badge="Tour Settings"
                 title="Tour Presets"
                 description="Create and manage reusable templates for pricing options, group sizes, and discounts to streamline your tour creation process."
             />
@@ -111,7 +108,7 @@ export default function TourSettingsPage() {
                     <div className="space-y-6">
                         <TabsContent value="pricing" className="mt-0 space-y-6">
                             <Card className="pt-0">
-                                <CardHeader className="bg-gradient-to-r from-primary/5 to-primary/10 border-b pt-4 rounded-t-xl">
+                                <CardHeader className="border-b">
                                     <div className="flex items-center gap-2">
                                         <div className="bg-primary/10 p-2 rounded-full">
                                             <DollarSign className="h-5 w-5 text-primary" />
@@ -129,7 +126,7 @@ export default function TourSettingsPage() {
                                         <div className="flex gap-3">
                                             <Info className="h-5 w-5 text-primary shrink-0 mt-0.5" />
                                             <div>
-                                                <p className="text-sm text-primary-foreground dark:text-primary">
+                                                <p className="text-sm text-foreground">
                                                     Define pricing structures with multiple options like Adult, Child, Senior, or custom categories. Each option can have its own base price, discount settings, and participant range.
                                                 </p>
                                             </div>
@@ -142,7 +139,7 @@ export default function TourSettingsPage() {
 
                         <TabsContent value="date" className="mt-0 space-y-6">
                             <Card className="pt-0">
-                                <CardHeader className="bg-gradient-to-r from-primary/5 to-primary/10 border-b pt-4 rounded-t-xl">
+                                <CardHeader className="border-b">
                                     <div className="flex items-center gap-2">
                                         <div className="bg-primary/10 p-2 rounded-full">
                                             <Calendar className="h-5 w-5 text-primary" />
@@ -160,7 +157,7 @@ export default function TourSettingsPage() {
                                         <div className="flex gap-3">
                                             <Info className="h-5 w-5 text-primary shrink-0 mt-0.5" />
                                             <div>
-                                                <p className="text-sm text-primary-foreground dark:text-primary">
+                                                <p className="text-sm text-foreground">
                                                     Define date structures: flexible (days/nights), fixed (single date range), or multiple departures. Apply these presets when creating tours to pre-fill the date configuration.
                                                 </p>
                                             </div>
@@ -173,7 +170,7 @@ export default function TourSettingsPage() {
 
                         <TabsContent value="pax" className="mt-0 space-y-6">
                             <Card className="pt-0">
-                                <CardHeader className="bg-gradient-to-r from-primary/5 to-primary/10 border-b pt-4 rounded-t-xl">
+                                <CardHeader className="border-b">
                                     <div className="flex items-center gap-2">
                                         <div className="bg-primary/10 p-2 rounded-full">
                                             <Users className="h-5 w-5 text-primary" />
@@ -191,7 +188,7 @@ export default function TourSettingsPage() {
                                         <div className="flex gap-3">
                                             <Info className="h-5 w-5 text-primary shrink-0 mt-0.5" />
                                             <div>
-                                                <p className="text-sm text-primary-foreground dark:text-primary">
+                                                <p className="text-sm text-foreground">
                                                     Set participant limits for different tour types. Perfect for creating presets for private tours, small groups, or large group experiences.
                                                 </p>
                                             </div>
@@ -204,7 +201,7 @@ export default function TourSettingsPage() {
 
                         <TabsContent value="discount" className="mt-0 space-y-6">
                             <Card className="pt-0">
-                                <CardHeader className="bg-gradient-to-r from-primary/5 to-primary/10 border-b pt-4 rounded-t-xl">
+                                <CardHeader className="border-b">
                                     <div className="flex items-center gap-2">
                                         <div className="bg-primary/10 p-2 rounded-full">
                                             <Percent className="h-5 w-5 text-primary" />
@@ -222,7 +219,7 @@ export default function TourSettingsPage() {
                                         <div className="flex gap-3">
                                             <Info className="h-5 w-5 text-primary shrink-0 mt-0.5" />
                                             <div>
-                                                <p className="text-sm text-primary-foreground dark:text-primary">
+                                                <p className="text-sm text-foreground">
                                                     Configure discount templates with percentage or fixed amount values. You can apply date ranges to create seasonal or time-limited promotions.
                                                 </p>
                                             </div>
@@ -235,7 +232,7 @@ export default function TourSettingsPage() {
 
                         <TabsContent value="content" className="mt-0 space-y-6">
                             <Card className="pt-0">
-                                <CardHeader className="bg-gradient-to-r from-primary/5 to-primary/10 border-b pt-4 rounded-t-xl">
+                                <CardHeader className="border-b">
                                     <div className="flex items-center gap-2">
                                         <div className="bg-primary/10 p-2 rounded-full">
                                             <FileText className="h-5 w-5 text-primary" />
@@ -253,7 +250,7 @@ export default function TourSettingsPage() {
                                         <div className="flex gap-3">
                                             <Info className="h-5 w-5 text-primary shrink-0 mt-0.5" />
                                             <div>
-                                                <p className="text-sm text-primary-foreground dark:text-primary">
+                                                <p className="text-sm text-foreground">
                                                     Create reusable content templates for tour descriptions, includes, excludes, or outlines. Apply these when creating tours to pre-fill content fields.
                                                 </p>
                                             </div>
@@ -266,7 +263,7 @@ export default function TourSettingsPage() {
 
                         <TabsContent value="itinerary" className="mt-0 space-y-6">
                             <Card className="pt-0">
-                                <CardHeader className="bg-gradient-to-r from-primary/5 to-primary/10 border-b pt-4 rounded-t-xl">
+                                <CardHeader className="border-b">
                                     <div className="flex items-center gap-2">
                                         <div className="bg-primary/10 p-2 rounded-full">
                                             <Route className="h-5 w-5 text-primary" />
@@ -284,7 +281,7 @@ export default function TourSettingsPage() {
                                         <div className="flex gap-3">
                                             <Info className="h-5 w-5 text-primary shrink-0 mt-0.5" />
                                             <div>
-                                                <p className="text-sm text-primary-foreground dark:text-primary">
+                                                <p className="text-sm text-foreground">
                                                     Define day-by-day itineraries (days, nights, titles, descriptions). Apply these presets when creating tours to quickly populate itinerary sections.
                                                 </p>
                                             </div>
@@ -297,7 +294,7 @@ export default function TourSettingsPage() {
 
                         <TabsContent value="tour-template" className="mt-0 space-y-6">
                             <Card className="pt-0">
-                                <CardHeader className="bg-gradient-to-r from-primary/5 to-primary/10 border-b pt-4 rounded-t-xl">
+                                <CardHeader className="border-b">
                                     <div className="flex items-center gap-2">
                                         <div className="bg-primary/10 p-2 rounded-full">
                                             <LayoutTemplate className="h-5 w-5 text-primary" />
@@ -315,7 +312,7 @@ export default function TourSettingsPage() {
                                         <div className="flex gap-3">
                                             <Info className="h-5 w-5 text-primary shrink-0 mt-0.5" />
                                             <div>
-                                                <p className="text-sm text-primary-foreground dark:text-primary">
+                                                <p className="text-sm text-foreground">
                                                     Create tour templates that bundle pricing, dates, pax, discount, itinerary, and content presets. Apply a template to pre-populate an entire tour in one step.
                                                 </p>
                                             </div>

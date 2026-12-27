@@ -105,9 +105,6 @@ const Destination = () => {
     return (
         <div className="container mx-auto py-8 px-4 max-w-6xl space-y-6">
             <DashboardCardHeader
-                variant="compact"
-                icon={MapPin}
-                badge="Destinations"
                 title="Tour Destinations"
                 description="Manage destinations for your tours"
                 actions={

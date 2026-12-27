@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { format } from 'date-fns';
-import { Users, Search, UserCog, UserPlus, BadgeCheck, MailWarning } from 'lucide-react';
+import { Users, Search, UserCog, BadgeCheck, MailWarning } from 'lucide-react';
 import { AdminGuard } from '@/components/dashboard/RoleGuard';
 import { DashboardCardHeader } from '@/components/dashboard/layout/CardHeader';
 import { PaginationControls } from '@/components/dashboard/shared/PaginationControls';
@@ -65,20 +65,9 @@ export default function UsersPage() {
         <AdminGuard>
             <div className="container mx-auto py-8 px-4 max-w-6xl space-y-6">
                 <DashboardCardHeader
-                    variant="compact"
-                    icon={Users}
-                    badge="Users"
                     title={`Users${counts.data ? ` (${counts.data.total})` : ''}`}
                     description="Every account on the platform, separated by type"
-                    actions={
-                        <Button asChild className="flex items-center gap-2">
-                            <Link href="/dashboard/users/add">
-                                <UserPlus className="h-4 w-4" />
-                                Add User
-                            </Link>
-                        </Button>
-                    }
-                />
+                    />
 
                 <Tabs value={tab} onValueChange={(v) => { setTab(v); setPage(1); }}>
                     <TabsList className="h-auto flex-wrap justify-start gap-1">

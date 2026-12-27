@@ -11,7 +11,7 @@ export function AdminHome({ data }: { data: AdminHomeSummary }) {
         <div className="space-y-6">
             <div>
                 <h3 className="text-lg font-semibold mb-3">Needs your attention {attention === 0 && <span className="text-sm font-normal text-muted-foreground">— all clear</span>}</h3>
-                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
                     <StatCard icon={ClipboardCheck} label="Applications to review" value={data.pendingApplications.total} href="/dashboard/users/seller-applications"
                         hint={`${data.pendingApplications.sellers} sellers · ${data.pendingApplications.partners} businesses`} tone={data.pendingApplications.total ? 'warn' : undefined} />
                     <StatCard icon={Star} label="Reviews to moderate" value={data.pendingReviews} href="/dashboard/tours/reviews" tone={data.pendingReviews ? 'warn' : undefined} />
@@ -21,7 +21,7 @@ export function AdminHome({ data }: { data: AdminHomeSummary }) {
                 </div>
             </div>
 
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
                 <StatCard icon={Users} label="Users" value={num(data.users.total)} href="/dashboard/users" hint={`${data.users.customers} customers · ${data.users.sellers} sellers · ${data.users.partners} partners`} />
                 <StatCard icon={MapPin} label="Tours" value={data.tours.total} hint={`${data.tours.published} published · ${data.tours.draft} draft`} />
                 <StatCard icon={CalendarCheck} label="Bookings" value={num(data.bookings.total)} href="/dashboard/tours/bookings" hint={`${data.bookings.pending} pending · ${data.bookings.upcoming} departing in 30 days`} />

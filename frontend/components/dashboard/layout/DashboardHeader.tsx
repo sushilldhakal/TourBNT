@@ -1,6 +1,6 @@
 'use client';
 
-import { Menu, LogOut, User, Settings, Minimize2, Maximize2, MessageSquare, Bell, Search, Trash2 } from 'lucide-react';
+import { PanelLeft, Home, LogOut, User, Settings, Minimize2, Maximize2, MessageSquare, Bell, Search, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -31,9 +31,9 @@ import {
     CommandItem,
 } from '@/components/ui/command';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { isAdmin } from '@tourbnt/shared';
+import { canAccessDashboardPath } from '@/lib/config/dashboardAccess';
 import { useMyBusinessPartners } from '@/lib/queries';
-import { baseNavigationItems, getFlatNavigationForSearch } from './dashboardNavigation';
+import { flattenNavigation, getNavigation, getWorkspaces } from './dashboardNavigation';
 import type { DashboardHeaderProps } from '@/types/dashboard';
 
 /**
@@ -56,11 +56,8 @@ export function DashboardHeader({ onToggleSidebar, onLogout }: DashboardHeaderPr
     const [notificationsOpen, setNotificationsOpen] = useState(false);
     const [notificationsLoading, setNotificationsLoading] = useState(false);
     const [unreadNotificationCount, setUnreadNotificationCount] = useState(0);
-    const isUserAdmin = isAdmin(userRole ?? displayRole);
-    // Ownership-driven, not role-driven — a seller/admin can also own an
-    // approved business listing (see approveBusinessPartner on the server).
     const { data: myBusinesses } = useMyBusinessPartners(!!user?.id);
-    const isUserPartner = !!myBusinesses && myBusinesses.length > 0;
+    const hasUnreadMessages = recentConversations.some((c) => (c.unreadCount ?? 0) > 0);
 
     const loadRecentMessages = useCallback(() => {
         setMessagesLoading(true);
@@ -93,6 +90,10 @@ export function DashboardHeader({ onToggleSidebar, onLogout }: DashboardHeaderPr
         getNotifications({ limit: 1, unreadOnly: true })
             .then(({ unreadCount }) => setUnreadNotificationCount(unreadCount))
             .catch(() => {});
+        // Same for the messages dot, which means "unread", not "has conversations".
+        getConversations({ limit: 5 })
+            .then(({ items }) => setRecentConversations(items))
+            .catch(() => {});
     }, [isHydrated, user?.id]);
 
     const handleNotificationsOpenChange = (open: boolean) => {
@@ -107,10 +108,14 @@ export function DashboardHeader({ onToggleSidebar, onLogout }: DashboardHeaderPr
                 .then(() => setUnreadNotificationCount((n) => Math.max(0, n - 1)))
                 .catch(() => {});
         }
-        const data = notification.data as { destinationId?: string; businessPartnerId?: string; adId?: string } | null;
+        // Admins get the review page, owners their own workspace.
+        const workspace = getWorkspaces(myBusinesses)[0]?.href;
+        const allowed = (path: string) => canAccessDashboardPath(path, displayRole);
+        const data = notification.data as { destinationId?: string; businessPartnerId?: string; adId?: string; requestId?: string } | null;
         if (data?.destinationId) router.push('/dashboard/tours/destination');
-        else if (data?.businessPartnerId) router.push('/dashboard/business-partners');
-        else if (data?.adId) router.push('/dashboard/ads');
+        else if (data?.businessPartnerId) router.push(allowed('/dashboard/users') ? '/dashboard/users/seller-applications' : workspace ?? '/dashboard/profile');
+        else if (data?.adId) router.push(allowed('/dashboard/ads') ? '/dashboard/ads' : workspace ?? '/dashboard');
+        else if (data?.requestId) router.push(allowed('/dashboard/operations') ? '/dashboard/operations' : workspace ?? '/dashboard');
     };
 
     const handleNotificationDelete = (id: string, wasUnread: boolean) => {
@@ -139,11 +144,10 @@ export function DashboardHeader({ onToggleSidebar, onLogout }: DashboardHeaderPr
         router.push('/');
     };
 
-    // Same navigation as sidebar, flattened for search; admin-only items filtered by role
-    const searchItems = useMemo(() => {
-        if (!isHydrated) return [];
-        return getFlatNavigationForSearch(baseNavigationItems, isUserAdmin, user?.id ?? undefined, isUserPartner, userRole ?? displayRole);
-    }, [isHydrated, isUserAdmin, user?.id, isUserPartner, userRole, displayRole]);
+    const searchItems = useMemo(
+        () => (isHydrated ? flattenNavigation(getNavigation(userRole ?? displayRole, myBusinesses)) : []),
+        [isHydrated, userRole, displayRole, myBusinesses]
+    );
 
     // Command+K keyboard shortcut
     useEffect(() => {
@@ -159,33 +163,15 @@ export function DashboardHeader({ onToggleSidebar, onLogout }: DashboardHeaderPr
     }, []);
 
     return (
-        <header className="sticky top-0 z-50 flex h-16 items-center gap-4 border-b border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm px-4 lg:px-6">
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background/90 backdrop-blur-sm px-4 lg:px-8">
             {/* Left section: sidebar toggle + breadcrumbs */}
             <div className="flex items-center gap-4 flex-1 overflow-hidden">
-                {/* Mobile Menu Button */}
-                <Button
-                    variant="ghost"
-                    size="icon"
-                    className="md:hidden"
-                    onClick={onToggleSidebar}
-                >
-                    <Menu className="h-5 w-5" aria-hidden="true" />
-                    <span className="sr-only">Toggle menu</span>
-                </Button>
-
-                {/* Desktop Sidebar Toggle */}
-                <Button
-                    variant="ghost"
-                    size="icon"
-                    className="hidden md:flex"
-                    onClick={onToggleSidebar}
-                >
-                    <Menu className="h-5 w-5" aria-hidden="true" />
-                    <span className="sr-only">Toggle sidebar</span>
+                <Button variant="ghost" size="icon" className="-ml-2 h-9 w-9 shrink-0" onClick={onToggleSidebar} aria-label="Toggle menu">
+                    <PanelLeft className="h-4 w-4" aria-hidden="true" />
                 </Button>
 
                 {/* Breadcrumbs */}
-                <div className="min-w-0">
+                <div className="hidden min-w-0 sm:block">
                     <Breadcrumbs />
                 </div>
             </div>
@@ -195,7 +181,7 @@ export function DashboardHeader({ onToggleSidebar, onLogout }: DashboardHeaderPr
                     {/* Search: full bar at 1024px+, icon only below */}
                     <button
                         onClick={() => setSearchOpen(true)}
-                        className="relative hidden lg:flex h-8 w-40 max-w-[180px] min-w-0 items-center gap-1.5 rounded-md border border-input bg-muted/30 px-2.5 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                        className="relative hidden lg:flex h-9 w-56 min-w-0 items-center gap-1.5 rounded-md border border-input bg-card px-3 text-sm text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                         title="Search (⌘K)"
                         aria-label="Search (⌘K)"
                     >
@@ -229,7 +215,7 @@ export function DashboardHeader({ onToggleSidebar, onLogout }: DashboardHeaderPr
                                 aria-label="Messages"
                             >
                                 <MessageSquare className="h-4 w-4" aria-hidden="true" />
-                                {recentConversations.length > 0 && (
+                                {hasUnreadMessages && (
                                     <span className="absolute right-1 top-1 flex h-2 w-2">
                                         <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
                                     </span>
@@ -316,7 +302,6 @@ export function DashboardHeader({ onToggleSidebar, onLogout }: DashboardHeaderPr
                                 <Bell className="h-4 w-4" aria-hidden="true" />
                                 {unreadNotificationCount > 0 && (
                                     <span className="absolute right-1 top-1 flex h-2 w-2">
-                                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75"></span>
                                         <span className="relative inline-flex h-2 w-2 rounded-full bg-primary"></span>
                                     </span>
                                 )}
@@ -380,9 +365,9 @@ export function DashboardHeader({ onToggleSidebar, onLogout }: DashboardHeaderPr
                             aria-label={isFullWidth ? 'Switch to boxed layout' : 'Switch to full width layout'}
                         >
                             {isFullWidth ? (
-                                <Minimize2 size={16} className="text-secondary-foreground" aria-hidden="true" />
+                                <Minimize2 size={16} className="text-foreground" aria-hidden="true" />
                             ) : (
-                                <Maximize2 size={16} className="text-secondary-foreground" aria-hidden="true" />
+                                <Maximize2 size={16} className="text-foreground" aria-hidden="true" />
                             )}
                         </Button>
                     )}
@@ -391,8 +376,8 @@ export function DashboardHeader({ onToggleSidebar, onLogout }: DashboardHeaderPr
             {/* User Menu */}
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" className="relative h-10 w-10 rounded-full">
-                        <Avatar className="h-10 w-10">
+                    <Button variant="ghost" className="relative h-9 w-9 rounded-full p-0" aria-label="Account menu">
+                        <Avatar className="h-8 w-8">
                             <AvatarImage src={user?.avatar ?? undefined} alt={user?.name || 'User'} />
                             <AvatarFallback>
                                 {user?.name?.charAt(0).toUpperCase() || userEmail?.charAt(0).toUpperCase() || 'U'}
@@ -407,7 +392,7 @@ export function DashboardHeader({ onToggleSidebar, onLogout }: DashboardHeaderPr
                                 {user?.name || 'User'}
                             </p>
                             <p className="text-xs leading-none text-muted-foreground">
-                                {userEmail || 'user@example.com'}
+                                {user?.email || userEmail}
                             </p>
                             {userRole && (
                                 <p className="text-xs leading-none text-muted-foreground capitalize">
@@ -418,17 +403,19 @@ export function DashboardHeader({ onToggleSidebar, onLogout }: DashboardHeaderPr
                     </DropdownMenuLabel>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={handleHomeClick}>
-                        <User className="mr-2 h-4 w-4" aria-hidden="true" />
-                        <span>HomePage</span>
+                        <Home className="mr-2 h-4 w-4" aria-hidden="true" />
+                        <span>View website</span>
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={handleProfileClick}>
                         <User className="mr-2 h-4 w-4" aria-hidden="true" />
                         <span>Profile</span>
                     </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => router.push('/dashboard/settings')}>
-                        <Settings className="mr-2 h-4 w-4" aria-hidden="true" />
-                        <span>Settings</span>
-                    </DropdownMenuItem>
+                    {canAccessDashboardPath('/dashboard/settings', displayRole) && (
+                        <DropdownMenuItem onClick={() => router.push('/dashboard/settings')}>
+                            <Settings className="mr-2 h-4 w-4" aria-hidden="true" />
+                            <span>Settings</span>
+                        </DropdownMenuItem>
+                    )}
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={onLogout} className="text-red-600 dark:text-red-400">
                         <LogOut className="mr-2 h-4 w-4" aria-hidden="true" />

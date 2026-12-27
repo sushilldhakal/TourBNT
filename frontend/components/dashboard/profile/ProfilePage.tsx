@@ -221,7 +221,7 @@ export function ProfilePage() {
     if (isLoading) {
         return (
             <div className={containerClass}>
-                <DashboardCardHeader variant="compact" icon={User} badge="Profile" title="Profile" description="Manage your account" />
+                <DashboardCardHeader title="Profile" description="Manage your account" />
                 <Card className="mt-6">
                     <CardHeader>
                         <Skeleton className="h-8 w-48" />
@@ -242,7 +242,7 @@ export function ProfilePage() {
     if (error) {
         return (
             <div className={containerClass}>
-                <DashboardCardHeader variant="compact" icon={User} badge="Profile" title="Profile" description="Manage your account" />
+                <DashboardCardHeader title="Profile" description="Manage your account" />
                 <Card className="mt-6">
                     <CardContent className="p-6">
                         <div className="text-center">
@@ -264,9 +264,6 @@ export function ProfilePage() {
     return (
         <div className={containerClass}>
             <DashboardCardHeader
-                variant="compact"
-                icon={User}
-                badge="Profile"
                 title="Profile"
                 description="Manage your account and preferences"
             />

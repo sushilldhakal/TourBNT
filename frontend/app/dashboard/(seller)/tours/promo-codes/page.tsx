@@ -54,8 +54,6 @@ export default function PromoCodesPage() {
         <SellerGuard>
             <div className="container mx-auto py-8 px-4 max-w-6xl space-y-6">
                 <DashboardCardHeader
-                    variant="split"
-                    icon={Tag}
                     title="Promo codes"
                     description="Codes travellers enter at checkout. A code you create works on your own tours; one an admin creates can work site-wide."
                     actions={<Button onClick={() => setOpen(true)}><Plus className="h-4 w-4 mr-2" />New code</Button>}

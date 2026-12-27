@@ -82,25 +82,26 @@ const DETAILS_FIELDS: Record<BusinessPartnerType, Array<{ key: string; label: st
 };
 
 interface BusinessTypeDashboardProps {
-    /** Which business_partner_type(s) this page manages — a user owning more than one of these picks the first. */
+    /** Which business_partner_type(s) this page manages — a user owning several of these gets a picker. */
     types: BusinessPartnerType[];
     title: string;
     description: string;
-    icon: LucideIcon;
     /** Hotels/restaurants/guides/transport get Capacity + Requests tabs; advertisers get Ads instead. */
     showLogistics?: boolean;
 }
 
-export function BusinessTypeDashboard({ types, title, description, icon, showLogistics = true }: BusinessTypeDashboardProps) {
+export function BusinessTypeDashboard({ types, title, description, showLogistics = true }: BusinessTypeDashboardProps) {
     const { data: businesses, isLoading } = useMyBusinessPartners();
-    const business = businesses?.find((b) => types.includes(b.type));
+    const [chosenId, setChosenId] = useState<string>();
+    const mine = businesses?.filter((b) => types.includes(b.type)) ?? [];
+    const business = mine.find((b) => b.id === chosenId) ?? mine.find((b) => b.approvalStatus === 'approved') ?? mine[0];
 
     if (isLoading) return <div className="p-6 text-muted-foreground">Loading...</div>;
 
     if (!business) {
         return (
             <div className="container mx-auto py-8 px-4 max-w-6xl space-y-6">
-                <DashboardCardHeader variant="compact" icon={icon} badge="Business" title={title} description={description} />
+                <DashboardCardHeader title={title} description={description} />
                 <Card>
                     <CardContent className="py-10 text-center">
                         <p className="text-muted-foreground mb-4">You don&apos;t have a {title.toLowerCase()} listing yet.</p>
@@ -116,13 +117,15 @@ export function BusinessTypeDashboard({ types, title, description, icon, showLog
     return (
         <div className="container mx-auto py-8 px-4 max-w-6xl space-y-6">
             <DashboardCardHeader
-                variant="compact"
-                icon={icon}
-                badge="Business"
                 title={business.name}
                 description={description}
                 actions={
-                    <div className="flex gap-2 items-center">
+                    <div className="flex flex-wrap gap-2 items-center">
+                        {mine.length > 1 && (
+                            <select aria-label="Business" className="h-8 max-w-56 rounded-md border bg-card px-2 text-sm" value={business.id} onChange={(e) => setChosenId(e.target.value)}>
+                                {mine.map((b) => <option key={b.id} value={b.id}>{b.name} ({STATUS_LABEL[b.approvalStatus].label})</option>)}
+                            </select>
+                        )}
                         <Button asChild variant="outline" size="sm"><Link href="/dashboard/profile">Edit business profile</Link></Button>
                         <Badge variant="secondary" className="capitalize">{business.type}</Badge>
                         <Badge variant={status.variant}>{status.label}</Badge>
@@ -152,7 +155,7 @@ export function BusinessTypeDashboard({ types, title, description, icon, showLog
                 <span>{business.views} profile views</span>
             </div>
 
-            <Tabs defaultValue={showLogistics ? 'capacity' : 'ads'}>
+            <Tabs key={business.id} defaultValue={showLogistics ? 'capacity' : 'ads'}>
                 <TabsList>
                     {showLogistics && <TabsTrigger value="capacity">Capacity</TabsTrigger>}
                     {showLogistics && <TabsTrigger value="requests">Requests</TabsTrigger>}
@@ -604,7 +607,7 @@ function UnitTypesSection({ businessPartnerId, businessType }: { businessPartner
                                         <Button size="sm" variant="ghost" onClick={() => setExpandedId(expandedId === ut.id ? null : ut.id)}>
                                             {expandedId === ut.id ? 'Hide' : 'Inventory'}
                                         </Button>
-                                        <Button size="sm" variant="ghost" className="text-destructive" disabled={deleteMutation.isPending} onClick={() => deleteMutation.mutate(ut.id)}>
+                                        <Button size="sm" variant="ghost" className="text-destructive" disabled={deleteMutation.isPending} onClick={() => { if (confirm(`Delete "${ut.name}" and its inventory? This cannot be undone.`)) deleteMutation.mutate(ut.id); }}>
                                             Delete
                                         </Button>
                                     </div>
@@ -688,7 +691,7 @@ function GuideAvailabilitySection({ businessPartnerId }: { businessPartnerId: st
                         {blocks.map((b) => (
                             <div key={b.id} className="flex items-center justify-between text-sm border rounded-md px-3 py-2">
                                 <span>{b.date} · {b.startTime}–{b.endTime}{b.reason && ` · ${b.reason}`}</span>
-                                <Button size="sm" variant="ghost" className="text-destructive h-7" disabled={deleteMutation.isPending} onClick={() => deleteMutation.mutate(b.id)}>
+                                <Button size="sm" variant="ghost" className="text-destructive h-7" disabled={deleteMutation.isPending} onClick={() => { if (confirm(`Remove the unavailable window on ${b.date}?`)) deleteMutation.mutate(b.id); }}>
                                     Remove
                                 </Button>
                             </div>

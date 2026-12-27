@@ -904,17 +904,7 @@ export const updateMyProfile = async (req: Request, res: Response, next: NextFun
     }
 
     if (bankName || accountNumber || accountHolderName || branchCode) {
-      const existingSellerInfo = (user.sellerInfo as SellerInfo | null) || ({} as SellerInfo);
-      updateData.sellerInfo = {
-        ...existingSellerInfo,
-        bankDetails: {
-          ...existingSellerInfo.bankDetails,
-          ...(bankName !== undefined && { bankName }),
-          ...(accountNumber !== undefined && { accountNumber }),
-          ...(accountHolderName !== undefined && { accountHolderName }),
-          ...(branchCode !== undefined && { branchCode }),
-        },
-      };
+      updateData.sellerInfo = withBankDetails(user, req.body);
     }
 
     const updatedUser = await pgUsers.updateUser(userId, updateData);
@@ -1032,6 +1022,22 @@ export const changeMyPassword = async (req: Request, res: Response, next: NextFu
 };
 
 // Update user by ID (admin only)
+/** The user's sellerInfo with the bank fields present in `body` changed; the rest stays as it is. */
+function withBankDetails(user: pgUsers.PgUser, body: Record<string, string | undefined>): SellerInfo {
+  const sellerInfo = (user.sellerInfo as SellerInfo | null) || ({} as SellerInfo);
+  const { bankName, accountNumber, accountHolderName, branchCode } = body;
+  return {
+    ...sellerInfo,
+    bankDetails: {
+      ...sellerInfo.bankDetails,
+      ...(bankName !== undefined && { bankName }),
+      ...(accountNumber !== undefined && { accountNumber }),
+      ...(accountHolderName !== undefined && { accountHolderName }),
+      ...(branchCode !== undefined && { branchCode }),
+    },
+  };
+}
+
 export const updateUserById = async (req: Request, res: Response, next: NextFunction) => {
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
@@ -1049,7 +1055,7 @@ export const updateUserById = async (req: Request, res: Response, next: NextFunc
       return next(createHttpError(404, "User not found"));
     }
 
-    const { name, email, roles, password, phone } = req.body;
+    const { name, email, roles, password, phone, avatarUrl, bankName, accountNumber, accountHolderName, branchCode } = req.body;
     // The route lets people edit their own account, but only an admin may change a role, an email address or
     // set a password here. Otherwise anyone could make themselves admin, or take over an account by switching
     // its email. People change their own password at PATCH /users/me/password (which asks for the current one).
@@ -1068,6 +1074,16 @@ export const updateUserById = async (req: Request, res: Response, next: NextFunc
       updateData.role = coerceUserRole(roles, user.role);
       if (password) {
         updateData.password = await bcrypt.hash(password, 10);
+      }
+      // An empty avatarUrl removes the picture.
+      if (typeof avatarUrl === 'string') {
+        if (avatarUrl && !/^https?:\/\//i.test(avatarUrl)) {
+          return next(createHttpError(400, 'The picture must be an http(s) address.'));
+        }
+        updateData.avatar = avatarUrl || null;
+      }
+      if (bankName || accountNumber || accountHolderName || branchCode) {
+        updateData.sellerInfo = withBankDetails(user, req.body);
       }
     }
 

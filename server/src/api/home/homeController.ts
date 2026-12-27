@@ -123,7 +123,7 @@ export const getHomeFeed = async (_req: Request, res: Response): Promise<void> =
         status: posts.status,
         createdAt: posts.createdAt,
         contentSnippet: sql<string>`left(${posts.content}, 2000)`.as('content_snippet'),
-        commentCount: sql<number>`(SELECT count(*)::int FROM comments WHERE comments.post_id = ${posts.id})`.mapWith(Number),
+        commentCount: sql<number>`(SELECT count(*)::int FROM comments WHERE comments.post_id = ${posts.id} AND comments.approve)`.mapWith(Number),
         author: { id: users.id, name: users.name },
       })
       .from(posts)

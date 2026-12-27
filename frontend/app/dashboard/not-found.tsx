@@ -5,23 +5,19 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { FileQuestion, Home, ArrowLeft, Search } from 'lucide-react';
 import { useAuth } from '@/lib/hooks/useAuth';
-import { baseNavigationItems, getFlatNavigationForSearch } from '@/components/dashboard/layout/dashboardNavigation';
-import { isAdmin } from '@tourbnt/shared';
+import { flattenNavigation, getNavigation } from '@/components/dashboard/layout/dashboardNavigation';
 import { getUserRole } from '@/lib/utils/auth';
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 
 export default function DashboardNotFound() {
     const router = useRouter();
-    const { user, userRole, isHydrated } = useAuth();
+    const { userRole, isHydrated } = useAuth();
     const displayRole = userRole ?? getUserRole();
     const [searchOpen, setSearchOpen] = useState(false);
-    const isUserAdmin = isAdmin(userRole ?? displayRole);
-    // Same navigation as sidebar, flattened for search; admin-only items filtered by role
-    const searchItems = useMemo(() => {
-        if (!isHydrated) return [];
-        return getFlatNavigationForSearch(baseNavigationItems, isUserAdmin, user?.id ?? undefined, false, userRole ?? displayRole);
-    }, [isHydrated, isUserAdmin, user?.id, userRole, displayRole]);
-
+    const searchItems = useMemo(
+        () => (isHydrated ? flattenNavigation(getNavigation(userRole ?? displayRole)) : []),
+        [isHydrated, userRole, displayRole]
+    );
 
     // Command+K keyboard shortcut
     useEffect(() => {
@@ -38,13 +34,13 @@ export default function DashboardNotFound() {
 
     return (
         <div className="flex flex-col items-center justify-center min-h-[60vh] text-center px-4">
-            <FileQuestion className="w-24 h-24 text-slate-300 dark:text-slate-600 mb-6" strokeWidth={1.5} />
+            <FileQuestion className="w-24 h-24 text-muted-foreground/50 mb-6" strokeWidth={1.5} />
 
-            <h1 className="text-4xl font-bold text-slate-900 dark:text-white mb-2">404</h1>
-            <h2 className="text-2xl font-semibold text-slate-700 dark:text-slate-300 mb-4">
+            <h1 className="text-4xl font-bold text-foreground mb-2">404</h1>
+            <h2 className="text-2xl font-semibold mb-4">
                 Page Not Found
             </h2>
-            <p className="text-slate-600 dark:text-slate-400 max-w-md mb-8">
+            <p className="text-muted-foreground max-w-md mb-8">
                 The dashboard page you&apos;re looking for doesn&apos;t exist.
             </p>
 
@@ -101,14 +97,14 @@ export default function DashboardNotFound() {
             <div className="flex flex-col sm:flex-row gap-3">
                 <Link
                     href="/dashboard"
-                    className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors"
+                    className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-primary hover:bg-primary/90 text-primary-foreground font-medium rounded-lg transition-colors"
                 >
                     <Home className="w-4 h-4" />
                     Dashboard Home
                 </Link>
                 <button
                     onClick={() => window.history.back()}
-                    className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-medium rounded-lg transition-colors"
+                    className="inline-flex items-center justify-center gap-2 px-6 py-3 border bg-card hover:bg-accent font-medium rounded-lg transition-colors"
                 >
                     <ArrowLeft className="w-4 h-4" />
                     Go Back

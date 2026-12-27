@@ -3,15 +3,13 @@ import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
-    DropdownMenuLabel,
-    DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { MoreHorizontal } from "lucide-react";
 import Link from "next/link";
 import type { ActionDropdownProps } from "@/types/dashboard";
 
-export function ActionDropdown({ actions }: ActionDropdownProps) {
+export function ActionDropdown({ actions, label = 'Open menu' }: ActionDropdownProps) {
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -20,15 +18,11 @@ export function ActionDropdown({ actions }: ActionDropdownProps) {
                     size="sm"
                     className="h-8 w-8 p-0 hover:bg-muted"
                 >
-                    <span className="sr-only">Open menu</span>
+                    <span className="sr-only">{label}</span>
                     <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-40">
-                <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">
-                    Actions
-                </DropdownMenuLabel>
-                <DropdownMenuSeparator />
                 {actions.map((action, index) => {
                     const isDestructive = action.variant === 'destructive';
                     const className = `flex items-center gap-2 cursor-pointer ${isDestructive ? 'text-destructive focus:text-destructive' : ''

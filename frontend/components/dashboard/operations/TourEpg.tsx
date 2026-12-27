@@ -676,9 +676,6 @@ export function TourEpg() {
         <RoleGuard allowedRoles={TIMELINE_ROLES} redirectTo="/dashboard">
             <div className="flex min-h-[calc(100dvh-8rem)] flex-col gap-4">
                 <DashboardCardHeader
-                    variant="compact"
-                    icon={Plane}
-                    badge={partner ? 'My operations' : 'Tour operations'}
                     title={partner ? 'Daily operations' : 'Tour timeline'}
                     description={partner
                         ? `Every trip that needs ${timeline.data?.partners?.length ? timeline.data.partners.map((p) => p.name).join(', ') : 'your business'}, by date: how many guests, what time, and whether you have confirmed. Columns are calendar dates; D-numbers are that trip's own day.`

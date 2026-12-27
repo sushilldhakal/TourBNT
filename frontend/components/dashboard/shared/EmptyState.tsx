@@ -7,20 +7,17 @@ export function EmptyState({ icon, title, description, action }: EmptyStateProps
     return (
         <Card className="border-dashed">
             <CardContent className="flex flex-col items-center justify-center py-12">
-                <div className="mx-auto w-fit rounded-full bg-muted/50 p-4 mb-6 text-muted-foreground">
+                <div className="mx-auto w-fit rounded-full bg-muted p-4 mb-4 text-muted-foreground [&>svg]:h-7 [&>svg]:w-7">
                     {icon}
                 </div>
-                <h3 className="text-xl font-semibold text-foreground mb-3">{title}</h3>
-                <p className="text-sm text-muted-foreground text-center mb-6 max-w-md mx-auto">
+                <h3 className="text-base font-semibold text-foreground mb-1">{title}</h3>
+                <p className="text-sm text-muted-foreground text-center max-w-md mx-auto">
                     {description}
                 </p>
                 {action && (
-                    <Link href={action.href}>
-                        <Button size="lg" className="gap-2">
-                            {action.icon}
-                            {action.label}
-                        </Button>
-                    </Link>
+                    <Button asChild className="mt-5">
+                        <Link href={action.href}>{action.icon}{action.label}</Link>
+                    </Button>
                 )}
             </CardContent>
         </Card>

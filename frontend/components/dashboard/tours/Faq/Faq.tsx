@@ -6,7 +6,7 @@ import { toast } from "@/components/ui/use-toast";
 import AddFaq from "./AddFaq";
 import FaqGridCard from "./FaqGridCard";
 import FaqTableRow from "./FaqTableRow";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { HelpCircle, Plus, Search, Trash2 } from "lucide-react";
 import { DashboardCardHeader } from "@/components/dashboard/layout/CardHeader";
 import { Input } from "@/components/ui/input";
@@ -108,9 +108,6 @@ const TourFaqs = () => {
         <div className="container mx-auto px-4 py-8 max-w-6xl">
             <div className="flex flex-col space-y-6">
                 <DashboardCardHeader
-                    variant="compact"
-                    icon={HelpCircle}
-                    badge="Tours"
                     title="Frequently Asked Questions"
                     description="Answer common questions about your tours"
                     actions={
@@ -159,15 +156,7 @@ const TourFaqs = () => {
                 )}
 
                 {/* FAQs List */}
-                <Card className="shadow-xs border-border py-0">
-                    <CardHeader className="bg-secondary/50 border-b pb-4">
-                        <div className="flex items-center gap-2">
-                            <CardTitle className="text-xl pt-4">Tour FAQs</CardTitle>
-                        </div>
-                        <CardDescription>
-                            Answer common questions about your tours
-                        </CardDescription>
-                    </CardHeader>
+                <Card>
                     <CardContent className="p-6">
                         {isLoading ? (
                             view === 'grid' ? (

@@ -68,7 +68,7 @@ export default function AdminPayoutsPage() {
     return (
         <AdminGuard>
             <div className="container mx-auto py-8 px-4 max-w-6xl space-y-8">
-                <DashboardCardHeader variant="compact" icon={Banknote} badge="Payouts" title="Seller payouts and commission" description="Gather what each seller is owed into a payout, transfer the money from your bank, then record the reference." />
+                <DashboardCardHeader title="Seller payouts and commission" description="Gather what each seller is owed into a payout, transfer the money from your bank, then record the reference." />
 
                 <Card>
                     <CardHeader>

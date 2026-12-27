@@ -16,7 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { toast } from '@/components/ui/use-toast';
-import { Loader2, Save, ArrowLeft, Trash2, FileText, ExternalLink, ImageIcon } from 'lucide-react';
+import { Loader2, Save, ArrowLeft, Trash2, ExternalLink, ImageIcon } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { updatePost, deletePost } from '@/lib/api/posts';
@@ -293,14 +293,10 @@ export default function EditPostPage() {
 
             <div className="container mx-auto px-4 max-w-6xl mb-6">
                 <DashboardCardHeader
-                    variant="split"
-                    icon={FileText}
-                    badge="Post"
                     title="Edit Post"
                     description="Update your post content and settings"
                     backButton={{
-                        onClick: () => router.push('/dashboard/posts'),
-                        icon: ArrowLeft,
+                        onClick: () => router.push('/dashboard/posts')
                     }}
                     actions={
                         <div className="flex items-center gap-2">

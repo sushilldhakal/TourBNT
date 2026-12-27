@@ -37,7 +37,6 @@ import {
     ExternalLink,
     Save,
     Lock,
-    Settings2,
 } from 'lucide-react';
 import { DashboardCardHeader } from '../layout/CardHeader';
 
@@ -269,7 +268,7 @@ export function SettingsPage() {
 
     const renderOpenAIContent = () => (
         <Card className="pt-0">
-            <CardHeader className="bg-gradient-to-r from-primary/5 to-primary/10 border-b pt-4 rounded-t-xl">
+            <CardHeader className="border-b">
                 <div className="flex items-center gap-2">
                     <div className="bg-primary/10 p-2 rounded-full">
                         <BrainCircuit className="h-5 w-5 text-primary" />
@@ -341,9 +340,6 @@ export function SettingsPage() {
     return (
         <div className="container mx-auto py-8 px-4 max-w-6xl">
             <DashboardCardHeader
-                variant="compact"
-                icon={Settings2}
-                badge="Settings"
                 title="API Integrations"
                 description="Configure your API keys..."
             />

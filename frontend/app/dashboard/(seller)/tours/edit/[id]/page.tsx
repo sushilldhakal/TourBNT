@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { FormProvider } from 'react-hook-form';
 import { useMutation } from '@tanstack/react-query';
 import { useCacheManager } from '@/lib/queries/cacheUtils';
-import { ArrowLeft, ExternalLink } from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
 import { TourProvider, useTourContext } from '@/providers/TourProvider';
 import { TourEditorLayout } from '@/components/dashboard/tours/TourEditorLayout';
 import {
@@ -117,12 +117,10 @@ function TourForm() {
     return (
         <div className="space-y-6">
             <DashboardCardHeader
-                variant="split"
                 title={tourTitle || 'Edit Tour'}
                 description="Update tour details and settings"
                 backButton={{
-                    onClick: () => router.push('/dashboard/tours'),
-                    icon: ArrowLeft
+                    onClick: () => router.push('/dashboard/tours')
                 }}
                 actions={
                     <>

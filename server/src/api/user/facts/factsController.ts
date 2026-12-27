@@ -14,6 +14,9 @@ import {
 import { invalidateTours } from '../../../services/cacheInvalidation';
 import { patchTourSnapshots } from '../../tours/utils/tourSnapshots';
 
+/** The dashboard and saved tours call this field `field_type`; the table column comes back as `fieldType`. */
+const toFact = (fact: typeof facts.$inferSelect) => ({ ...fact, field_type: fact.fieldType });
+
 export const getUserFacts = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const requestedUserId = req.params.userId;
@@ -33,7 +36,7 @@ export const getUserFacts = async (req: Request, res: Response, next: NextFuncti
     const limit = Math.min(Math.max(parseInt(String(req.query.limit ?? '200'), 10) || 200, 1), 200);
     const page = Math.max(parseInt(String(req.query.page ?? '1'), 10) || 1, 1);
     const items = await db.select().from(facts).where(eq(facts.userId, requestedUserId)).orderBy(desc(facts.createdAt)).limit(limit).offset((page - 1) * limit);
-    sendSuccess(res, items, 'Facts retrieved successfully');
+    sendSuccess(res, items.map(toFact), 'Facts retrieved successfully');
   } catch (error) {
     next(error);
   }
@@ -49,7 +52,7 @@ export const getAllFacts = async (req: Request, res: Response, next: NextFunctio
       db.select({ value: count() }).from(facts),
     ]);
 
-    sendPaginatedResponse(res, items, {
+    sendPaginatedResponse(res, items.map(toFact), {
       page,
       limit: pageLimit,
       totalItems,
@@ -80,7 +83,7 @@ export const getSingleFacts = async (req: Request, res: Response, next: NextFunc
       return handleForbidden(res, 'Not authorized to view this fact');
     }
 
-    sendSuccess(res, { fact }, 'Fact retrieved successfully');
+    sendSuccess(res, { fact: toFact(fact) }, 'Fact retrieved successfully');
   } catch (error) {
     return next(error);
   }
@@ -105,7 +108,7 @@ export const addFacts = async (req: Request, res: Response, next: NextFunction) 
       .values({ userId, name, fieldType: field_type, value: value ?? [], icon })
       .returning();
 
-    sendSuccess(res, newFact, 'Fact created successfully', HTTP_STATUS.CREATED);
+    sendSuccess(res, toFact(newFact), 'Fact created successfully', HTTP_STATUS.CREATED);
   } catch (error) {
     next(error);
   }
@@ -146,7 +149,7 @@ export const updateFacts = async (req: Request, res: Response, next: NextFunctio
     await invalidateTours(affectedTourIds);
 
     sendSuccess(res, {
-      facts: updatedFact,
+      facts: toFact(updatedFact),
       toursUpdated: affectedTourIds.length,
     }, 'Fact updated successfully');
   } catch (error) {

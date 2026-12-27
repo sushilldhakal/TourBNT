@@ -288,7 +288,8 @@ export interface UserProfile {
     name: string;
     email?: string;
     phone?: string | number | null;
-    roles: string | string[];
+    role?: string;
+    roles?: string | string[];
     avatar?: string | null;
     createdAt?: string;
     sellerInfo?: {

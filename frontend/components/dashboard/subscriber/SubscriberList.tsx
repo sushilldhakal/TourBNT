@@ -127,15 +127,7 @@ export function SubscriberList() {
         () => [
             {
                 accessorKey: 'email',
-                header: ({ column }) => (
-                    <Button
-                        variant="ghost"
-                        onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
-                        className="h-8 px-2 lg:px-3"
-                    >
-                        Email
-                    </Button>
-                ),
+                header: 'Email',
                 cell: ({ row }) => {
                     const subscriber = row.original;
                     return (
@@ -289,8 +281,7 @@ export function SubscriberList() {
                             <DataTable
                                 data={filteredSubscribers}
                                 columns={columns}
-                                place="Search subscribers by email..."
-                                column="email"
+                                hideSearch
                             />
                             {/* Infinite scroll trigger */}
                             {hasNextPage && (

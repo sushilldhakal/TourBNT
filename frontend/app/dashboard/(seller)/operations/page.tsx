@@ -299,9 +299,6 @@ export default function OperationsPage() {
         <SellerGuard>
             <div className="container mx-auto py-8 px-4 max-w-6xl space-y-6">
                 <DashboardCardHeader
-                    variant="compact"
-                    icon={admin ? Gauge : BellRing}
-                    badge="Operations"
                     title={admin ? "Today's Operations" : 'Needs attention'}
                     description={admin
                         ? 'A live snapshot across every trip and supplier — the control center for TourBNT staff.'

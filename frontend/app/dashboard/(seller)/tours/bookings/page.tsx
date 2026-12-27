@@ -5,13 +5,12 @@ import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tansta
 import { format } from 'date-fns';
 import Link from 'next/link';
 import { CalendarCheck, Search, MoreHorizontal, Users, DollarSign, Wallet, Clock } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
 import { DashboardCardHeader } from '@/components/dashboard/layout/CardHeader';
 import { PaginationControls } from '@/components/dashboard/shared/PaginationControls';
 import { EmptyState } from '@/components/dashboard/shared/EmptyState';
+import { StatCard, StatusBadge } from '@/components/dashboard/home/HomeShared';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -30,33 +29,8 @@ const STATUS_TABS: Array<{ key: 'all' | BookingStatus; label: string }> = [
     { key: 'cancelled', label: 'Cancelled' },
 ];
 
-// `!text-*` because Badge's own text-foreground would otherwise win.
-const BOOKING_STYLE: Record<BookingStatus, string> = {
-    pending: 'bg-amber-500/15 border-amber-500/30 !text-amber-700 dark:!text-amber-300',
-    confirmed: 'bg-emerald-500/15 border-emerald-500/30 !text-emerald-700 dark:!text-emerald-300',
-    completed: 'bg-blue-500/15 border-blue-500/30 !text-blue-700 dark:!text-blue-300',
-    cancelled: 'bg-red-500/15 border-red-500/30 !text-red-700 dark:!text-red-300',
-};
-const PAYMENT_STYLE: Record<PaymentStatus, string> = {
-    unpaid: 'bg-red-500/15 border-red-500/30 !text-red-700 dark:!text-red-300',
-    partial: 'bg-amber-500/15 border-amber-500/30 !text-amber-700 dark:!text-amber-300',
-    paid: 'bg-emerald-500/15 border-emerald-500/30 !text-emerald-700 dark:!text-emerald-300',
-    refunded: 'bg-zinc-500/15 border-zinc-500/30 !text-zinc-600 dark:!text-zinc-300',
-};
-
 const money = (n: number, currency = 'USD') => `${currency === 'USD' ? '$' : `${currency} `}${Math.round(n).toLocaleString()}`;
 const selectClass = 'h-9 rounded-md border bg-background px-3 text-sm';
-
-function StatTile({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: string }) {
-    return (
-        <Card>
-            <CardContent className="py-4 flex items-center gap-3">
-                <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0"><Icon className="h-5 w-5 text-primary" /></div>
-                <div><p className="text-xl font-semibold leading-none">{value}</p><p className="text-sm text-muted-foreground mt-1">{label}</p></div>
-            </CardContent>
-        </Card>
-    );
-}
 
 export default function TourBookingsPage() {
     const queryClient = useQueryClient();
@@ -103,20 +77,17 @@ export default function TourBookingsPage() {
     const countFor = (k: 'all' | BookingStatus) => (k === 'all' ? totalCount : byStatus(k)?.count ?? 0);
 
     return (
-        <div className="container mx-auto py-8 px-4 max-w-6xl space-y-6">
+        <div className="container space-y-5">
             <DashboardCardHeader
-                variant="compact"
-                icon={CalendarCheck}
-                badge="Tours"
-                title="Tour Bookings"
+                title="Bookings"
                 description="Every booking made on the tours you can manage"
             />
 
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <StatTile icon={Users} label="Total bookings" value={String(totalCount)} />
-                <StatTile icon={Clock} label="Awaiting confirmation" value={String(byStatus('pending')?.count ?? 0)} />
-                <StatTile icon={DollarSign} label="Booked revenue" value={money(revenue)} />
-                <StatTile icon={Wallet} label="Collected" value={money(collected)} />
+                <StatCard icon={Users} label="Total bookings" value={String(totalCount)} />
+                <StatCard icon={Clock} label="Awaiting confirmation" value={String(byStatus('pending')?.count ?? 0)} />
+                <StatCard icon={DollarSign} label="Booked revenue" value={money(revenue)} />
+                <StatCard icon={Wallet} label="Collected" value={money(collected)} />
             </div>
 
             <Tabs value={status} onValueChange={(v) => { setStatus(v as typeof status); setPage(1); }}>
@@ -130,8 +101,7 @@ export default function TourBookingsPage() {
                 </TabsList>
             </Tabs>
 
-            <Card>
-                <CardContent className="p-6 space-y-4">
+            <div className="space-y-3">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                         <div className="relative w-full sm:w-80">
                             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -150,18 +120,17 @@ export default function TourBookingsPage() {
                     ) : rows.length === 0 ? (
                         <EmptyState icon={<CalendarCheck className="h-14 w-14" />} title="No bookings found" description="Try a different status, payment filter or search." />
                     ) : (
-                        <div className="rounded-md border overflow-x-auto">
+                        <div className="overflow-x-auto rounded-lg border bg-card">
                             <Table>
                                 <TableHeader>
-                                    <TableRow>
-                                        <TableHead>Reference</TableHead>
-                                        <TableHead>Tour</TableHead>
+                                    <TableRow className="bg-muted/50 hover:bg-muted/50">
+                                        <TableHead>Booking</TableHead>
                                         <TableHead>Traveller</TableHead>
                                         <TableHead>Departure</TableHead>
                                         <TableHead className="text-right">Total / paid</TableHead>
                                         <TableHead>Status</TableHead>
                                         <TableHead>Payment</TableHead>
-                                        <TableHead className="text-right">Actions</TableHead>
+                                        <TableHead className="w-px"><span className="sr-only">Actions</span></TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
@@ -169,23 +138,25 @@ export default function TourBookingsPage() {
                                         const pax = b.participants.adults + b.participants.children + b.participants.infants;
                                         return (
                                             <TableRow key={b.id}>
-                                                <TableCell className="font-mono text-xs whitespace-nowrap">{b.bookingReference}<div className="font-sans text-muted-foreground">{format(new Date(b.bookingDate), 'MMM dd, yyyy')}</div></TableCell>
-                                                <TableCell><div className="font-medium">{b.tourTitle}</div><div className="text-xs text-muted-foreground">{b.tourCode}</div></TableCell>
+                                                <TableCell className="min-w-64 max-w-72">
+                                                    <div className="truncate font-medium" title={b.tourTitle}>{b.tourTitle}</div>
+                                                    <div className="truncate text-xs text-muted-foreground"><span className="font-mono">{b.bookingReference}</span> · booked {format(new Date(b.bookingDate), 'MMM d, yyyy')}</div>
+                                                </TableCell>
                                                 <TableCell>
                                                     <div className="font-medium flex items-center gap-1.5">{b.contactName}{b.isGuestBooking && <Badge variant="outline" className="text-[10px] px-1.5 py-0">Guest</Badge>}</div>
-                                                    <div className="text-xs text-muted-foreground">{b.contactEmail}</div>
+                                                    <div className="max-w-48 truncate text-xs text-muted-foreground" title={b.contactEmail}>{b.contactEmail}</div>
                                                 </TableCell>
                                                 <TableCell className="whitespace-nowrap text-sm">
                                                     {format(new Date(b.departureDate), 'MMM dd, yyyy')}
                                                     <div className="text-xs text-muted-foreground" title={`${b.participants.adults} adults, ${b.participants.children} children, ${b.participants.infants} infants`}>{pax} traveller{pax === 1 ? '' : 's'}</div>
                                                 </TableCell>
                                                 <TableCell className="text-right text-sm whitespace-nowrap">{money(b.pricing.totalPrice, b.pricing.currency)}<div className="text-xs text-muted-foreground">{money(b.paidAmount, b.pricing.currency)} paid</div></TableCell>
-                                                <TableCell><Badge variant="outline" className={`capitalize ${BOOKING_STYLE[b.status]}`}>{b.status}</Badge></TableCell>
-                                                <TableCell><Badge variant="outline" className={`capitalize ${PAYMENT_STYLE[b.paymentStatus]}`}>{b.paymentStatus}</Badge></TableCell>
+                                                <TableCell><StatusBadge status={b.status} /></TableCell>
+                                                <TableCell><StatusBadge status={b.paymentStatus} /></TableCell>
                                                 <TableCell className="text-right">
                                                     <DropdownMenu>
                                                         <DropdownMenuTrigger asChild>
-                                                            <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Booking actions"><MoreHorizontal className="h-4 w-4" /></Button>
+                                                            <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Actions for booking ${b.bookingReference}`}><MoreHorizontal className="h-4 w-4" /></Button>
                                                         </DropdownMenuTrigger>
                                                         <DropdownMenuContent align="end">
                                                             {/* A cancelled booking can't be reopened (the server refuses it). */}
@@ -193,7 +164,7 @@ export default function TourBookingsPage() {
                                                                 <>
                                                                     <DropdownMenuLabel>Booking status</DropdownMenuLabel>
                                                                     {(['confirmed', 'completed', 'cancelled'] as const).filter((s) => s !== b.status).map((s) => (
-                                                                        <DropdownMenuItem key={s} className="capitalize" onClick={() => statusMutation.mutate({ id: b.id, next: s })}>Mark {s}</DropdownMenuItem>
+                                                                        <DropdownMenuItem key={s} className="capitalize" onClick={() => { if (s !== 'cancelled' || confirm(`Cancel booking ${b.bookingReference}? A cancelled booking cannot be reopened.`)) statusMutation.mutate({ id: b.id, next: s }); }}>Mark {s}</DropdownMenuItem>
                                                                     ))}
                                                                     <DropdownMenuSeparator />
                                                                 </>
@@ -221,8 +192,7 @@ export default function TourBookingsPage() {
                             onPageChange={setPage} onLimitChange={(l) => { setLimit(l); setPage(1); }} isFetching={list.isFetching && !list.isLoading}
                         />
                     )}
-                </CardContent>
-            </Card>
+            </div>
         </div>
     );
 }

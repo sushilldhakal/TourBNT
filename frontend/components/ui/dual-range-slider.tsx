@@ -227,7 +227,7 @@ export function DualRangeSlider({
                                 value={inputValues[0]}
                                 onChange={(e) => handleInputChange("min", e.target.value)}
                                 onBlur={() => setDrafts((prev) => [null, prev[1]])}
-                                className="w-20 pl-8 pr-2 py-1 text-sm border border-border rounded-md bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                                className="w-24 pl-8 pr-2 py-1 text-sm border border-border rounded-md bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                                 min={min}
                                 max={max}
                                 step={step}
@@ -248,7 +248,7 @@ export function DualRangeSlider({
                                 value={inputValues[1]}
                                 onChange={(e) => handleInputChange("max", e.target.value)}
                                 onBlur={() => setDrafts((prev) => [prev[0], null])}
-                                className="w-20 pl-8 pr-2 py-1 text-sm border border-border rounded-md bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                                className="w-24 pl-8 pr-2 py-1 text-sm border border-border rounded-md bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                                 min={min}
                                 max={max}
                                 step={step}

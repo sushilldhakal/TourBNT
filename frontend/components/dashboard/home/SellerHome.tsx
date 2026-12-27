@@ -19,7 +19,7 @@ export function SellerHome({ data }: { data: SellerHomeSummary }) {
                 </div>
             </div>
 
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
                 <StatCard icon={MapPin} label="My tours" value={data.tours.total} href="/dashboard/tours" hint={`${data.tours.published} published · ${data.tours.draft} draft`} />
                 <StatCard icon={CalendarCheck} label="Bookings" value={num(data.bookings.total)} href="/dashboard/tours/bookings" hint={`${data.bookings.confirmed} confirmed · ${data.bookings.upcoming} departing in 30 days`} />
                 <StatCard icon={DollarSign} label="Revenue" value={money(data.bookings.revenue)} hint={`${money(data.bookings.collected)} collected`} />

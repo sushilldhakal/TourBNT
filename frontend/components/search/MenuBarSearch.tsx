@@ -150,7 +150,7 @@ export function MenuBarSearch({ handleSearch, headerSearch }: MenuBarSearchProps
     };
 
     // With no filter, show the latest tours rather than the last search's results.
-    const displayTours = hasFilter && searchResults.length > 0 ? searchResults : latestTours;
+    const displayTours = hasFilter ? searchResults : latestTours;
 
     return (
         <div

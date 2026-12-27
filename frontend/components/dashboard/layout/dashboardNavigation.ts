@@ -1,193 +1,137 @@
 import {
-    Home, FileText, Users, Image, Settings, Mail, LayoutDashboard,
-    List, MapPin, FolderTree, Lightbulb, HelpCircle, Calendar, CalendarRange, Star, Wrench,
-    MessageSquare, Plus, Briefcase, UserCog, CalendarCheck, Building2, Megaphone,
-    Compass, Utensils, Truck, Gauge, Tag, Banknote
+    Home, FileText, Users, Image, Settings, Mail, Map as MapIcon, List, MapPin, FolderTree, Lightbulb, HelpCircle,
+    CalendarCheck, CalendarRange, Star, Wrench, MessageSquare, MessagesSquare, Plus, ClipboardCheck, UserCog, Building2,
+    Megaphone, Compass, Utensils, Truck, Gauge, Tag, Banknote, Wallet,
 } from 'lucide-react';
-import type { NavigationItem, FlatNavItem } from '@/types/dashboard';
-
-export type { NavigationItem, FlatNavItem } from '@/types/dashboard';
+import type { BusinessPartnerType } from '@/lib/api/businessPartners';
+import type { FlatNavItem, NavigationItem, NavigationSection } from '@/types/dashboard';
+import { canAccessDashboardPath } from '@/lib/config/dashboardAccess';
 
 /**
- * Single source of truth for dashboard navigation.
- * Used by DashboardSidebar and DashboardHeader (command search).
+ * The dashboard menu: the sidebar and the ⌘K search both read it.
+ * `roles` narrows an item further than the page rules in dashboardAccess.ts, which are always applied.
  */
-export const baseNavigationItems: NavigationItem[] = [
+const SECTIONS: NavigationSection[] = [
     {
-        href: '/dashboard',
-        label: 'Dashboard',
-        icon: Home,
-    },
-    {
-        label: 'Posts',
-        icon: FileText,
-        roles: ['admin', 'seller'],
-        children: [
-            { href: '/dashboard/posts', label: 'All Posts', icon: List },
-            { href: '/dashboard/posts/add', label: 'Add Post', icon: Plus },
-            { href: '/dashboard/posts/comments', label: 'Comments', icon: MessageSquare },
+        items: [
+            { href: '/dashboard', label: 'Dashboard', icon: Home },
+            { href: '/dashboard/tours/bookings', label: 'Bookings', icon: CalendarCheck },
+            { href: '/dashboard/message', label: 'Messages', icon: MessageSquare },
         ],
     },
     {
-        label: 'Tours',
-        icon: LayoutDashboard,
-        roles: ['admin', 'seller'],
-        children: [
-            { href: '/dashboard/tours', label: 'All Tours', icon: List },
-            { href: '/dashboard/tours/add', label: 'Add Tour', icon: Plus },
-            { href: '/dashboard/tours/destination', label: 'Destinations', icon: MapPin},
-            { href: '/dashboard/tours/categories', label: 'Categories', icon: FolderTree},
-            { href: '/dashboard/tours/facts', label: 'Facts', icon: Lightbulb },
-            { href: '/dashboard/tours/faq', label: 'FAQ', icon: HelpCircle },
-            { href: '/dashboard/tours/bookings', label: 'Bookings', icon: Calendar },
-            { href: '/dashboard/tours/promo-codes', label: 'Promo codes', icon: Tag },
-            { href: '/dashboard/tours/reviews', label: 'Reviews', icon: Star },
-            { href: '/dashboard/tours/settings', label: 'Settings', icon: Wrench },
-        ],
-    },
-    {
-        href: '/dashboard/gallery',
-        label: 'Gallery',
-        icon: Image,
-        roles: ['admin', 'seller'],
-    },
-    {
-        href: '/dashboard/earnings',
-        label: 'Earnings',
-        icon: Banknote,
-        roles: ['admin', 'seller'],
-    },
-    {
-        href: '/dashboard/payouts',
-        label: 'Payouts',
-        icon: Banknote,
-        adminOnly: true,
-    },
-    {
-        label: 'Users',
-        icon: Users,
-        children: [
-            { href: '/dashboard/users', label: 'All Users', icon: List, adminOnly: true },
-            { href: '/dashboard/users/seller-applications', label: 'Applications', icon: Briefcase, adminOnly: true },
+        title: 'Trips',
+        items: [
             {
-                href: '/dashboard/subscribers',
-                label: 'Subscribers',
-                icon: Mail,
-                adminOnly: true,
+                label: 'Tours',
+                icon: MapIcon,
+                children: [
+                    { href: '/dashboard/tours', label: 'All tours', icon: List },
+                    { href: '/dashboard/tours/add', label: 'Add tour', icon: Plus },
+                    { href: '/dashboard/tours/destination', label: 'Destinations', icon: MapPin },
+                    { href: '/dashboard/tours/categories', label: 'Categories', icon: FolderTree },
+                    { href: '/dashboard/tours/facts', label: 'Facts', icon: Lightbulb },
+                    { href: '/dashboard/tours/faq', label: 'FAQ', icon: HelpCircle },
+                    { href: '/dashboard/tours/settings', label: 'Presets', icon: Wrench },
+                ],
             },
+            { href: '/dashboard/operations', label: 'Operations', icon: Gauge, roles: ['admin', 'seller'] },
+            { href: '/dashboard/operations/timeline', label: 'Tour timeline', icon: CalendarRange, roles: ['admin', 'seller'] },
+            // Each partner type sees only the trips that ask for its own services.
+            { href: '/dashboard/operations/timeline', label: 'Daily operations', icon: CalendarRange, roles: ['hotel', 'guesthouse', 'restaurant', 'guide', 'transport'] },
+            { href: '/dashboard/tours/reviews', label: 'Reviews', icon: Star },
+            { href: '/dashboard/tours/promo-codes', label: 'Promo codes', icon: Tag },
         ],
     },
     {
-        href: '/dashboard/profile',
-        label: 'My Profile',
-        icon: UserCog,
-    },
-    {
-        label: 'Business Partners',
-        icon: Building2,
-        adminOnly: true,
-        children: [
-            { href: '/dashboard/ads', label: 'Ad Campaigns', icon: Megaphone, adminOnly: true },
+        title: 'Content',
+        items: [
+            {
+                label: 'Posts',
+                icon: FileText,
+                children: [
+                    { href: '/dashboard/posts', label: 'All posts', icon: List },
+                    { href: '/dashboard/posts/add', label: 'Add post', icon: Plus },
+                    { href: '/dashboard/posts/comments', label: 'Comments', icon: MessagesSquare },
+                ],
+            },
+            { href: '/dashboard/gallery', label: 'Gallery', icon: Image },
         ],
     },
     {
-        href: '/dashboard/operations',
-        label: 'Operations',
-        icon: Gauge,
-        roles: ['admin', 'seller'],
+        title: 'Money',
+        items: [
+            { href: '/dashboard/earnings', label: 'Earnings', icon: Wallet },
+            { href: '/dashboard/payouts', label: 'Payouts', icon: Banknote },
+        ],
     },
     {
-        href: '/dashboard/operations/timeline',
-        label: 'Tour timeline',
-        icon: CalendarRange,
-        roles: ['admin', 'seller'],
+        title: 'Platform',
+        items: [
+            { href: '/dashboard/users', label: 'Users', icon: Users },
+            { href: '/dashboard/users/seller-applications', label: 'Applications', icon: ClipboardCheck },
+            { href: '/dashboard/ads', label: 'Ad campaigns', icon: Megaphone },
+            { href: '/dashboard/subscribers', label: 'Subscribers', icon: Mail },
+        ],
     },
     {
-        href: '/dashboard/operations/timeline',
-        label: 'Daily operations',
-        icon: CalendarRange,
-        // Each partner type sees only the trips that ask for its own services.
-        roles: ['hotel', 'guesthouse', 'restaurant', 'guide', 'transport'],
-    },
-    // Split by type (see DashboardSidebar for the ownership-driven version
-    // that only shows the ones a user actually owns) — the search palette
-    // shows all of these once `isPartner` is true rather than tracking
-    // exactly which types, since it's a discovery tool, not primary nav.
-    { href: '/dashboard/hotels', label: 'Hotels', icon: Building2, partnerOnly: true },
-    { href: '/dashboard/restaurants', label: 'Restaurant', icon: Utensils, partnerOnly: true },
-    { href: '/dashboard/guides', label: 'Guide', icon: Compass, partnerOnly: true },
-    { href: '/dashboard/logistics', label: 'Logistics', icon: Truck, partnerOnly: true },
-    { href: '/dashboard/advertising', label: 'Advertising', icon: Megaphone, partnerOnly: true },
-    {
-        href: '/dashboard/settings',
-        label: 'Settings',
-        icon: Settings,
-        roles: ['admin', 'seller'],
-        adminOnly: true,
-    },
-    {
-        href: '/account?tab=bookings',
-        label: 'My Bookings',
-        icon: CalendarCheck,
-        roles: ['user'],
-        hideForAdmin: true,
-    },
-    {
-        href: '/dashboard/message',
-        label: 'Message',
-        icon: MessageSquare,
+        title: 'Account',
+        items: [
+            { href: '/dashboard/profile', label: 'My profile', icon: UserCog },
+            { href: '/dashboard/settings', label: 'Settings', icon: Settings },
+        ],
     },
 ];
 
-/**
- * Flattens navigation tree and filters by admin. Used for command palette search.
- */
-export function getFlatNavigationForSearch(
-    items: NavigationItem[],
-    isAdmin: boolean,
-    userId?: string,
-    isPartner: boolean = false,
-    role?: string | null
-): FlatNavItem[] {
-    const result: FlatNavItem[] = [];
+/** The workspace page of each business type. */
+const WORKSPACES: Record<BusinessPartnerType, NavigationItem & { href: string }> = {
+    hotel: { href: '/dashboard/hotels', label: 'Hotels', icon: Building2 },
+    guesthouse: { href: '/dashboard/hotels', label: 'Hotels', icon: Building2 },
+    restaurant: { href: '/dashboard/restaurants', label: 'Restaurant', icon: Utensils },
+    guide: { href: '/dashboard/guides', label: 'Guide', icon: Compass },
+    transport: { href: '/dashboard/logistics', label: 'Logistics', icon: Truck },
+    advertiser: { href: '/dashboard/advertising', label: 'Advertising', icon: Megaphone },
+};
 
-    for (const item of items) {
-        if (item.adminOnly && !isAdmin) continue;
-        if (item.hideForAdmin && isAdmin) continue;
-        if (item.partnerOnly && !isPartner) continue;
-        if (item.roles && !(role && item.roles.includes(role))) continue;
+/** Workspaces for the listings this user owns. Ownership, not role: a seller can also run a hotel. */
+export function getWorkspaces(businesses: Array<{ type: BusinessPartnerType }> | undefined) {
+    if (!Array.isArray(businesses)) return [];
+    return [...new Map(businesses.flatMap((b) => (WORKSPACES[b.type] ? [[WORKSPACES[b.type].href, WORKSPACES[b.type]] as const] : []))).values()];
+}
 
-        if (item.href) {
-            let href = item.href;
-            if (href === '/dashboard/users/edit/:id' && userId) {
-                href = `/dashboard/users/edit/${userId}`;
-            }
-            result.push({
-                href,
-                label: item.label,
-                icon: item.icon,
-                groupLabel: undefined,
-            });
-        }
+/** The menu for one user: only pages their role may open, plus their own business workspaces. */
+export function getNavigation(role: string | null | undefined, businesses?: Array<{ type: BusinessPartnerType }>): NavigationSection[] {
+    const visible = (item: NavigationItem) =>
+        (!item.roles || (!!role && item.roles.includes(role))) && (!item.href || canAccessDashboardPath(item.href, role));
 
-        if (item.children) {
-            for (const child of item.children) {
-                if (child.adminOnly && !isAdmin) continue;
-                if (child.partnerOnly && !isPartner) continue;
-                if (!child.href) continue;
-                let href = child.href;
-                if (href === '/dashboard/users/edit/:id' && userId) {
-                    href = `/dashboard/users/edit/${userId}`;
-                }
-                result.push({
-                    href,
-                    label: child.label,
-                    icon: child.icon,
-                    groupLabel: item.label,
-                });
-            }
-        }
-    }
+    const sections = SECTIONS.map((section) => ({
+        ...section,
+        items: section.items
+            .map((item) => (item.children ? { ...item, children: item.children.filter(visible) } : item))
+            .filter((item) => (item.children ? item.children.length > 0 : visible(item))),
+    }));
+    sections.splice(1, 0, { title: 'My business', items: getWorkspaces(businesses).filter(visible) });
+    return sections.filter((section) => section.items.length > 0);
+}
 
-    return result;
+/** Every page in the menu as one list, for the ⌘K search. */
+export function flattenNavigation(sections: NavigationSection[]): FlatNavItem[] {
+    return sections.flatMap((section) =>
+        section.items.flatMap((item) =>
+            (item.children ?? [item]).map((page) => ({
+                href: page.href!,
+                label: page.label,
+                icon: page.icon,
+                groupLabel: item.children ? item.label : section.title,
+            }))
+        )
+    );
+}
+
+/** The menu link to highlight: the longest one that contains the current page, so only one is ever lit. */
+export function activeHref(sections: NavigationSection[], pathname: string): string | undefined {
+    return flattenNavigation(sections)
+        .map((item) => item.href)
+        .filter((href) => pathname === href || pathname.startsWith(`${href}/`))
+        .sort((a, b) => b.length - a.length)[0];
 }

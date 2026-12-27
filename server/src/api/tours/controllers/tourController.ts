@@ -259,7 +259,7 @@ export const getMyTours = asyncAuthHandler(async (req: Request, res: Response) =
   // `all` used to mean unbounded; cap it so one request can't read the whole table.
   const limit = limitParam === 'all' ? 100 : clampLimit(limitParam);
 
-  const result = await TourService.getUserTours(userId, isAdmin, { page, limit });
+  const result = await TourService.getUserTours(userId, isAdmin, { page, limit }, typeof req.query.q === 'string' ? req.query.q.trim() : '');
 
   const items = result.items.map((tour) => ({
     id: tour.id,

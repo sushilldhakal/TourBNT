@@ -17,7 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { toast } from '@/components/ui/use-toast';
-import { Loader2, Save, ArrowLeft, Trash2, Paperclip, FileText } from 'lucide-react';
+import { Loader2, Save, ArrowLeft, Trash2, Paperclip } from 'lucide-react';
 import { DashboardCardHeader } from '@/components/dashboard/layout/CardHeader';
 import Link from 'next/link';
 import { addPost } from '@/lib/api/posts';
@@ -142,14 +142,10 @@ export default function AddPostPage() {
 
             <div className="container mx-auto px-4 max-w-6xl mb-6">
                 <DashboardCardHeader
-                    variant="split"
-                    icon={FileText}
-                    badge="Post"
                     title="Create New Post"
                     description="Fill out the form below to create a new post"
                     backButton={{
-                        onClick: () => router.push('/dashboard/posts'),
-                        icon: ArrowLeft,
+                        onClick: () => router.push('/dashboard/posts')
                     }}
                     actions={
                         <Button

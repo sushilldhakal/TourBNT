@@ -110,15 +110,17 @@ export const getTours = async ({
  */
 export const getMyTours = async ({
     pageParam = 0,
-    limit = 10
+    limit = 10,
+    q = '',
 }: {
     pageParam?: number;
     limit?: number;
+    q?: string;
 } = {}): Promise<ToursResponse> => {
     try {
         // The server caps page size at 100; larger requests page through it.
         const limitParam = Math.min(limit, 100);
-        const url = `/tours/me?page=${pageParam + 1}&limit=${limitParam}`;
+        const url = `/tours/me?page=${pageParam + 1}&limit=${limitParam}${q ? `&q=${encodeURIComponent(q)}` : ''}`;
         const response = await api.get(url, { timeout: 30000 }); // Increased timeout for large datasets
         return toToursResponse(extractResponseData<PagedTours | Tour[]>(response), pageParam, limitParam);
     } catch (error) {
@@ -430,7 +432,7 @@ export const getTourSearch = async (params: {
     try {
         const response = await api.get('/tour-search', { params });
         const data = extractResponseData(response);
-        const items = Array.isArray(data) ? data : (data as { data?: unknown[] })?.data ?? [];
+        const items = Array.isArray(data) ? data : (data as { items?: unknown[] })?.items ?? [];
         const pagination = (data as { pagination?: { totalItems?: number; totalPages?: number } })?.pagination;
         return { items, pagination };
     } catch (error) {

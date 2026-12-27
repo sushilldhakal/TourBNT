@@ -27,6 +27,8 @@ export const DASHBOARD_ACCESS_RULES: ReadonlyArray<{ prefix: string; roles: read
     // Platform administration
     { prefix: '/dashboard/users', roles: [A] },
     { prefix: '/dashboard/subscribers', roles: [A] },
+    { prefix: '/dashboard/payouts', roles: [A] },
+    { prefix: '/dashboard/earnings', roles: [A, S] },
     { prefix: '/dashboard/operations', roles: [A, S] }, // sellers: their own tours' supplier follow-ups
     // Daily operations timeline: operators see tours, each partner type sees only its own services.
     { prefix: '/dashboard/operations/timeline', roles: [A, S, UserRole.HOTEL, UserRole.GUESTHOUSE, UserRole.RESTAURANT, UserRole.GUIDE, UserRole.TRANSPORT] },

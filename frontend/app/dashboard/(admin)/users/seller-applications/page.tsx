@@ -178,9 +178,6 @@ export default function ApplicationsPage() {
         <AdminGuard>
             <div className="container mx-auto py-8 px-4 max-w-6xl space-y-6">
                 <DashboardCardHeader
-                    variant="compact"
-                    icon={ClipboardCheck}
-                    badge="Users"
                     title="Applications"
                     description="Review onboarding requests from tour sellers, hotels, restaurants, guides, transport companies and advertisers"
                 />

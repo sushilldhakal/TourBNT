@@ -3,7 +3,7 @@
 import React from 'react';
 import { useRouter } from 'next/navigation';
 import { FormProvider } from 'react-hook-form';
-import { ArrowLeft, Save, Loader2, AlertCircle, MapPin } from 'lucide-react';
+import { Save, Loader2, AlertCircle } from 'lucide-react';
 import { TourProvider, useTourContext } from '@/providers/TourProvider';
 import { TourEditorLayout } from '@/components/dashboard/tours/TourEditorLayout';
 import {
@@ -42,14 +42,10 @@ function TourForm() {
     return (
         <div className="container mx-auto py-8 px-4 max-w-7xl space-y-6">
             <DashboardCardHeader
-                variant="split"
-                icon={MapPin}
-                badge="Tour"
                 title="Create New Tour"
                 description="Fill in the details below to create a new tour package"
                 backButton={{
-                    onClick: () => router.push('/dashboard/tours'),
-                    icon: ArrowLeft,
+                    onClick: () => router.push('/dashboard/tours')
                 }}
                 actions={
                     <Button

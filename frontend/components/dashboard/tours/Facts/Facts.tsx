@@ -6,7 +6,7 @@ import { toast } from "@/components/ui/use-toast";
 import AddFact from "./AddFacts";
 import SingleFact from "./SingleFacts";
 import FactTableRow from "./FactTableRow";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { FileText, Plus, Search, Trash2 } from "lucide-react";
 import { DashboardCardHeader } from "@/components/dashboard/layout/CardHeader";
 import { Input } from "@/components/ui/input";
@@ -113,9 +113,6 @@ const TourFacts = () => {
         <div className="container mx-auto px-4 md:px-6 lg:px-8 py-8 max-w-6xl">
             <div className="flex flex-col space-y-6">
                 <DashboardCardHeader
-                    variant="compact"
-                    icon={FileText}
-                    badge="Tours"
                     title="Tour Facts"
                     description="Manage important facts about your tours"
                     actions={
@@ -169,13 +166,7 @@ const TourFacts = () => {
                 )}
 
                 {/* Facts List */}
-                <Card className="shadow-sm border">
-                    <CardHeader className="bg-secondary/50 border-b px-6 py-6">
-                        <CardTitle className="text-xl font-semibold">Tour Facts</CardTitle>
-                        <CardDescription className="text-muted-foreground">
-                            Manage important facts about your tours
-                        </CardDescription>
-                    </CardHeader>
+                <Card>
                     <CardContent className="p-6">
                         {isLoading ? (
                             view === 'grid' ? (

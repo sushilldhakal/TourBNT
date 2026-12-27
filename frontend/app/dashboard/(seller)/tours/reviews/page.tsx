@@ -80,9 +80,6 @@ export default function TourReviewsPage() {
     return (
         <div className="container mx-auto py-8 px-4 max-w-6xl space-y-6">
             <DashboardCardHeader
-                variant="compact"
-                icon={Star}
-                badge="Tours"
                 title="Tour Reviews"
                 description="Moderate traveller reviews and reply to them"
             />

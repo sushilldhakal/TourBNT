@@ -13,20 +13,18 @@ export const num = (n: number) => n.toLocaleString();
 export function StatCard({ icon: Icon, label, value, hint, href, tone }: {
     icon: LucideIcon; label: string; value: string | number; hint?: string; href?: string; tone?: 'warn' | 'bad' | 'good';
 }) {
-    const toneClass = tone === 'warn' ? 'text-amber-500' : tone === 'bad' ? 'text-red-500' : tone === 'good' ? 'text-emerald-500' : '';
+    const toneClass = tone === 'warn' ? 'text-warning' : tone === 'bad' ? 'text-destructive' : tone === 'good' ? 'text-success' : '';
     const body = (
-        <Card className={`h-full ${href ? 'hover:shadow-md hover:border-primary/40 transition' : ''}`}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">{label}</CardTitle>
-                <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center"><Icon className="h-4 w-4 text-primary" /></div>
-            </CardHeader>
-            <CardContent>
-                <div className={`text-2xl font-bold ${toneClass}`}>{value}</div>
-                {hint && <p className="text-xs text-muted-foreground mt-1">{hint}</p>}
-            </CardContent>
+        <Card className={`h-full gap-0 p-4 ${href ? 'transition-colors hover:border-foreground/25' : ''}`}>
+            <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
+                {label}
+                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+            </div>
+            <div className={`mt-2 text-2xl font-semibold tabular-nums ${toneClass}`}>{value}</div>
+            {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
         </Card>
     );
-    return href ? <Link href={href} className="block h-full">{body}</Link> : body;
+    return href ? <Link href={href} className="block h-full rounded-xl focus-visible:outline-2 focus-visible:outline-ring">{body}</Link> : body;
 }
 
 export function Section({ title, action, children }: { title: string; action?: { label: string; href: string }; children: React.ReactNode }) {
@@ -34,7 +32,7 @@ export function Section({ title, action, children }: { title: string; action?: {
         <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0">
                 <CardTitle className="text-base">{title}</CardTitle>
-                {action && <Link href={action.href} className="text-xs text-primary inline-flex items-center gap-1 hover:underline">{action.label}<ArrowRight className="h-3 w-3" /></Link>}
+                {action && <Link href={action.href} className="text-sm text-primary inline-flex items-center gap-1 hover:underline">{action.label}<ArrowRight className="h-3 w-3" /></Link>}
             </CardHeader>
             <CardContent>{children}</CardContent>
         </Card>
@@ -60,8 +58,11 @@ const TONES: Record<string, string> = {
     partial: 'status-pill status-pill--pending',
     paid: 'status-pill status-pill--confirmed',
     refunded: 'status-pill status-pill--expired',
+    published: 'status-pill status-pill--approved',
+    draft: 'status-pill status-pill--expired',
+    archived: 'status-pill status-pill--expired',
 };
 
 export function StatusBadge({ status }: { status: string }) {
-    return <Badge variant="outline" className={`capitalize ${TONES[status] ?? ''}`}>{status}</Badge>;
+    return <Badge variant="outline" className={`capitalize ${TONES[status.toLowerCase()] ?? ''}`}>{status}</Badge>;
 }

@@ -24,6 +24,15 @@ export const replyToComment = async (commentId: string, text: string) => {
     }
 };
 
+export interface CommentRow {
+    id: string;
+    text: string;
+    approve: boolean;
+    createdAt?: string;
+    user?: { id?: string; name?: string } | null;
+    post?: { id?: string; title?: string } | null;
+}
+
 /**
  * Get one page of comments (admin sees all, sellers see comments on their posts).
  * Paging and text search happen on the server.
@@ -33,7 +42,7 @@ export const getCommentsPage = async (params: { page: number; limit: number; q?:
         const response = await api.get('/comments', {
             params: { page: params.page, limit: params.limit, ...(params.q ? { q: params.q } : {}) },
         });
-        return extractResponseData<{ data?: unknown[]; pagination?: { totalItems: number; totalPages: number } }>(response);
+        return extractResponseData<{ items?: CommentRow[]; pagination?: { totalItems: number; totalPages: number } }>(response);
     } catch (error) {
         throw handleApiError(error, 'fetching comments');
     }

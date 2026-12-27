@@ -25,12 +25,14 @@ export function useToursInfinite(limit = 12, filters?: TourListFilters) {
 }
 
 /** Seller dashboard: my tours list (paginated) */
-export function useMyTours(params?: { page?: number; pageSize?: number }) {
+export function useMyTours(params?: { page?: number; pageSize?: number; q?: string }) {
     const page = params?.page ?? 0;
     const pageSize = params?.pageSize ?? 10;
+    const q = params?.q ?? '';
     return useQuery<ToursResponse>({
-        queryKey: [...queryKeys.tours.myTours(), page, pageSize],
-        queryFn: () => getMyTours({ pageParam: page, limit: pageSize }),
+        queryKey: [...queryKeys.tours.myTours(), page, pageSize, q],
+        queryFn: () => getMyTours({ pageParam: page, limit: pageSize, q }),
+        placeholderData: keepPreviousData,
         staleTime: 1000 * 60 * 2,
     });
 }

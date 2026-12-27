@@ -10,7 +10,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { DashboardCardHeader } from '@/components/dashboard/layout/CardHeader';
 import { BookingTimeline } from '@/components/booking/BookingTimeline';
 import { formatDate } from '@/lib/tourUtils';
-import { MapPin, AlertCircle, ArrowLeft, FileText } from 'lucide-react';
+import { AlertCircle, ArrowLeft, FileText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 const STATUS_BADGE_VARIANT: Record<string, 'default' | 'secondary' | 'destructive' | 'outline'> = {
@@ -58,9 +58,6 @@ export default function MyTripPage() {
             </Link>
 
             <DashboardCardHeader
-                variant="compact"
-                icon={MapPin}
-                badge="My Trip"
                 title={booking.tourTitle || booking.tour?.title || 'Your trip'}
                 description={booking.bookingReference ? `Reference: ${booking.bookingReference}` : undefined}
             />

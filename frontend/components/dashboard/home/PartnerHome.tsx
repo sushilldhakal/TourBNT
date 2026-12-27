@@ -50,7 +50,7 @@ function Listing({ p }: { p: PartnerSummary }) {
             )}
 
             {isAdvertiser ? (
-                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
                     <StatCard icon={Megaphone} label="Active campaigns" value={p.ads.active} href={cfg.href} hint={`${p.ads.total} total · ${p.ads.pending} awaiting approval`} />
                     <StatCard icon={BarChart3} label="Impressions" value={num(p.ads.impressions)} hint="All campaigns" />
                     <StatCard icon={MousePointerClick} label="Clicks" value={num(p.ads.clicks)} />
@@ -58,13 +58,13 @@ function Listing({ p }: { p: PartnerSummary }) {
                 </div>
             ) : (
                 <>
-                    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
                         <StatCard icon={Inbox} label="Awaiting your response" value={awaiting} href={cfg.href} tone={awaiting ? 'warn' : undefined} hint={`${cfg.requests.toLowerCase()} · ${p.requests.pending} new, ${p.requests.countered} countered`} />
                         <StatCard icon={PauseCircle} label="On hold" value={p.requests.held} href={cfg.href} hint="Confirm before the hold expires" tone={p.requests.held ? 'warn' : undefined} />
                         <StatCard icon={CheckCircle2} label="Confirmed" value={p.requests.confirmed} hint={`${p.requests.upcomingConfirmed} in the next 30 days`} tone="good" />
                         <StatCard icon={Clock} label="Declined / expired" value={problems} tone={problems ? 'bad' : undefined} />
                     </div>
-                    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
                         {cfg.inventory && <StatCard icon={cfg.inventory.icon} label={cfg.inventory.label} value={num(p.inventory.totalUnits)} href={cfg.href} hint={`${p.inventory.types} ${p.inventory.types === 1 ? 'type' : 'types'} configured`} />}
                         <StatCard icon={Star} label="Rating" value={p.reviewCount ? `${p.averageRating} / 5` : '—'} hint={`${p.reviewCount} reviews${p.pendingReviews ? ` · ${p.pendingReviews} to moderate` : ''}`} />
                     </div>

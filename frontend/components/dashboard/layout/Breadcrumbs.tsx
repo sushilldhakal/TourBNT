@@ -32,13 +32,9 @@ export function Breadcrumbs() {
         .map((segment, index) => {
             const href = '/' + pathSegments.slice(0, index + 1).join('/');
 
-            // Check if segment looks like an ID (24 character hex string for MongoDB IDs)
-            // or any long alphanumeric string without hyphens
-            const isId = /^[a-f0-9]{24}$/i.test(segment) ||
-                (segment.length > 20 && !/[-_]/.test(segment));
-
-            // Skip ID segments in breadcrumbs - they'll be replaced by actual labels from context
-            if (isId) {
+            // The home icon already stands for /dashboard, and an id means nothing to a reader.
+            const isId = /^[a-f0-9-]{24,}$/i.test(segment) || (segment.length > 20 && !/[-_]/.test(segment));
+            if (segment === 'dashboard' || isId) {
                 return null;
             }
 
@@ -48,33 +44,34 @@ export function Breadcrumbs() {
                 .map(word => word.charAt(0).toUpperCase() + word.slice(1))
                 .join(' ');
 
-            return { label, href };
+            // There is no page at /…/edit itself.
+            return { label, href: segment === 'edit' ? '' : href };
         })
         .filter(Boolean) as Array<{ label: string; href: string }>;
 
     const displayBreadcrumbs = breadcrumbs.length > 0 ? breadcrumbs : defaultBreadcrumbs;
 
     return (
-        <nav className="flex items-center space-x-2 text-sm text-slate-600 dark:text-slate-400">
+        <nav aria-label="Breadcrumb" className="flex items-center gap-2 whitespace-nowrap text-sm text-muted-foreground">
             <Link
                 href="/dashboard"
-                className="flex items-center hover:text-slate-900 dark:hover:text-slate-100 transition-colors"
+                className="flex items-center hover:text-foreground transition-colors"
                 aria-label="Dashboard home"
             >
                 <Home className="h-4 w-4" aria-hidden="true" />
             </Link>
 
             {displayBreadcrumbs.map((crumb, index) => (
-                <div key={crumb.href || index} className="flex items-center space-x-2">
-                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                    {index === displayBreadcrumbs.length - 1 ? (
-                        <span className="font-medium text-slate-900 dark:text-slate-100">
+                <div key={crumb.label} className="flex min-w-0 items-center gap-2">
+                    <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    {index === displayBreadcrumbs.length - 1 || !crumb.href ? (
+                        <span className={index === displayBreadcrumbs.length - 1 ? 'truncate font-medium text-foreground' : undefined}>
                             {crumb.label}
                         </span>
                     ) : (
                         <Link
-                            href={crumb.href || '#'}
-                            className="hover:text-slate-900 dark:hover:text-slate-100 transition-colors"
+                            href={crumb.href}
+                            className="hover:text-foreground transition-colors"
                         >
                             {crumb.label}
                         </Link>
