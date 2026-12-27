@@ -1,0 +1,62 @@
+# For Dokploy (type "Docker Compose"). Its Environment tab writes the .env used here; the names are in
+# server/.env.example. Add two domains there: `/` to web:3000 and `/api` to api:8001.
+# No ports are published: the API believes the visitor address that the proxy in front of it sends.
+services:
+  api:
+    build: server-rs
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      RUST_API_HOST: 0.0.0.0
+      RUST_API_PORT: 8001
+      REDIS_URL: redis://redis:6379
+    expose: [8001]
+    depends_on:
+      redis: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: curl -sf -o /dev/null http://127.0.0.1:8001/api/v1/health
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  web:
+    build:
+      context: .
+      target: web
+      args:
+        NEXT_PUBLIC_BACKEND_URL: ${NEXT_PUBLIC_BACKEND_URL:-https://tourbnt.com}
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-https://tourbnt.com}
+        NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${NEXT_PUBLIC_GOOGLE_CLIENT_ID:-}
+        NEXT_PUBLIC_FACEBOOK_APP_ID: ${NEXT_PUBLIC_FACEBOOK_APP_ID:-}
+        NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY:-}
+        NEXT_PUBLIC_GA_ID: ${NEXT_PUBLIC_GA_ID:-}
+        NEXT_PUBLIC_SENTRY_DSN: ${NEXT_PUBLIC_SENTRY_DSN:-}
+    restart: unless-stopped
+    environment:
+      BACKEND_INTERNAL_URL: http://api:8001
+    expose: [3000]
+    depends_on:
+      api: { condition: service_healthy }
+
+  migrate:
+    build:
+      context: .
+      target: migrate
+    restart: "no"
+    env_file: .env
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    # Only keys with an end time may be dropped: tour views waiting to be saved have none.
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy volatile-lru
+    volumes: [redis:/data]
+    healthcheck:
+      test: redis-cli ping
+      interval: 5s
+      retries: 10
+
+volumes:
+  redis:

@@ -1,0 +1,18 @@
+Password Reset Request - TourBNT
+
+Hello {{name}}!
+
+We received a request to reset your password for your TourBNT account. Don't worry, we're here to help!
+
+Click the link below to create a new password:
+
+{{url}}
+
+⚠️ Security Notice:
+- This link will expire in 1 hour
+- If you didn't request a password reset, please ignore this email
+- Your password won't change until you create a new one
+
+Need help? Contact us at support@tourbnt.com
+
+© {{year}} TourBNT. All rights reserved.

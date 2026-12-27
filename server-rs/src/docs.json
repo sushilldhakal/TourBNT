@@ -1,0 +1,6376 @@
+{
+ "openapi": "3.0.0",
+ "info": {
+  "title": "TourBNT API",
+  "version": "1.0.0",
+  "description": "\n# TourBNT REST API Documentation\n\nComprehensive RESTful API for tour booking and management platform. This API follows REST best practices with consistent naming conventions, proper HTTP verb usage, and standardized error handling.\n\n## Key Features\n\n- **RESTful Design**: Resource-based URLs with proper HTTP verbs (GET, POST, PATCH, DELETE)\n- **Rate Limiting**: Protection against abuse with configurable rate limits\n- **Pagination**: Consistent pagination across all list endpoints\n- **Filtering & Sorting**: Flexible data retrieval with query parameters\n- **Authentication**: JWT-based authentication with role-based access control\n- **Automatic View Tracking**: Server-side analytics for tours, posts, and reviews\n\n## Rate Limiting\n\nThe API implements rate limiting to protect against abuse:\n\n- **Authentication Endpoints** (`/api/v1/auth/*`): 5 requests per 15 minutes per IP\n- **General Endpoints**: 100 requests per 15 minutes per IP\n\nRate limit information is included in response headers:\n- `X-RateLimit-Limit`: Maximum requests allowed\n- `X-RateLimit-Remaining`: Requests remaining in current window\n- `X-RateLimit-Reset`: Unix timestamp when limit resets\n- `Retry-After`: Seconds until limit resets (on 429 responses)\n\n## Response Format\n\nAll API responses follow a consistent structure with automatic document normalization:\n\n### Success Responses\n```json\n{\n  \"success\": true,\n  \"message\": \"Success\",\n  \"data\": {\n    \"id\": \"507f1f77bcf86cd799439011\",  // Normalized from _id\n    \"title\": \"Sample Resource\",\n    \"createdAt\": \"2025-12-14T10:30:00Z\"\n    // Note: No _id or __v fields in response\n  }\n}\n```\n\n### Paginated Responses\n```json\n{\n  \"success\": true,\n  \"message\": \"Success\", \n  \"data\": {\n    \"items\": [\n      {\n        \"id\": \"507f1f77bcf86cd799439011\",  // Normalized from _id\n        \"title\": \"Sample Resource\"\n        // Note: No _id or __v fields in response\n      }\n    ],\n    \"pagination\": {\n      \"total\": 150,\n      \"page\": 1,\n      \"limit\": 10,\n      \"totalPages\": 15\n    }\n  }\n}\n```\n\n### Response shape\nPostgres rows are normalized before they are sent:\n- A legacy **_id** field is exposed as **id**\n- Leftover **__v** fields from older documents are removed\n- Nested objects are normalized the same way\n\n## Pagination\n\nAll list endpoints support pagination with consistent query parameters:\n\n- `page`: Page number (default: 1, minimum: 1)\n- `limit`: Items per page (default: 10, minimum: 1, maximum: 100)\n\nPaginated responses include metadata:\n```json\n{\n  \"data\": [...],\n  \"pagination\": {\n    \"total\": 150,\n    \"page\": 1,\n    \"limit\": 10,\n    \"totalPages\": 15\n  }\n}\n```\n\n## Filtering and Sorting\n\nList endpoints support filtering and sorting via query parameters:\n\n**Filtering**: Use resource-specific query parameters\n- Example: `?status=published&category=adventure`\n- Multiple filters are combined with AND logic\n\n**Sorting**: Use `sort` and `order` parameters\n- `sort`: Field name to sort by\n- `order`: `asc` (ascending) or `desc` (descending)\n- Example: `?sort=createdAt&order=desc`\n\n## Error Responses\n\nAll errors follow a consistent structure:\n\n```json\n{\n  \"error\": {\n    \"code\": \"ERROR_CODE\",\n    \"message\": \"Human-readable message\",\n    \"details\": { /* Additional context */ },\n    \"timestamp\": \"2025-12-14T10:30:00Z\",\n    \"path\": \"/api/v1/endpoint\"\n  }\n}\n```\n\n## HTTP Status Codes\n\n- **200 OK**: Successful GET, PATCH requests\n- **201 Created**: Successful POST (resource creation)\n- **204 No Content**: Successful DELETE\n- **400 Bad Request**: Invalid input or validation errors\n- **401 Unauthorized**: Authentication required or failed\n- **403 Forbidden**: Insufficient permissions\n- **404 Not Found**: Resource does not exist\n- **409 Conflict**: Resource already exists (e.g., duplicate email)\n- **429 Too Many Requests**: Rate limit exceeded\n\n## Authentication\n\nMost endpoints require authentication using JWT tokens:\n\n1. Obtain a token via `POST /api/v1/auth/login`\n2. Include token in Authorization header: `Bearer <token>`\n3. Token expires based on `keepMeSignedIn` setting\n\n## Nested Resources\n\nThe API uses nested routes for related resources:\n- `/api/v1/users/{userId}/tours` - User's tours\n- `/api/v1/tours/{tourId}/reviews` - Tour reviews\n- `/api/v1/posts/{postId}/comments` - Post comments\n\n## Automatic View Tracking\n\nGET requests to certain resources automatically increment view counts:\n- Tours: `GET /api/v1/tours/{tourId}`\n- Posts: `GET /api/v1/posts/{postId}`\n- Reviews: `GET /api/v1/reviews/{reviewId}`\n\nNo explicit view tracking calls are needed from clients.\n        ",
+  "contact": {
+   "name": "TourBNT Support",
+   "email": "support@tourbnt.com"
+  },
+  "license": {
+   "name": "ISC",
+   "url": "https://opensource.org/licenses/ISC"
+  }
+ },
+ "servers": [
+  {
+   "url": "/",
+   "description": "This server"
+  }
+ ],
+ "tags": [
+  {
+   "name": "Authentication",
+   "description": "User authentication endpoints (register, login, password reset). Rate limited to 5 requests per 15 minutes."
+  },
+  {
+   "name": "Users",
+   "description": "User profile management, role changes, and user-specific resources"
+  },
+  {
+   "name": "Tours",
+   "description": "Tour creation, listing, updating, and management. Supports pagination, filtering, and sorting."
+  },
+  {
+   "name": "Tour Search",
+   "description": "Advanced tour search with filters and pagination"
+  },
+  {
+   "name": "Bookings",
+   "description": "Booking creation, management, and payment processing. Supports guest bookings."
+  },
+  {
+   "name": "Gallery",
+   "description": "Media gallery management for images and videos"
+  },
+  {
+   "name": "Posts",
+   "description": "Blog posts creation and comment management"
+  },
+  {
+   "name": "Reviews",
+   "description": "Tour reviews, ratings, and feedback management"
+  },
+  {
+   "name": "Subscribers",
+   "description": "Newsletter subscription management"
+  },
+  {
+   "name": "Facts",
+   "description": "Tour facts and information management"
+  },
+  {
+   "name": "FAQs",
+   "description": "Frequently asked questions management"
+  },
+  {
+   "name": "Global",
+   "description": "Global resources: categories, destinations, and seller applications"
+  },
+  {
+   "name": "AI Generation",
+   "description": "AI-powered content generation for tours"
+  }
+ ],
+ "components": {
+  "securitySchemes": {
+   "bearerAuth": {
+    "type": "http",
+    "scheme": "bearer",
+    "bearerFormat": "JWT",
+    "description": "Enter your JWT token obtained from the login endpoint"
+   }
+  },
+  "parameters": {
+   "pageParam": {
+    "name": "page",
+    "in": "query",
+    "description": "Page number (starts at 1)",
+    "required": false,
+    "schema": {
+     "type": "integer",
+     "minimum": 1,
+     "default": 1
+    }
+   },
+   "limitParam": {
+    "name": "limit",
+    "in": "query",
+    "description": "Number of items per page (max 100)",
+    "required": false,
+    "schema": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100,
+     "default": 10
+    }
+   },
+   "sortParam": {
+    "name": "sort",
+    "in": "query",
+    "description": "Field to sort by",
+    "required": false,
+    "schema": {
+     "type": "string"
+    }
+   },
+   "orderParam": {
+    "name": "order",
+    "in": "query",
+    "description": "Sort order",
+    "required": false,
+    "schema": {
+     "type": "string",
+     "enum": [
+      "asc",
+      "desc"
+     ],
+     "default": "asc"
+    }
+   }
+  },
+  "responses": {
+   "BadRequest": {
+    "description": "Bad Request - Invalid input parameters",
+    "content": {
+     "application/json": {
+      "schema": {
+       "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "example": {
+       "error": {
+        "code": "VALIDATION_ERROR",
+        "message": "Invalid request data",
+        "details": {
+         "email": "Invalid email format"
+        },
+        "timestamp": "2025-12-14T10:30:00Z",
+        "path": "/api/v1/auth/register"
+       }
+      }
+     }
+    }
+   },
+   "Unauthorized": {
+    "description": "Unauthorized - Authentication required or invalid credentials",
+    "content": {
+     "application/json": {
+      "schema": {
+       "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "example": {
+       "error": {
+        "code": "AUTHENTICATION_FAILED",
+        "message": "Invalid credentials",
+        "timestamp": "2025-12-14T10:30:00Z",
+        "path": "/api/v1/auth/login"
+       }
+      }
+     }
+    }
+   },
+   "Forbidden": {
+    "description": "Forbidden - Insufficient permissions",
+    "content": {
+     "application/json": {
+      "schema": {
+       "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "example": {
+       "error": {
+        "code": "AUTHORIZATION_FAILED",
+        "message": "Insufficient permissions",
+        "timestamp": "2025-12-14T10:30:00Z",
+        "path": "/api/v1/users"
+       }
+      }
+     }
+    }
+   },
+   "NotFound": {
+    "description": "Not Found - Resource does not exist",
+    "content": {
+     "application/json": {
+      "schema": {
+       "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "example": {
+       "error": {
+        "code": "NOT_FOUND",
+        "message": "Resource not found",
+        "timestamp": "2025-12-14T10:30:00Z",
+        "path": "/api/v1/tours/123"
+       }
+      }
+     }
+    }
+   },
+   "Conflict": {
+    "description": "Conflict - Resource already exists",
+    "content": {
+     "application/json": {
+      "schema": {
+       "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "example": {
+       "error": {
+        "code": "CONFLICT",
+        "message": "Email already exists",
+        "timestamp": "2025-12-14T10:30:00Z",
+        "path": "/api/v1/auth/register"
+       }
+      }
+     }
+    }
+   },
+   "TooManyRequests": {
+    "description": "Too Many Requests - Rate limit exceeded",
+    "headers": {
+     "X-RateLimit-Limit": {
+      "description": "Maximum number of requests allowed in the time window",
+      "schema": {
+       "type": "integer",
+       "example": 5
+      }
+     },
+     "X-RateLimit-Remaining": {
+      "description": "Number of requests remaining in the current time window",
+      "schema": {
+       "type": "integer",
+       "example": 0
+      }
+     },
+     "X-RateLimit-Reset": {
+      "description": "Timestamp when the rate limit resets (Unix epoch)",
+      "schema": {
+       "type": "integer",
+       "example": 1702554600
+      }
+     },
+     "Retry-After": {
+      "description": "Seconds until the rate limit resets",
+      "schema": {
+       "type": "integer",
+       "example": 900
+      }
+     }
+    },
+    "content": {
+     "application/json": {
+      "schema": {
+       "$ref": "#/components/schemas/RateLimitError"
+      }
+     }
+    }
+   }
+  },
+  "schemas": {
+   "ErrorResponse": {
+    "type": "object",
+    "required": [
+     "error"
+    ],
+    "properties": {
+     "error": {
+      "type": "object",
+      "required": [
+       "code",
+       "message",
+       "timestamp",
+       "path"
+      ],
+      "properties": {
+       "code": {
+        "type": "string",
+        "description": "Machine-readable error code",
+        "example": "VALIDATION_ERROR"
+       },
+       "message": {
+        "type": "string",
+        "description": "Human-readable error message",
+        "example": "Invalid request data"
+       },
+       "details": {
+        "type": "object",
+        "description": "Additional error details (e.g., validation errors)",
+        "example": {
+         "email": "Invalid email format",
+         "password": "Password must be at least 6 characters"
+        }
+       },
+       "timestamp": {
+        "type": "string",
+        "format": "date-time",
+        "description": "ISO 8601 timestamp",
+        "example": "2025-12-14T10:30:00Z"
+       },
+       "path": {
+        "type": "string",
+        "description": "Request path",
+        "example": "/api/v1/auth/register"
+       },
+       "requestId": {
+        "type": "string",
+        "description": "Unique request ID for tracking"
+       }
+      }
+     }
+    },
+    "example": {
+     "error": {
+      "code": "VALIDATION_ERROR",
+      "message": "Invalid request data",
+      "details": {
+       "email": "Invalid email format",
+       "password": "Password must be at least 6 characters"
+      },
+      "timestamp": "2025-12-14T10:30:00Z",
+      "path": "/api/v1/auth/register"
+     }
+    }
+   },
+   "RateLimitError": {
+    "type": "object",
+    "required": [
+     "error"
+    ],
+    "properties": {
+     "error": {
+      "type": "object",
+      "properties": {
+       "code": {
+        "type": "string",
+        "example": "RATE_LIMIT_EXCEEDED"
+       },
+       "message": {
+        "type": "string",
+        "example": "Too many requests, please try again later"
+       },
+       "details": {
+        "type": "object",
+        "properties": {
+         "retryAfter": {
+          "type": "number",
+          "description": "Seconds until rate limit resets",
+          "example": 900
+         },
+         "limit": {
+          "type": "number",
+          "description": "Maximum requests allowed",
+          "example": 5
+         },
+         "windowMs": {
+          "type": "number",
+          "description": "Time window in milliseconds",
+          "example": 900000
+         }
+        }
+       },
+       "timestamp": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "path": {
+        "type": "string"
+       }
+      }
+     }
+    },
+    "example": {
+     "error": {
+      "code": "RATE_LIMIT_EXCEEDED",
+      "message": "Too many requests, please try again later",
+      "details": {
+       "retryAfter": 900,
+       "limit": 5,
+       "windowMs": 900000
+      },
+      "timestamp": "2025-12-14T10:30:00Z",
+      "path": "/api/v1/auth/login"
+     }
+    }
+   },
+   "PaginationParams": {
+    "type": "object",
+    "description": "Query parameters for pagination",
+    "properties": {
+     "page": {
+      "type": "number",
+      "default": 1,
+      "minimum": 1,
+      "description": "Page number (starts at 1)",
+      "example": 1
+     },
+     "limit": {
+      "type": "number",
+      "default": 10,
+      "minimum": 1,
+      "maximum": 100,
+      "description": "Number of items per page (max 100)",
+      "example": 10
+     }
+    }
+   },
+   "FilterParams": {
+    "type": "object",
+    "description": "Query parameters for filtering resources",
+    "properties": {
+     "status": {
+      "type": "string",
+      "description": "Filter by status",
+      "example": "published"
+     },
+     "category": {
+      "type": "string",
+      "description": "Filter by category ID",
+      "example": "507f1f77bcf86cd799439011"
+     },
+     "destination": {
+      "type": "string",
+      "description": "Filter by destination ID",
+      "example": "507f1f77bcf86cd799439012"
+     }
+    },
+    "additionalProperties": true
+   },
+   "SortParams": {
+    "type": "object",
+    "description": "Query parameters for sorting resources",
+    "properties": {
+     "sort": {
+      "type": "string",
+      "description": "Field to sort by",
+      "example": "createdAt"
+     },
+     "order": {
+      "type": "string",
+      "enum": [
+       "asc",
+       "desc"
+      ],
+      "default": "asc",
+      "description": "Sort order (ascending or descending)",
+      "example": "desc"
+     }
+    }
+   },
+   "PaginationMetadata": {
+    "type": "object",
+    "required": [
+     "total",
+     "page",
+     "limit",
+     "totalPages"
+    ],
+    "properties": {
+     "total": {
+      "type": "number",
+      "description": "Total number of items",
+      "example": 150
+     },
+     "page": {
+      "type": "number",
+      "description": "Current page number",
+      "example": 1
+     },
+     "limit": {
+      "type": "number",
+      "description": "Items per page",
+      "example": 10
+     },
+     "totalPages": {
+      "type": "number",
+      "description": "Total number of pages",
+      "example": 15
+     }
+    }
+   },
+   "PaginatedResponse": {
+    "type": "object",
+    "required": [
+     "success",
+     "message",
+     "data"
+    ],
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Indicates if the request was successful",
+      "example": true
+     },
+     "message": {
+      "type": "string",
+      "description": "Human-readable message",
+      "example": "Success"
+     },
+     "data": {
+      "type": "object",
+      "required": [
+       "items",
+       "pagination"
+      ],
+      "properties": {
+       "items": {
+        "type": "array",
+        "items": {
+         "type": "object"
+        },
+        "description": "Array of normalized resources (no _id, __v fields)"
+       },
+       "pagination": {
+        "$ref": "#/components/schemas/PaginationMetadata"
+       }
+      }
+     }
+    },
+    "example": {
+     "success": true,
+     "message": "Success",
+     "data": {
+      "items": [],
+      "pagination": {
+       "total": 150,
+       "page": 1,
+       "limit": 10,
+       "totalPages": 15
+      }
+     }
+    }
+   },
+   "StandardResponse": {
+    "type": "object",
+    "required": [
+     "success",
+     "message",
+     "data"
+    ],
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Indicates if the request was successful",
+      "example": true
+     },
+     "message": {
+      "type": "string",
+      "description": "Human-readable message",
+      "example": "Success"
+     },
+     "data": {
+      "type": "object",
+      "description": "Normalized resource data (no _id, __v fields, id field added)"
+     }
+    },
+    "example": {
+     "success": true,
+     "message": "Success",
+     "data": {
+      "id": "507f1f77bcf86cd799439011",
+      "title": "Sample Resource",
+      "createdAt": "2025-12-14T10:30:00Z"
+     }
+    }
+   },
+   "User": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "User ID (normalized from _id)"
+     },
+     "name": {
+      "type": "string",
+      "description": "User's full name"
+     },
+     "email": {
+      "type": "string",
+      "format": "email",
+      "description": "User's email address"
+     },
+     "roles": {
+      "type": "string",
+      "enum": [
+       "user",
+       "admin",
+       "seller",
+       "subscriber"
+      ],
+      "description": "User role"
+     },
+     "avatar": {
+      "type": "string",
+      "description": "Avatar image URL"
+     },
+     "phone": {
+      "type": "number",
+      "description": "Phone number"
+     },
+     "verified": {
+      "type": "boolean",
+      "description": "Email verification status"
+     },
+     "wishlists": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Array of tour IDs in wishlist"
+     },
+     "bookings": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Array of booking IDs"
+     },
+     "reviews": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Array of review IDs"
+     },
+     "createdAt": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "updatedAt": {
+      "type": "string",
+      "format": "date-time"
+     }
+    }
+   },
+   "UserRegistration": {
+    "type": "object",
+    "required": [
+     "name",
+     "email",
+     "password"
+    ],
+    "properties": {
+     "name": {
+      "type": "string",
+      "minLength": 2,
+      "description": "User's full name"
+     },
+     "email": {
+      "type": "string",
+      "format": "email",
+      "description": "User's email address"
+     },
+     "password": {
+      "type": "string",
+      "minLength": 6,
+      "description": "User's password"
+     }
+    },
+    "example": {
+     "name": "John Doe",
+     "email": "john@example.com",
+     "password": "securePassword123"
+    }
+   },
+   "UserLogin": {
+    "type": "object",
+    "required": [
+     "email",
+     "password"
+    ],
+    "properties": {
+     "email": {
+      "type": "string",
+      "format": "email"
+     },
+     "password": {
+      "type": "string",
+      "minLength": 6
+     }
+    },
+    "example": {
+     "email": "john@example.com",
+     "password": "securePassword123"
+    }
+   },
+   "AuthResponse": {
+    "type": "object",
+    "properties": {
+     "token": {
+      "type": "string",
+      "description": "JWT authentication token"
+     },
+     "user": {
+      "$ref": "#/components/schemas/User"
+     }
+    },
+    "example": {
+     "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+     "user": {
+      "id": "507f1f77bcf86cd799439011",
+      "name": "John Doe",
+      "email": "john@example.com",
+      "roles": "user"
+     }
+    }
+   },
+   "UserSettings": {
+    "type": "object",
+    "properties": {
+     "userId": {
+      "type": "string"
+     },
+     "openAIKey": {
+      "type": "string",
+      "description": "Encrypted OpenAI API key"
+     },
+     "createdAt": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "updatedAt": {
+      "type": "string",
+      "format": "date-time"
+     }
+    }
+   },
+   "Location": {
+    "type": "object",
+    "properties": {
+     "address": {
+      "type": "string"
+     },
+     "city": {
+      "type": "string"
+     },
+     "country": {
+      "type": "string"
+     },
+     "lat": {
+      "type": "number"
+     },
+     "lng": {
+      "type": "number"
+     }
+    }
+   },
+   "Itinerary": {
+    "type": "object",
+    "properties": {
+     "day": {
+      "type": "number"
+     },
+     "title": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "activities": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "Fact": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "label": {
+      "type": "string"
+     },
+     "value": {
+      "type": "string"
+     }
+    }
+   },
+   "FAQ": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "question": {
+      "type": "string"
+     },
+     "answer": {
+      "type": "string"
+     }
+    }
+   },
+   "GalleryItem": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "url": {
+      "type": "string"
+     },
+     "caption": {
+      "type": "string"
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "image",
+       "video"
+      ]
+     }
+    }
+   },
+   "Discount": {
+    "type": "object",
+    "properties": {
+     "percentageOrPrice": {
+      "type": "boolean",
+      "description": "True for percentage, false for fixed price"
+     },
+     "discountPercentage": {
+      "type": "number"
+     },
+     "discountPrice": {
+      "type": "number"
+     },
+     "maxDiscountAmount": {
+      "type": "number"
+     },
+     "discountDateRange": {
+      "type": "object",
+      "properties": {
+       "from": {
+        "type": "string",
+        "format": "date"
+       },
+       "to": {
+        "type": "string",
+        "format": "date"
+       }
+      }
+     }
+    }
+   },
+   "PricingOption": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "price": {
+      "type": "number"
+     },
+     "duration": {
+      "type": "number"
+     }
+    }
+   },
+   "TourDates": {
+    "type": "object",
+    "properties": {
+     "scheduleType": {
+      "type": "string",
+      "enum": [
+       "fixed",
+       "flexible"
+      ]
+     },
+     "departures": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "dateRange": {
+         "type": "object",
+         "properties": {
+          "from": {
+           "type": "string",
+           "format": "date"
+          },
+          "to": {
+           "type": "string",
+           "format": "date"
+          }
+         }
+        },
+        "availableSeats": {
+         "type": "number"
+        }
+       }
+      }
+     },
+     "defaultDateRange": {
+      "type": "object",
+      "properties": {
+       "from": {
+        "type": "string",
+        "format": "date"
+       },
+       "to": {
+        "type": "string",
+        "format": "date"
+       }
+      }
+     }
+    }
+   },
+   "Tour": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "code": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "excerpt": {
+      "type": "string"
+     },
+     "category": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Array of category IDs"
+     },
+     "destination": {
+      "type": "string",
+      "description": "Destination ID"
+     },
+     "author": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Array of author user IDs"
+     },
+     "tourStatus": {
+      "type": "string",
+      "enum": [
+       "Draft",
+       "Published",
+       "Archived"
+      ]
+     },
+     "coverImage": {
+      "type": "string"
+     },
+     "price": {
+      "type": "number"
+     },
+     "pricePerPerson": {
+      "type": "boolean"
+     },
+     "minSize": {
+      "type": "number"
+     },
+     "maxSize": {
+      "type": "number"
+     },
+     "averageRating": {
+      "type": "number"
+     },
+     "reviewCount": {
+      "type": "number"
+     },
+     "views": {
+      "type": "number"
+     },
+     "isSpecialOffer": {
+      "type": "boolean"
+     },
+     "enquiry": {
+      "type": "boolean"
+     },
+     "itinerary": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Itinerary"
+      }
+     },
+     "facts": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Fact"
+      }
+     },
+     "faqs": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/FAQ"
+      }
+     },
+     "gallery": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/GalleryItem"
+      }
+     },
+     "location": {
+      "$ref": "#/components/schemas/Location"
+     },
+     "discount": {
+      "$ref": "#/components/schemas/Discount"
+     },
+     "pricingOptions": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/PricingOption"
+      }
+     },
+     "tourDates": {
+      "$ref": "#/components/schemas/TourDates"
+     },
+     "createdAt": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "updatedAt": {
+      "type": "string",
+      "format": "date-time"
+     }
+    }
+   },
+   "GuestInfo": {
+    "type": "object",
+    "properties": {
+     "fullName": {
+      "type": "string"
+     },
+     "email": {
+      "type": "string",
+      "format": "email"
+     },
+     "phone": {
+      "type": "string"
+     },
+     "country": {
+      "type": "string"
+     }
+    }
+   },
+   "Participants": {
+    "type": "object",
+    "properties": {
+     "adults": {
+      "type": "number",
+      "minimum": 1
+     },
+     "children": {
+      "type": "number",
+      "minimum": 0
+     },
+     "infants": {
+      "type": "number",
+      "minimum": 0
+     }
+    }
+   },
+   "Traveler": {
+    "type": "object",
+    "required": [
+     "firstName",
+     "lastName",
+     "email",
+     "phone",
+     "dateOfBirth"
+    ],
+    "properties": {
+     "firstName": {
+      "type": "string"
+     },
+     "lastName": {
+      "type": "string"
+     },
+     "email": {
+      "type": "string",
+      "format": "email"
+     },
+     "phone": {
+      "type": "string"
+     },
+     "dateOfBirth": {
+      "type": "string",
+      "format": "date"
+     },
+     "passportNumber": {
+      "type": "string"
+     }
+    }
+   },
+   "BookingPricing": {
+    "type": "object",
+    "properties": {
+     "basePrice": {
+      "type": "number"
+     },
+     "adultPrice": {
+      "type": "number"
+     },
+     "childPrice": {
+      "type": "number"
+     },
+     "infantPrice": {
+      "type": "number"
+     },
+     "totalPrice": {
+      "type": "number"
+     },
+     "currency": {
+      "type": "string",
+      "default": "USD"
+     }
+    }
+   },
+   "Booking": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "tour": {
+      "type": "string",
+      "description": "Tour ID"
+     },
+     "tourTitle": {
+      "type": "string"
+     },
+     "tourCode": {
+      "type": "string"
+     },
+     "user": {
+      "type": "string",
+      "description": "User ID (optional for guest bookings)"
+     },
+     "isGuestBooking": {
+      "type": "boolean"
+     },
+     "guestInfo": {
+      "$ref": "#/components/schemas/GuestInfo"
+     },
+     "departureDate": {
+      "type": "string",
+      "format": "date"
+     },
+     "participants": {
+      "$ref": "#/components/schemas/Participants"
+     },
+     "travelers": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Traveler"
+      }
+     },
+     "pricing": {
+      "$ref": "#/components/schemas/BookingPricing"
+     },
+     "contactName": {
+      "type": "string"
+     },
+     "contactEmail": {
+      "type": "string",
+      "format": "email"
+     },
+     "contactPhone": {
+      "type": "string"
+     },
+     "specialRequests": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "pending",
+       "confirmed",
+       "cancelled",
+       "completed"
+      ]
+     },
+     "paymentStatus": {
+      "type": "string",
+      "enum": [
+       "unpaid",
+       "partial",
+       "paid",
+       "refunded"
+      ]
+     },
+     "bookingReference": {
+      "type": "string"
+     },
+     "bookingDate": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "createdAt": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "updatedAt": {
+      "type": "string",
+      "format": "date-time"
+     }
+    }
+   },
+   "Review": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "tour": {
+      "type": "string",
+      "description": "Tour ID"
+     },
+     "user": {
+      "type": "string",
+      "description": "User ID"
+     },
+     "rating": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 5
+     },
+     "comment": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "pending",
+       "approved",
+       "rejected"
+      ]
+     },
+     "createdAt": {
+      "type": "string",
+      "format": "date-time"
+     }
+    }
+   },
+   "Post": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "content": {
+      "type": "string"
+     },
+     "author": {
+      "type": "string",
+      "description": "User ID"
+     },
+     "coverImage": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "draft",
+       "published"
+      ]
+     },
+     "createdAt": {
+      "type": "string",
+      "format": "date-time"
+     }
+    }
+   },
+   "Subscriber": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "email": {
+      "type": "string",
+      "format": "email"
+     },
+     "subscribedAt": {
+      "type": "string",
+      "format": "date-time"
+     }
+    }
+   },
+   "Category": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "slug": {
+      "type": "string"
+     }
+    }
+   },
+   "Destination": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "country": {
+      "type": "string"
+     },
+     "image": {
+      "type": "string"
+     }
+    }
+   },
+   "BulkDeleteRequest": {
+    "type": "object",
+    "required": [
+     "ids"
+    ],
+    "properties": {
+     "ids": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Array of resource IDs to delete",
+      "example": [
+       "507f1f77bcf86cd799439011",
+       "507f1f77bcf86cd799439012"
+      ]
+     }
+    }
+   },
+   "BulkDeleteResponse": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "IDs of successfully deleted resources"
+     },
+     "failed": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "error": {
+         "type": "string"
+        }
+       }
+      },
+      "description": "IDs and error messages for failed deletions"
+     }
+    },
+    "example": {
+     "success": [
+      "507f1f77bcf86cd799439011"
+     ],
+     "failed": [
+      {
+       "id": "507f1f77bcf86cd799439012",
+       "error": "Not found"
+      }
+     ]
+    }
+   },
+   "SuccessResponse": {
+    "type": "object",
+    "properties": {
+     "message": {
+      "type": "string",
+      "description": "Success message"
+     }
+    },
+    "example": {
+     "message": "Operation completed successfully"
+    }
+   },
+   "StatusUpdateRequest": {
+    "type": "object",
+    "required": [
+     "status"
+    ],
+    "properties": {
+     "status": {
+      "type": "string",
+      "description": "New status value"
+     }
+    },
+    "example": {
+     "status": "approved"
+    }
+   },
+   "RoleUpdateRequest": {
+    "type": "object",
+    "required": [
+     "role"
+    ],
+    "properties": {
+     "role": {
+      "type": "string",
+      "enum": [
+       "user",
+       "admin",
+       "seller",
+       "subscriber"
+      ],
+      "description": "New role for the user"
+     }
+    },
+    "example": {
+     "role": "seller"
+    }
+   },
+   "Notification": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Notification ID (normalized from _id)",
+      "example": "507f1f77bcf86cd799439011"
+     },
+     "recipient": {
+      "type": "string",
+      "description": "User ID of the notification recipient",
+      "example": "507f1f77bcf86cd799439012"
+     },
+     "sender": {
+      "type": "object",
+      "description": "User who triggered the notification",
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       },
+       "email": {
+        "type": "string"
+       }
+      }
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "destination_rejected",
+       "destination_approved",
+       "destination_deleted",
+       "general"
+      ],
+      "description": "Type of notification",
+      "example": "destination_approved"
+     },
+     "title": {
+      "type": "string",
+      "description": "Notification title",
+      "example": "Destination Approved"
+     },
+     "message": {
+      "type": "string",
+      "description": "Notification message",
+      "example": "Your destination has been approved"
+     },
+     "data": {
+      "type": "object",
+      "description": "Additional notification data",
+      "properties": {
+       "destinationId": {
+        "type": "string"
+       },
+       "destinationName": {
+        "type": "string"
+       },
+       "rejectionReason": {
+        "type": "string"
+       }
+      }
+     },
+     "isRead": {
+      "type": "boolean",
+      "description": "Whether the notification has been read",
+      "example": false
+     },
+     "readAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the notification was read"
+     },
+     "createdAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the notification was created"
+     },
+     "updatedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the notification was last updated"
+     }
+    }
+   }
+  }
+ },
+ "paths": {
+  "/api/v1/auth/register": {
+   "post": {
+    "summary": "Register a new user",
+    "description": "Create a new user account with name, email, and password",
+    "tags": [
+     "Authentication"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "name",
+         "email",
+         "password"
+        ],
+        "properties": {
+         "name": {
+          "type": "string"
+         },
+         "email": {
+          "type": "string",
+          "format": "email"
+         },
+         "password": {
+          "type": "string",
+          "minLength": 6
+         },
+         "phone": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "User successfully registered",
+      "headers": {
+       "X-RateLimit-Limit": {
+        "description": "Maximum requests allowed in time window",
+        "schema": {
+         "type": "integer"
+        }
+       },
+       "X-RateLimit-Remaining": {
+        "description": "Requests remaining in current window",
+        "schema": {
+         "type": "integer"
+        }
+       },
+       "X-RateLimit-Reset": {
+        "description": "Unix timestamp when limit resets",
+        "schema": {
+         "type": "integer"
+        }
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "message": {
+           "type": "string"
+          },
+          "user": {
+           "type": "object"
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/BadRequest"
+     },
+     "409": {
+      "$ref": "#/components/responses/Conflict"
+     },
+     "429": {
+      "$ref": "#/components/responses/TooManyRequests"
+     }
+    }
+   }
+  },
+  "/api/v1/auth/login": {
+   "post": {
+    "summary": "User login",
+    "description": "Authenticate user with email and password, returns JWT token",
+    "tags": [
+     "Authentication"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "email",
+         "password"
+        ],
+        "properties": {
+         "email": {
+          "type": "string",
+          "format": "email"
+         },
+         "password": {
+          "type": "string"
+         },
+         "keepMeSignedIn": {
+          "type": "boolean",
+          "default": false
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Login successful",
+      "headers": {
+       "X-RateLimit-Limit": {
+        "description": "Maximum requests allowed in time window",
+        "schema": {
+         "type": "integer"
+        }
+       },
+       "X-RateLimit-Remaining": {
+        "description": "Requests remaining in current window",
+        "schema": {
+         "type": "integer"
+        }
+       },
+       "X-RateLimit-Reset": {
+        "description": "Unix timestamp when limit resets",
+        "schema": {
+         "type": "integer"
+        }
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "accessToken": {
+           "type": "string",
+           "description": "JWT authentication token",
+           "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+          },
+          "roles": {
+           "type": "string",
+           "description": "User role",
+           "example": "user"
+          },
+          "userId": {
+           "type": "string",
+           "description": "User ID",
+           "example": "507f1f77bcf86cd799439011"
+          },
+          "userEmail": {
+           "type": "string",
+           "description": "User email",
+           "example": "john@example.com"
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/BadRequest"
+     },
+     "401": {
+      "$ref": "#/components/responses/Unauthorized"
+     },
+     "404": {
+      "$ref": "#/components/responses/NotFound"
+     },
+     "429": {
+      "$ref": "#/components/responses/TooManyRequests"
+     }
+    }
+   }
+  },
+  "/api/v1/auth/verify-email": {
+   "post": {
+    "summary": "Verify email",
+    "description": "Verify user email with verification token",
+    "tags": [
+     "Authentication"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "token"
+        ],
+        "properties": {
+         "token": {
+          "type": "string",
+          "description": "Email verification token"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Email verified successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SuccessResponse"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/BadRequest"
+     },
+     "429": {
+      "$ref": "#/components/responses/TooManyRequests"
+     }
+    }
+   }
+  },
+  "/api/v1/auth/forgot-password": {
+   "post": {
+    "summary": "Forgot password",
+    "description": "Request password reset email",
+    "tags": [
+     "Authentication"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "email"
+        ],
+        "properties": {
+         "email": {
+          "type": "string",
+          "format": "email"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Password reset email sent",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SuccessResponse"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/BadRequest"
+     },
+     "404": {
+      "$ref": "#/components/responses/NotFound"
+     },
+     "429": {
+      "$ref": "#/components/responses/TooManyRequests"
+     }
+    }
+   }
+  },
+  "/api/v1/auth/reset-password": {
+   "post": {
+    "summary": "Reset password",
+    "description": "Reset user password with reset token",
+    "tags": [
+     "Authentication"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "token",
+         "password"
+        ],
+        "properties": {
+         "token": {
+          "type": "string",
+          "description": "Password reset token"
+         },
+         "password": {
+          "type": "string",
+          "minLength": 6,
+          "description": "New password"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Password reset successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SuccessResponse"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/BadRequest"
+     },
+     "404": {
+      "$ref": "#/components/responses/NotFound"
+     },
+     "429": {
+      "$ref": "#/components/responses/TooManyRequests"
+     }
+    }
+   }
+  },
+  "/api/v1/users/login": {
+   "post": {
+    "summary": "Login user (deprecated)",
+    "description": "Use POST /api/v1/auth/login instead",
+    "tags": [
+     "Users"
+    ],
+    "deprecated": true
+   }
+  },
+  "/api/v1/users/me": {
+   "get": {
+    "summary": "Get current user",
+    "description": "Retrieve the currently authenticated user's information",
+    "tags": [
+     "Users"
+    ],
+    "security": [
+     {
+      "cookieAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "User retrieved successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "allOf": [
+          {
+           "$ref": "#/components/schemas/StandardResponse"
+          },
+          {
+           "type": "object",
+           "properties": {
+            "data": {
+             "$ref": "#/components/schemas/User"
+            }
+           }
+          }
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     }
+    }
+   },
+   "patch": {
+    "summary": "Update current user profile",
+    "description": "Update the authenticated user's profile information",
+    "tags": [
+     "Users"
+    ],
+    "security": [
+     {
+      "cookieAuth": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "name": {
+          "type": "string"
+         },
+         "email": {
+          "type": "string"
+         },
+         "phone": {
+          "type": "string"
+         },
+         "companyName": {
+          "type": "string"
+         },
+         "companyRegistrationNumber": {
+          "type": "string"
+         },
+         "sellerType": {
+          "type": "string"
+         },
+         "sellerDocuments": {
+          "type": "array",
+          "items": {
+           "type": "string",
+           "format": "binary"
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Profile updated successfully"
+     },
+     "401": {
+      "description": "Unauthorized"
+     }
+    }
+   }
+  },
+  "/api/v1/users/me/password": {
+   "patch": {
+    "summary": "Change current user password",
+    "description": "Change the authenticated user's password",
+    "tags": [
+     "Users"
+    ],
+    "security": [
+     {
+      "cookieAuth": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "currentPassword",
+         "newPassword"
+        ],
+        "properties": {
+         "currentPassword": {
+          "type": "string"
+         },
+         "newPassword": {
+          "type": "string",
+          "minLength": 8
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Password changed successfully"
+     },
+     "400": {
+      "description": "Invalid input"
+     },
+     "401": {
+      "description": "Unauthorized"
+     }
+    }
+   }
+  },
+  "/api/v1/users/me/avatar": {
+   "post": {
+    "summary": "Upload current user avatar",
+    "description": "Upload or update the authenticated user's avatar",
+    "tags": [
+     "Users"
+    ],
+    "security": [
+     {
+      "cookieAuth": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "avatar": {
+          "type": "string",
+          "format": "binary"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Avatar uploaded successfully"
+     },
+     "401": {
+      "description": "Unauthorized"
+     }
+    }
+   },
+   "get": {
+    "summary": "Get current user avatar",
+    "description": "Retrieve the authenticated user's avatar URL",
+    "tags": [
+     "Users"
+    ],
+    "security": [
+     {
+      "cookieAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Avatar retrieved successfully"
+     },
+     "401": {
+      "description": "Unauthorized"
+     }
+    }
+   }
+  },
+  "/api/v1/users/me/settings": {
+   "get": {
+    "summary": "Get current user settings",
+    "description": "Retrieve the authenticated user's settings",
+    "tags": [
+     "Users"
+    ],
+    "security": [
+     {
+      "cookieAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Settings retrieved successfully"
+     },
+     "401": {
+      "description": "Unauthorized"
+     }
+    }
+   },
+   "patch": {
+    "summary": "Update current user settings",
+    "description": "Update the authenticated user's settings",
+    "tags": [
+     "Users"
+    ],
+    "security": [
+     {
+      "cookieAuth": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "openAIKey": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Settings updated successfully"
+     },
+     "401": {
+      "description": "Unauthorized"
+     }
+    }
+   }
+  },
+  "/api/v1/users/me/settings/key": {
+   "get": {
+    "summary": "Get decrypted API key",
+    "description": "Retrieve decrypted API key for the authenticated user",
+    "tags": [
+     "Users"
+    ],
+    "security": [
+     {
+      "cookieAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "in": "query",
+      "name": "keyType",
+      "schema": {
+       "type": "string"
+      },
+      "description": "Type of API key (openai_api_key)"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "API key retrieved successfully"
+     },
+     "401": {
+      "description": "Unauthorized"
+     }
+    }
+   }
+  },
+  "/api/v1/users/{userId}": {
+   "patch": {
+    "summary": "Update user by ID (owner or admin)",
+    "description": "Update user information. Users can update their own profile, admins can update any user.",
+    "tags": [
+     "Users"
+    ],
+    "security": [
+     {
+      "cookieAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "userId",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "User ID"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "name": {
+          "type": "string"
+         },
+         "email": {
+          "type": "string"
+         },
+         "phone": {
+          "type": "string"
+         },
+         "roles": {
+          "type": "string",
+          "description": "Only admins can change roles"
+         },
+         "password": {
+          "type": "string",
+          "description": "Only admins can change passwords"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "User updated successfully"
+     },
+     "401": {
+      "description": "Unauthorized"
+     },
+     "403": {
+      "description": "Forbidden - Must be resource owner or admin"
+     }
+    }
+   },
+   "delete": {
+    "summary": "Delete user (owner or admin)",
+    "description": "Delete a user account. Users can delete their own account, admins can delete any user.",
+    "tags": [
+     "Users"
+    ],
+    "security": [
+     {
+      "cookieAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "userId",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "User ID"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "User deleted successfully"
+     },
+     "401": {
+      "description": "Unauthorized"
+     },
+     "403": {
+      "description": "Forbidden - Must be resource owner or admin"
+     },
+     "404": {
+      "description": "User not found"
+     }
+    }
+   },
+   "get": {
+    "summary": "Get user by ID (admin only)",
+    "description": "Retrieve a specific user's information. Admin access required.",
+    "tags": [
+     "Users",
+     "Admin"
+    ],
+    "security": [
+     {
+      "cookieAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "userId",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "User ID"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "User retrieved successfully"
+     },
+     "400": {
+      "description": "Invalid user ID"
+     },
+     "401": {
+      "description": "Unauthorized"
+     },
+     "403": {
+      "description": "Forbidden - Admin access required"
+     },
+     "404": {
+      "description": "User not found"
+     }
+    }
+   }
+  },
+  "/api/v1/users": {
+   "get": {
+    "summary": "Get all users (admin only)",
+    "description": "Retrieve a paginated list of all users",
+    "tags": [
+     "Users",
+     "Admin"
+    ],
+    "security": [
+     {
+      "cookieAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "in": "query",
+      "name": "page",
+      "schema": {
+       "type": "number",
+       "default": 1
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "schema": {
+       "type": "number",
+       "default": 10,
+       "maximum": 100
+      }
+     },
+     {
+      "in": "query",
+      "name": "sellerStatus",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "pending",
+        "approved",
+        "rejected"
+       ]
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "List of users retrieved successfully"
+     },
+     "401": {
+      "description": "Unauthorized"
+     },
+     "403": {
+      "description": "Forbidden - Admin access required"
+     }
+    }
+   }
+  },
+  "/api/v1/users/{userId}/role": {
+   "patch": {
+    "summary": "Change user role (admin only)",
+    "description": "Change a user's role. Admin access required.",
+    "tags": [
+     "Users",
+     "Admin"
+    ],
+    "security": [
+     {
+      "cookieAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "userId",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "User ID"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "role"
+        ],
+        "properties": {
+         "role": {
+          "type": "string",
+          "enum": [
+           "user",
+           "admin",
+           "seller",
+           "subscriber"
+          ]
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Role changed successfully"
+     },
+     "401": {
+      "description": "Unauthorized"
+     },
+     "403": {
+      "description": "Forbidden - Admin access required"
+     }
+    }
+   }
+  },
+  "/api/v1/users/seller-applications": {
+   "get": {
+    "summary": "Get all seller applications (admin only)",
+    "description": "Retrieve all seller applications",
+    "tags": [
+     "Users",
+     "Admin"
+    ],
+    "security": [
+     {
+      "cookieAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Seller applications retrieved successfully"
+     },
+     "401": {
+      "description": "Unauthorized"
+     },
+     "403": {
+      "description": "Forbidden - Admin access required"
+     }
+    }
+   }
+  },
+  "/api/v1/users/{userId}/approve-seller": {
+   "patch": {
+    "summary": "Approve seller application (admin only)",
+    "description": "Approve a user's seller application",
+    "tags": [
+     "Users",
+     "Admin"
+    ],
+    "security": [
+     {
+      "cookieAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "userId",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "User ID"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Seller application approved"
+     },
+     "401": {
+      "description": "Unauthorized"
+     },
+     "403": {
+      "description": "Forbidden - Admin access required"
+     }
+    }
+   }
+  },
+  "/api/v1/users/{userId}/reject-seller": {
+   "patch": {
+    "summary": "Reject seller application (admin only)",
+    "description": "Reject a user's seller application",
+    "tags": [
+     "Users",
+     "Admin"
+    ],
+    "security": [
+     {
+      "cookieAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "userId",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "User ID"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "rejectionReason": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Seller application rejected"
+     },
+     "401": {
+      "description": "Unauthorized"
+     },
+     "403": {
+      "description": "Forbidden - Admin access required"
+     }
+    }
+   }
+  },
+  "/api/v1/users/{userId}/seller-status": {
+   "patch": {
+    "summary": "Update seller application status (admin only)",
+    "description": "Approve or reject a seller application",
+    "tags": [
+     "Users",
+     "Admin"
+    ],
+    "security": [
+     {
+      "cookieAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "userId",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "User ID"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "status"
+        ],
+        "properties": {
+         "status": {
+          "type": "string",
+          "enum": [
+           "approved",
+           "rejected"
+          ]
+         },
+         "rejectionReason": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Seller status updated successfully"
+     },
+     "401": {
+      "description": "Unauthorized"
+     },
+     "403": {
+      "description": "Forbidden - Admin access required"
+     }
+    }
+   }
+  },
+  "/api/v1/users/{userId}/delete-seller": {
+   "delete": {
+    "summary": "Delete seller application (admin only)",
+    "description": "Delete a user's seller application",
+    "tags": [
+     "Users",
+     "Admin"
+    ],
+    "security": [
+     {
+      "cookieAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "userId",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "User ID"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Seller application deleted"
+     },
+     "401": {
+      "description": "Unauthorized"
+     },
+     "403": {
+      "description": "Forbidden - Admin access required"
+     }
+    }
+   }
+  },
+  "/api/v1/tours": {
+   "get": {
+    "summary": "Get all tours",
+    "description": "Retrieve a paginated list of all published tours with filtering and sorting",
+    "tags": [
+     "Tours"
+    ],
+    "parameters": [
+     {
+      "in": "query",
+      "name": "page",
+      "schema": {
+       "type": "number",
+       "default": 1
+      },
+      "description": "Page number"
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "schema": {
+       "type": "number",
+       "default": 10
+      },
+      "description": "Number of tours per page"
+     },
+     {
+      "in": "query",
+      "name": "sort",
+      "schema": {
+       "type": "string"
+      },
+      "description": "Field to sort by"
+     },
+     {
+      "in": "query",
+      "name": "order",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "asc",
+        "desc"
+       ]
+      },
+      "description": "Sort order"
+     },
+     {
+      "in": "query",
+      "name": "status",
+      "schema": {
+       "type": "string"
+      },
+      "description": "Filter by status"
+     },
+     {
+      "in": "query",
+      "name": "category",
+      "schema": {
+       "type": "string"
+      },
+      "description": "Filter by category"
+     },
+     {
+      "in": "query",
+      "name": "destination",
+      "schema": {
+       "type": "string"
+      },
+      "description": "Filter by destination"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Tours retrieved successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "allOf": [
+          {
+           "$ref": "#/components/schemas/StandardResponse"
+          },
+          {
+           "type": "object",
+           "properties": {
+            "data": {
+             "type": "object",
+             "properties": {
+              "items": {
+               "type": "array",
+               "items": {
+                "$ref": "#/components/schemas/Tour"
+               }
+              },
+              "pagination": {
+               "$ref": "#/components/schemas/PaginationMetadata"
+              }
+             }
+            }
+           }
+          }
+         ]
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Invalid pagination parameters",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "summary": "Create new tour",
+    "description": "Create a new tour with details and images (requires admin or seller role)",
+    "tags": [
+     "Tours"
+    ],
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "title",
+         "description",
+         "price",
+         "category"
+        ],
+        "properties": {
+         "title": {
+          "type": "string"
+         },
+         "description": {
+          "type": "string"
+         },
+         "excerpt": {
+          "type": "string"
+         },
+         "price": {
+          "type": "number"
+         },
+         "category": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "destination": {
+          "type": "string"
+         },
+         "coverImage": {
+          "type": "string",
+          "format": "binary"
+         },
+         "file": {
+          "type": "array",
+          "items": {
+           "type": "string",
+           "format": "binary"
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Tour created successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Tour"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Validation error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden - requires admin or seller role",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/tours/search": {
+   "get": {
+    "summary": "Search tours",
+    "description": "Search tours with filters and pagination",
+    "tags": [
+     "Tours"
+    ],
+    "parameters": [
+     {
+      "in": "query",
+      "name": "q",
+      "schema": {
+       "type": "string"
+      },
+      "description": "Search query"
+     },
+     {
+      "in": "query",
+      "name": "category",
+      "schema": {
+       "type": "string"
+      },
+      "description": "Category ID"
+     },
+     {
+      "in": "query",
+      "name": "destination",
+      "schema": {
+       "type": "string"
+      },
+      "description": "Destination ID"
+     },
+     {
+      "in": "query",
+      "name": "minPrice",
+      "schema": {
+       "type": "number"
+      },
+      "description": "Minimum price"
+     },
+     {
+      "in": "query",
+      "name": "maxPrice",
+      "schema": {
+       "type": "number"
+      },
+      "description": "Maximum price"
+     },
+     {
+      "in": "query",
+      "name": "page",
+      "schema": {
+       "type": "number",
+       "default": 1
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "schema": {
+       "type": "number",
+       "default": 10
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Search results retrieved successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PaginatedResponse"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/tours/latest": {
+   "get": {
+    "summary": "Get latest tours",
+    "description": "Retrieve the most recently created tours",
+    "tags": [
+     "Tours"
+    ],
+    "responses": {
+     "200": {
+      "description": "Latest tours retrieved successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/Tour"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/tours/by-rating": {
+   "get": {
+    "summary": "Get tours by rating",
+    "description": "Retrieve tours sorted by average rating",
+    "tags": [
+     "Tours"
+    ],
+    "responses": {
+     "200": {
+      "description": "Tours retrieved successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/Tour"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/tours/discounted": {
+   "get": {
+    "summary": "Get discounted tours",
+    "description": "Retrieve tours with active discounts",
+    "tags": [
+     "Tours"
+    ],
+    "responses": {
+     "200": {
+      "description": "Discounted tours retrieved successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/Tour"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/tours/special-offers": {
+   "get": {
+    "summary": "Get special offer tours",
+    "description": "Retrieve tours marked as special offers",
+    "tags": [
+     "Tours"
+    ],
+    "responses": {
+     "200": {
+      "description": "Special offer tours retrieved successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/Tour"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/tours/me": {
+   "get": {
+    "summary": "Get current user's tours",
+    "description": "Retrieve all tours created by the authenticated user (uses httpOnly cookie)",
+    "tags": [
+     "Tours"
+    ],
+    "security": [
+     {
+      "cookieAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "in": "query",
+      "name": "page",
+      "schema": {
+       "type": "number",
+       "default": 1
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "schema": {
+       "type": "number",
+       "default": 10
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Current user's tours retrieved successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PaginatedResponse"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/tours/user/{userId}/titles": {
+   "get": {
+    "summary": "Get user's tour titles",
+    "description": "Retrieve titles of all tours created by a specific user (deprecated - use /api/v1/users/:userId/tours)",
+    "tags": [
+     "Tours"
+    ],
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "userId",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "User ID"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Tour titles retrieved successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "_id": {
+            "type": "string"
+           },
+           "title": {
+            "type": "string"
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/tours/{tourId}": {
+   "get": {
+    "summary": "Get tour by ID",
+    "description": "Retrieve detailed information about a specific tour (automatically increments view count)",
+    "tags": [
+     "Tours"
+    ],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "tourId",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Tour ID"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Tour retrieved successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "allOf": [
+          {
+           "$ref": "#/components/schemas/StandardResponse"
+          },
+          {
+           "type": "object",
+           "properties": {
+            "data": {
+             "$ref": "#/components/schemas/Tour"
+            }
+           }
+          }
+         ]
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Invalid tour ID",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Tour not found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     }
+    }
+   },
+   "patch": {
+    "summary": "Update tour",
+    "description": "Update tour information including images (requires admin or seller role)",
+    "tags": [
+     "Tours"
+    ],
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "tourId",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Tour ID"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "title": {
+          "type": "string"
+         },
+         "description": {
+          "type": "string"
+         },
+         "price": {
+          "type": "number"
+         },
+         "coverImage": {
+          "type": "string",
+          "format": "binary"
+         },
+         "file": {
+          "type": "array",
+          "items": {
+           "type": "string",
+           "format": "binary"
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Tour updated successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Tour"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden - requires admin or seller role",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Tour not found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "summary": "Delete tour",
+    "description": "Delete a tour permanently (requires admin or seller role)",
+    "tags": [
+     "Tours"
+    ],
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "tourId",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Tour ID"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Tour deleted successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "message": {
+           "type": "string"
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden - requires admin or seller role",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Tour not found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/tours/{tourId}/availability": {
+   "get": {
+    "summary": "Check tour availability",
+    "description": "Check if a tour is available for booking",
+    "tags": [
+     "Tours"
+    ],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "tourId",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Tour ID"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Availability information retrieved",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "available": {
+           "type": "boolean"
+          },
+          "availableSeats": {
+           "type": "number"
+          }
+         }
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Tour not found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/tours/{tourId}/reviews": {
+   "get": {
+    "summary": "Get tour reviews",
+    "description": "Retrieve all reviews for a specific tour with pagination",
+    "tags": [
+     "Tours",
+     "Reviews"
+    ],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "tourId",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Tour ID"
+     },
+     {
+      "in": "query",
+      "name": "page",
+      "schema": {
+       "type": "number",
+       "default": 1
+      },
+      "description": "Page number"
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "schema": {
+       "type": "number",
+       "default": 10
+      },
+      "description": "Number of reviews per page"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Reviews retrieved successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PaginatedResponse"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Tour not found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "summary": "Add review to tour",
+    "description": "Submit a new review for a tour (requires authentication)",
+    "tags": [
+     "Tours",
+     "Reviews"
+    ],
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "tourId",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Tour ID"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "rating",
+         "comment"
+        ],
+        "properties": {
+         "rating": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 5
+         },
+         "comment": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Review added successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Review"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/tours/{tourId}/rating": {
+   "get": {
+    "summary": "Get tour rating",
+    "description": "Get average rating and review count for a tour",
+    "tags": [
+     "Tours",
+     "Reviews"
+    ],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "tourId",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Tour ID"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Rating retrieved successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "averageRating": {
+           "type": "number"
+          },
+          "numberOfReviews": {
+           "type": "number"
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/tours/{tourId}/bookings": {
+   "get": {
+    "summary": "Get tour bookings",
+    "description": "Retrieve all bookings for a specific tour (admin/seller only)",
+    "tags": [
+     "Tours",
+     "Bookings"
+    ],
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "tourId",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Tour ID"
+     },
+     {
+      "in": "query",
+      "name": "page",
+      "schema": {
+       "type": "number",
+       "default": 1
+      },
+      "description": "Page number"
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "schema": {
+       "type": "number",
+       "default": 10
+      },
+      "description": "Number of bookings per page"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Tour bookings retrieved successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PaginatedResponse"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden - Admin/Seller access required",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v2/tours/{tourId}": {
+   "patch": {
+    "summary": "Update tour (v2 - Enhanced version)",
+    "description": "Updated tour endpoint with new features in v2",
+    "tags": [
+     "Tours V2"
+    ],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "tourId",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "type": "object",
+        "properties": null
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Tour updated successfully (v2 format)"
+     }
+    }
+   }
+  },
+  "/api/v1/tour-search/latest": {
+   "get": {
+    "summary": "Get latest tours",
+    "description": "Retrieve the most recently created tours",
+    "tags": [
+     "Tour Search"
+    ],
+    "responses": {
+     "200": {
+      "description": "Latest tours retrieved successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "success": {
+           "type": "boolean"
+          },
+          "data": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/Tour"
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "Server error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "success": {
+           "type": "boolean"
+          },
+          "message": {
+           "type": "string"
+          },
+          "error": {
+           "type": "string"
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/tour-search": {
+   "get": {
+    "summary": "Advanced tour search",
+    "description": "Search tours with advanced filters including category, destination, price range, and text search",
+    "tags": [
+     "Tour Search"
+    ],
+    "parameters": [
+     {
+      "in": "query",
+      "name": "q",
+      "schema": {
+       "type": "string"
+      },
+      "description": "Search query for title and description"
+     },
+     {
+      "in": "query",
+      "name": "category",
+      "schema": {
+       "type": "string"
+      },
+      "description": "Category ID to filter by"
+     },
+     {
+      "in": "query",
+      "name": "destination",
+      "schema": {
+       "type": "string"
+      },
+      "description": "Destination ID to filter by"
+     },
+     {
+      "in": "query",
+      "name": "minPrice",
+      "schema": {
+       "type": "number"
+      },
+      "description": "Minimum price filter"
+     },
+     {
+      "in": "query",
+      "name": "maxPrice",
+      "schema": {
+       "type": "number"
+      },
+      "description": "Maximum price filter"
+     },
+     {
+      "in": "query",
+      "name": "rating",
+      "schema": {
+       "type": "number",
+       "minimum": 1,
+       "maximum": 5
+      },
+      "description": "Minimum rating filter"
+     },
+     {
+      "in": "query",
+      "name": "page",
+      "schema": {
+       "type": "number",
+       "default": 1
+      },
+      "description": "Page number for pagination"
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "schema": {
+       "type": "number",
+       "default": 10
+      },
+      "description": "Number of results per page"
+     },
+     {
+      "in": "query",
+      "name": "sort",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "price",
+        "rating",
+        "createdAt",
+        "title"
+       ]
+      },
+      "description": "Field to sort by"
+     },
+     {
+      "in": "query",
+      "name": "order",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "asc",
+        "desc"
+       ],
+       "default": "desc"
+      },
+      "description": "Sort order"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Search results retrieved successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "success": {
+           "type": "boolean"
+          },
+          "data": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/Tour"
+           }
+          },
+          "pagination": {
+           "type": "object",
+           "properties": {
+            "page": {
+             "type": "number"
+            },
+            "limit": {
+             "type": "number"
+            },
+            "total": {
+             "type": "number"
+            },
+            "totalPages": {
+             "type": "number"
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "Server error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "success": {
+           "type": "boolean"
+          },
+          "message": {
+           "type": "string"
+          },
+          "error": {
+           "type": "string"
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/bookings": {
+   "post": {
+    "summary": "Create a new booking",
+    "description": "Create a booking for a tour (supports both authenticated users and guest bookings)",
+    "tags": [
+     "Bookings"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "tour",
+         "departureDate",
+         "participants",
+         "travelers",
+         "contactName",
+         "contactEmail",
+         "contactPhone"
+        ],
+        "properties": {
+         "tour": {
+          "type": "string",
+          "description": "Tour ID"
+         },
+         "departureDate": {
+          "type": "string",
+          "format": "date"
+         },
+         "participants": {
+          "$ref": "#/components/schemas/Participants"
+         },
+         "travelers": {
+          "type": "array",
+          "items": {
+           "$ref": "#/components/schemas/Traveler"
+          }
+         },
+         "contactName": {
+          "type": "string"
+         },
+         "contactEmail": {
+          "type": "string",
+          "format": "email"
+         },
+         "contactPhone": {
+          "type": "string"
+         },
+         "specialRequests": {
+          "type": "string"
+         },
+         "isGuestBooking": {
+          "type": "boolean"
+         },
+         "guestInfo": {
+          "$ref": "#/components/schemas/GuestInfo"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Booking created successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "allOf": [
+          {
+           "$ref": "#/components/schemas/StandardResponse"
+          },
+          {
+           "type": "object",
+           "properties": {
+            "data": {
+             "$ref": "#/components/schemas/Booking"
+            }
+           }
+          }
+         ]
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Validation error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "summary": "Get all bookings",
+    "description": "Retrieve all bookings with pagination and filtering (admin/seller only)",
+    "tags": [
+     "Bookings"
+    ],
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "in": "query",
+      "name": "page",
+      "schema": {
+       "type": "number",
+       "default": 1
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "schema": {
+       "type": "number",
+       "default": 10
+      }
+     },
+     {
+      "in": "query",
+      "name": "status",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "pending",
+        "confirmed",
+        "cancelled",
+        "completed"
+       ]
+      }
+     },
+     {
+      "in": "query",
+      "name": "paymentStatus",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "unpaid",
+        "partial",
+        "paid",
+        "refunded"
+       ]
+      }
+     },
+     {
+      "in": "query",
+      "name": "sort",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "createdAt",
+        "departureDate",
+        "totalAmount"
+       ]
+      }
+     },
+     {
+      "in": "query",
+      "name": "order",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "asc",
+        "desc"
+       ],
+       "default": "desc"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Bookings retrieved successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PaginatedResponse"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden - Admin/Seller access required",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/bookings/reference/{reference}": {
+   "get": {
+    "summary": "Get booking by reference",
+    "description": "Retrieve booking details using booking reference number (PUBLIC - for guest booking lookup)",
+    "tags": [
+     "Bookings"
+    ],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "reference",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Booking reference number"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Booking retrieved successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Booking"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Booking not found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/bookings/my-bookings": {
+   "get": {
+    "summary": "Get current user's bookings",
+    "description": "Retrieve all bookings for the authenticated user",
+    "tags": [
+     "Bookings"
+    ],
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "in": "query",
+      "name": "page",
+      "schema": {
+       "type": "number",
+       "default": 1
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "schema": {
+       "type": "number",
+       "default": 10
+      }
+     },
+     {
+      "in": "query",
+      "name": "status",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "pending",
+        "confirmed",
+        "cancelled",
+        "completed"
+       ]
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Bookings retrieved successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "allOf": [
+          {
+           "$ref": "#/components/schemas/StandardResponse"
+          },
+          {
+           "type": "object",
+           "properties": {
+            "data": {
+             "type": "object",
+             "properties": {
+              "items": {
+               "type": "array",
+               "items": {
+                "$ref": "#/components/schemas/Booking"
+               }
+              },
+              "pagination": {
+               "$ref": "#/components/schemas/PaginationMetadata"
+              }
+             }
+            }
+           }
+          }
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/bookings/stats": {
+   "get": {
+    "summary": "Get booking statistics",
+    "description": "Retrieve booking statistics and analytics (admin/seller only)",
+    "tags": [
+     "Bookings"
+    ],
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Statistics retrieved successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "totalBookings": {
+           "type": "number"
+          },
+          "pendingBookings": {
+           "type": "number"
+          },
+          "confirmedBookings": {
+           "type": "number"
+          },
+          "cancelledBookings": {
+           "type": "number"
+          },
+          "totalRevenue": {
+           "type": "number"
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/bookings/{bookingId}": {
+   "get": {
+    "summary": "Get booking by ID",
+    "description": "Retrieve detailed information about a specific booking",
+    "tags": [
+     "Bookings"
+    ],
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "bookingId",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Booking ID"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Booking retrieved successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Booking"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Booking not found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "summary": "Cancel booking",
+    "description": "Cancel a booking (authenticated users can cancel their own bookings)",
+    "tags": [
+     "Bookings"
+    ],
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "bookingId",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Booking ID"
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "reason": {
+          "type": "string",
+          "description": "Reason for cancellation"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Booking cancelled successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Booking"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden - Cannot cancel this booking",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/bookings/{bookingId}/timeline": {
+   "get": {
+    "summary": "Get a booking's day-by-day itinerary with supplier confirmation status",
+    "description": "The customer's own \"My Trip\" view — each itinerary day with the live status of every supplier tied to that day's real calendar date.",
+    "tags": [
+     "Bookings"
+    ],
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "bookingId",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Timeline retrieved successfully"
+     },
+     "403": {
+      "description": "Not the booking's owner"
+     },
+     "404": {
+      "description": "Booking not found"
+     }
+    }
+   }
+  },
+  "/api/v1/bookings/{bookingId}/status": {
+   "patch": {
+    "summary": "Update booking status",
+    "description": "Update the status of a booking (admin/seller only)",
+    "tags": [
+     "Bookings"
+    ],
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "bookingId",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Booking ID"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "status"
+        ],
+        "properties": {
+         "status": {
+          "type": "string",
+          "enum": [
+           "pending",
+           "confirmed",
+           "cancelled",
+           "completed"
+          ]
+         },
+         "notes": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Booking status updated successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Booking"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden - Admin/Seller access required",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/bookings/{bookingId}/payment": {
+   "patch": {
+    "summary": "Update payment status",
+    "description": "Update the payment status of a booking (admin/seller only)",
+    "tags": [
+     "Bookings"
+    ],
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "bookingId",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Booking ID"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "paymentStatus"
+        ],
+        "properties": {
+         "paymentStatus": {
+          "type": "string",
+          "enum": [
+           "unpaid",
+           "partial",
+           "paid",
+           "refunded"
+          ]
+         },
+         "paidAmount": {
+          "type": "number"
+         },
+         "transactionId": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Payment status updated successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Booking"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden - Admin/Seller access required",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/bookings/{bookingId}/voucher": {
+   "get": {
+    "summary": "Download booking voucher",
+    "description": "Download a PDF voucher for the booking",
+    "tags": [
+     "Bookings"
+    ],
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "bookingId",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Booking ID"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Voucher downloaded successfully",
+      "content": {
+       "application/pdf": {
+        "schema": {
+         "type": "string",
+         "format": "binary"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Booking not found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/gallery": {
+   "get": {
+    "summary": "Get all media",
+    "description": "Retrieve all gallery media items (admin/seller only)",
+    "tags": [
+     "Gallery"
+    ],
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "in": "query",
+      "name": "page",
+      "schema": {
+       "type": "number",
+       "default": 1
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "schema": {
+       "type": "number",
+       "default": 10
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Media items retrieved successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "allOf": [
+          {
+           "$ref": "#/components/schemas/StandardResponse"
+          },
+          {
+           "type": "object",
+           "properties": {
+            "data": {
+             "type": "object",
+             "properties": {
+              "items": {
+               "type": "array",
+               "items": {
+                "$ref": "#/components/schemas/GalleryItem"
+               }
+              },
+              "pagination": {
+               "$ref": "#/components/schemas/PaginationMetadata"
+              }
+             }
+            }
+           }
+          }
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden - Admin/Seller access required",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "summary": "Upload media",
+    "description": "Upload one or more media files to the gallery",
+    "tags": [
+     "Gallery"
+    ],
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "files": {
+          "type": "array",
+          "items": {
+           "type": "string",
+           "format": "binary"
+          },
+          "description": "Media files to upload"
+         },
+         "caption": {
+          "type": "string",
+          "description": "Caption for the media"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Media uploaded successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "allOf": [
+          {
+           "$ref": "#/components/schemas/StandardResponse"
+          },
+          {
+           "type": "object",
+           "properties": {
+            "data": {
+             "type": "array",
+             "items": {
+              "$ref": "#/components/schemas/GalleryItem"
+             }
+            }
+           }
+          }
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "summary": "Bulk delete media",
+    "description": "Delete multiple media items from the gallery",
+    "tags": [
+     "Gallery"
+    ],
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "imageIds": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          },
+          "description": "Array of media IDs to delete"
+         },
+         "mediaType": {
+          "type": "string",
+          "enum": [
+           "images",
+           "videos",
+           "PDF"
+          ],
+          "description": "Type of media to delete"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Media deleted successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "message": {
+           "type": "string"
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/gallery/{mediaId}": {
+   "get": {
+    "summary": "Get media by ID",
+    "description": "Retrieve a specific media item by its ID",
+    "tags": [
+     "Gallery"
+    ],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "mediaId",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Media ID"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Media item retrieved successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GalleryItem"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Media not found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     }
+    }
+   },
+   "patch": {
+    "summary": "Update media",
+    "description": "Update media item details (caption, etc.)",
+    "tags": [
+     "Gallery"
+    ],
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "mediaId",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Media ID"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "caption": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Media updated successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GalleryItem"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/reviews": {
+   "get": {
+    "summary": "Get all reviews",
+    "description": "Retrieve all approved reviews across all tours (top-level collection endpoint)",
+    "tags": [
+     "Reviews"
+    ],
+    "parameters": [
+     {
+      "in": "query",
+      "name": "page",
+      "schema": {
+       "type": "number",
+       "default": 1
+      },
+      "description": "Page number"
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "schema": {
+       "type": "number",
+       "default": 10
+      },
+      "description": "Number of reviews per page"
+     },
+     {
+      "in": "query",
+      "name": "status",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "pending",
+        "approved",
+        "rejected"
+       ]
+      },
+      "description": "Filter by review status"
+     },
+     {
+      "in": "query",
+      "name": "sort",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "createdAt",
+        "rating"
+       ]
+      },
+      "description": "Sort field"
+     },
+     {
+      "in": "query",
+      "name": "order",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "asc",
+        "desc"
+       ]
+      },
+      "description": "Sort order"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Reviews retrieved successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "reviews": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/Review"
+           }
+          },
+          "total": {
+           "type": "number"
+          },
+          "page": {
+           "type": "number"
+          },
+          "limit": {
+           "type": "number"
+          },
+          "totalPages": {
+           "type": "number"
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/reviews/pending": {
+   "get": {
+    "summary": "Get pending reviews",
+    "description": "Retrieve all reviews pending approval (admin/seller only)",
+    "tags": [
+     "Reviews"
+    ],
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Pending reviews retrieved successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/Review"
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized"
+     },
+     "403": {
+      "description": "Forbidden"
+     }
+    }
+   }
+  },
+  "/api/v1/reviews/{reviewId}": {
+   "get": {
+    "summary": "Get review by ID",
+    "description": "Retrieve a specific review by ID (auto-increments view count)",
+    "tags": [
+     "Reviews"
+    ],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "reviewId",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Review ID"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Review retrieved successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Review"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Review not found"
+     }
+    }
+   }
+  },
+  "/api/v1/reviews/{reviewId}/status": {
+   "patch": {
+    "summary": "Update review status",
+    "description": "Approve or reject a review (admin/seller only)",
+    "tags": [
+     "Reviews"
+    ],
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "reviewId",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Review ID"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "status"
+        ],
+        "properties": {
+         "status": {
+          "type": "string",
+          "enum": [
+           "pending",
+           "approved",
+           "rejected"
+          ]
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Review status updated successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Review"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Review not found"
+     }
+    }
+   }
+  },
+  "/api/v1/reviews/{reviewId}/replies": {
+   "post": {
+    "summary": "Reply to review",
+    "description": "Add a reply to a review",
+    "tags": [
+     "Reviews"
+    ],
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "reviewId",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "comment"
+        ],
+        "properties": {
+         "comment": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Reply added successfully"
+     },
+     "401": {
+      "description": "Unauthorized"
+     },
+     "404": {
+      "description": "Review not found"
+     }
+    }
+   }
+  },
+  "/api/v1/reviews/{reviewId}/likes": {
+   "post": {
+    "summary": "Like review",
+    "description": "Like or unlike a review",
+    "tags": [
+     "Reviews"
+    ],
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "reviewId",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Review liked/unliked successfully"
+     },
+     "401": {
+      "description": "Unauthorized"
+     },
+     "404": {
+      "description": "Review not found"
+     }
+    }
+   }
+  },
+  "/api/v1/subscribers": {
+   "get": {
+    "summary": "Get all subscribers",
+    "description": "Retrieve all newsletter subscribers with pagination (admin only)",
+    "tags": [
+     "Subscribers"
+    ],
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Subscribers retrieved successfully"
+     }
+    }
+   },
+   "post": {
+    "summary": "Subscribe to newsletter",
+    "description": "Add a new email to the newsletter subscription list (public endpoint)",
+    "tags": [
+     "Subscribers"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "email"
+        ],
+        "properties": {
+         "email": {
+          "type": "string",
+          "format": "email"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successfully subscribed"
+     },
+     "409": {
+      "description": "Already subscribed"
+     }
+    }
+   }
+  },
+  "/api/v1/subscribers/{email}": {
+   "delete": {
+    "summary": "Unsubscribe from newsletter",
+    "description": "Remove an email from the newsletter subscription list (public endpoint)",
+    "tags": [
+     "Subscribers"
+    ],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "email",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successfully unsubscribed"
+     },
+     "404": {
+      "description": "Email not found"
+     }
+    }
+   }
+  },
+  "/api/v1/global/categories": {
+   "get": {
+    "summary": "Get all categories",
+    "description": "Retrieve all approved global categories with pagination",
+    "tags": [
+     "Global"
+    ],
+    "parameters": [
+     {
+      "in": "query",
+      "name": "page",
+      "schema": {
+       "type": "integer",
+       "default": 1
+      },
+      "description": "Page number"
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "schema": {
+       "type": "integer",
+       "default": 10
+      },
+      "description": "Items per page"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Categories retrieved successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "success": {
+           "type": "boolean"
+          },
+          "data": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/Category"
+           }
+          },
+          "pagination": {
+           "type": "object",
+           "properties": {
+            "total": {
+             "type": "integer"
+            },
+            "page": {
+             "type": "integer"
+            },
+            "limit": {
+             "type": "integer"
+            },
+            "totalPages": {
+             "type": "integer"
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "summary": "Create new category (Admin only)",
+    "description": "Create a new category (admin only)",
+    "tags": [
+     "Global"
+    ],
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "name",
+         "description"
+        ],
+        "properties": {
+         "name": {
+          "type": "string"
+         },
+         "description": {
+          "type": "string"
+         },
+         "slug": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Category created successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Category"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden - Admin access required",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/global/categories/{id}": {
+   "patch": {
+    "summary": "Update category (Admin only)",
+    "description": "Update a category (admin only)",
+    "tags": [
+     "Global"
+    ],
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Category ID"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "name": {
+          "type": "string"
+         },
+         "description": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Category updated successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Category"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden - Admin access required",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Category not found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "summary": "Delete category (Admin only)",
+    "description": "Delete a category (admin only)",
+    "tags": [
+     "Global"
+    ],
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Category ID"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Category deleted successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "success": {
+           "type": "boolean"
+          },
+          "message": {
+           "type": "string"
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden - Admin access required",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Category not found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/global/categories/approved": {
+   "get": {
+    "summary": "Get approved categories (legacy)",
+    "description": "Retrieve all approved global categories",
+    "tags": [
+     "Global"
+    ],
+    "deprecated": true,
+    "responses": {
+     "200": {
+      "description": "Approved categories retrieved successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/Category"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/global/categories/type/{type}": {
+   "get": {
+    "summary": "Get categories by type",
+    "description": "Retrieve categories filtered by type",
+    "tags": [
+     "Global"
+    ],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "type",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Category type"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Categories retrieved successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/Category"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/global/categories/{categoryId}": {
+   "get": {
+    "summary": "Get category by ID",
+    "description": "Retrieve a specific category by its ID",
+    "tags": [
+     "Global"
+    ],
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "categoryId",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Category ID"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Category retrieved successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Category"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Category not found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/global/categories/submit": {
+   "post": {
+    "summary": "Submit new category (legacy)",
+    "description": "Submit a new category for approval (admin/seller only)",
+    "tags": [
+     "Global"
+    ],
+    "deprecated": true,
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "name"
+        ],
+        "properties": {
+         "name": {
+          "type": "string"
+         },
+         "description": {
+          "type": "string"
+         },
+         "slug": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Category submitted successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Category"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/global/destinations": {
+   "get": {
+    "summary": "Get all destinations",
+    "description": "Retrieve all approved global destinations with pagination",
+    "tags": [
+     "Global"
+    ],
+    "parameters": [
+     {
+      "in": "query",
+      "name": "page",
+      "schema": {
+       "type": "integer",
+       "default": 1
+      },
+      "description": "Page number"
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "schema": {
+       "type": "integer",
+       "default": 10
+      },
+      "description": "Items per page"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Destinations retrieved successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "success": {
+           "type": "boolean"
+          },
+          "data": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/Destination"
+           }
+          },
+          "pagination": {
+           "type": "object",
+           "properties": {
+            "total": {
+             "type": "integer"
+            },
+            "page": {
+             "type": "integer"
+            },
+            "limit": {
+             "type": "integer"
+            },
+            "totalPages": {
+             "type": "integer"
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "summary": "Create new destination (Admin only)",
+    "description": "Create a new destination (admin only)",
+    "tags": [
+     "Global"
+    ],
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "name",
+         "country"
+        ],
+        "properties": {
+         "name": {
+          "type": "string"
+         },
+         "description": {
+          "type": "string"
+         },
+         "country": {
+          "type": "string"
+         },
+         "image": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Destination created successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Destination"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden - Admin access required",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/global/destinations/{id}": {
+   "patch": {
+    "summary": "Update destination (Admin only)",
+    "description": "Update a destination (admin only)",
+    "tags": [
+     "Global"
+    ],
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Destination ID"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "name": {
+          "type": "string"
+         },
+         "description": {
+          "type": "string"
+         },
+         "country": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Destination updated successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Destination"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden - Admin access required",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Destination not found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "summary": "Delete destination (Admin only)",
+    "description": "Delete a destination (admin only)",
+    "tags": [
+     "Global"
+    ],
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Destination ID"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Destination deleted successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "success": {
+           "type": "boolean"
+          },
+          "message": {
+           "type": "string"
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Forbidden - Admin access required",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Destination not found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/global/destinations/approved": {
+   "get": {
+    "summary": "Get approved destinations (legacy)",
+    "description": "Retrieve all approved global destinations",
+    "tags": [
+     "Global"
+    ],
+    "deprecated": true,
+    "responses": {
+     "200": {
+      "description": "Approved destinations retrieved successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/Destination"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/global/destinations/country/{country}": {
+   "get": {
+    "summary": "Get destinations by country",
+    "description": "Retrieve destinations filtered by country",
+    "tags": [
+     "Global"
+    ],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "country",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Country name"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Destinations retrieved successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/Destination"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/global/destinations/submit": {
+   "post": {
+    "summary": "Submit new destination (legacy)",
+    "description": "Submit a new destination for approval (admin/seller only)",
+    "tags": [
+     "Global"
+    ],
+    "deprecated": true,
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "name",
+         "country"
+        ],
+        "properties": {
+         "name": {
+          "type": "string"
+         },
+         "description": {
+          "type": "string"
+         },
+         "country": {
+          "type": "string"
+         },
+         "image": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Destination submitted successfully",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Destination"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Unauthorized",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}
