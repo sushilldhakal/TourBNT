@@ -2,7 +2,8 @@
 
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
-import { Play } from 'lucide-react';
+import { Images, Play } from 'lucide-react';
+import { SectionHeading } from '@/components/common/SectionHeading';
 import {
     Carousel,
     CarouselContent,
@@ -89,8 +90,11 @@ export function TourGallery({ coverImage, gallery = [], title }: TourGalleryProp
     }
 
     return (
-        <section className="bg-card border rounded-lg p-4 sm:p-6" aria-labelledby="gallery-heading">
-            <h2 id="gallery-heading" className="text-xl sm:text-2xl font-bold mb-4">Gallery</h2>
+        <section className="rounded-xl border bg-card p-4 sm:p-6" aria-labelledby="gallery-heading">
+            <div className="mb-4 flex items-center justify-between gap-3">
+                <SectionHeading icon={Images} id="gallery-heading">Gallery</SectionHeading>
+                {allMedia.length > 1 && <span className="text-sm text-muted-foreground">{currentSlide + 1} / {allMedia.length}</span>}
+            </div>
 
             {/* Main Carousel */}
             <div className="relative mb-4" role="region" aria-label="Tour image gallery" aria-live="polite">
@@ -105,7 +109,7 @@ export function TourGallery({ coverImage, gallery = [], title }: TourGalleryProp
                     <CarouselContent>
                         {allMedia.map((item, index) => (
                             <CarouselItem key={index} role="group" aria-label={`Slide ${index + 1} of ${allMedia.length}`}>
-                                <div className="relative w-full aspect-video bg-muted rounded-lg overflow-hidden">
+                                <div className="relative w-full aspect-video bg-muted rounded-xl overflow-hidden">
                                     {item.type === 'video' ? (
                                         <VideoPlayer src={item.image} title={item.alt} />
                                     ) : (
@@ -140,15 +144,15 @@ export function TourGallery({ coverImage, gallery = [], title }: TourGalleryProp
                 </Carousel>
             </div>
 
-            {/* Thumbnail Navigation - 3 per row on mobile, 5 on desktop */}
+            {/* Thumbnails in one row that scrolls sideways */}
             {allMedia.length > 1 && (
-                <nav className="grid grid-cols-3 md:grid-cols-5 gap-2" aria-label="Gallery thumbnail navigation">
+                <nav className="flex gap-2.5 overflow-x-auto p-1 [scrollbar-width:thin]" aria-label="Gallery thumbnail navigation">
                     {allMedia.map((item, index) => (
                         <button
                             key={index}
                             onClick={() => handleThumbnailClick(index)}
                             className={cn(
-                                'relative aspect-video rounded-md overflow-hidden transition-all',
+                                'relative aspect-video w-28 shrink-0 overflow-hidden rounded-lg transition-all sm:w-32',
                                 'hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2',
                                 // Minimum touch target size for mobile (44x44px)
                                 'min-h-[44px]',

@@ -184,7 +184,12 @@ export function FrontBooking({ tourData, prefilledDate }: FrontBookingProps) {
             if (priceInfo) originalPrice = priceInfo.price;
         }
 
-        return { ...preview, originalPrice };
+        // What one adult pays after any discount, so the headline price agrees with the lines under it.
+        const unitPrice = tourData.pricePerPerson !== false && bookingForm.adults > 0
+            ? preview.adultPrice / bookingForm.adults
+            : preview.basePrice;
+
+        return { ...preview, unitPrice, originalPrice: Math.max(originalPrice, preview.basePrice) };
     }, [tourData, bookingForm.adults, bookingForm.children, paymentType, selectedDate, datePriceMap]);
 
     // Format price
@@ -423,7 +428,8 @@ export function FrontBooking({ tourData, prefilledDate }: FrontBookingProps) {
                         <input
                             type="text"
                             id="fullName"
-                            className="w-full p-2 border border-input rounded-md bg-background"
+                            autoComplete="name"
+                            className="min-h-11 w-full rounded-lg border border-input bg-background px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                             placeholder="Your full name"
                             value={bookingForm.fullName}
                             onChange={(e) => setBookingForm({ ...bookingForm, fullName: e.target.value })}
@@ -437,7 +443,8 @@ export function FrontBooking({ tourData, prefilledDate }: FrontBookingProps) {
                         <input
                             type="email"
                             id="email"
-                            className="w-full p-2 border border-input rounded-md bg-background"
+                            autoComplete="email"
+                            className="min-h-11 w-full rounded-lg border border-input bg-background px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                             placeholder="email@example.com"
                             value={bookingForm.email}
                             onChange={(e) => setBookingForm({ ...bookingForm, email: e.target.value })}
@@ -451,7 +458,8 @@ export function FrontBooking({ tourData, prefilledDate }: FrontBookingProps) {
                         <input
                             type="tel"
                             id="phone"
-                            className="w-full p-2 border border-input rounded-md bg-background"
+                            autoComplete="tel"
+                            className="min-h-11 w-full rounded-lg border border-input bg-background px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                             placeholder="Your phone number"
                             value={bookingForm.phone}
                             onChange={(e) => setBookingForm({ ...bookingForm, phone: e.target.value })}
@@ -467,7 +475,7 @@ export function FrontBooking({ tourData, prefilledDate }: FrontBookingProps) {
                                 <Button
                                     variant="outline"
                                     className={cn(
-                                        "w-full justify-start text-left font-normal",
+                                        "h-11 w-full justify-start rounded-lg text-left text-base font-normal",
                                         !selectedDate && "text-muted-foreground"
                                     )}
                                 >
@@ -533,7 +541,7 @@ export function FrontBooking({ tourData, prefilledDate }: FrontBookingProps) {
                             <label htmlFor="adults" className="block text-sm font-medium mb-1">Adults</label>
                             <select
                                 id="adults"
-                                className="w-full p-2 border border-input rounded-md bg-background"
+                                className="min-h-11 w-full rounded-lg border border-input bg-background px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                 value={bookingForm.adults}
                                 onChange={(e) => setBookingForm({ ...bookingForm, adults: parseInt(e.target.value) })}
                             >
@@ -546,7 +554,7 @@ export function FrontBooking({ tourData, prefilledDate }: FrontBookingProps) {
                             <label htmlFor="children" className="block text-sm font-medium mb-1">Children</label>
                             <select
                                 id="children"
-                                className="w-full p-2 border border-input rounded-md bg-background"
+                                className="min-h-11 w-full rounded-lg border border-input bg-background px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                 value={bookingForm.children}
                                 onChange={(e) => setBookingForm({ ...bookingForm, children: parseInt(e.target.value) })}
                             >
@@ -563,7 +571,7 @@ export function FrontBooking({ tourData, prefilledDate }: FrontBookingProps) {
                         </label>
                         <textarea
                             id="specialRequests"
-                            className="w-full p-2 border border-input rounded-md bg-background"
+                            className="min-h-11 w-full rounded-lg border border-input bg-background px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                             placeholder="Any special requirements or requests..."
                             rows={3}
                             value={bookingForm.specialRequests}
@@ -593,25 +601,25 @@ export function FrontBooking({ tourData, prefilledDate }: FrontBookingProps) {
 
                     <div className="pt-4 border-t border-border">
                         <div className="flex justify-between mb-2">
-                            <span>Price per person:</span>
+                            <span>{tourData.pricePerPerson === false ? 'Price per group:' : 'Price per person:'}</span>
                             <div className="text-right">
-                                {pricing.basePrice < pricing.originalPrice ? (
+                                {pricing.originalPrice - pricing.unitPrice >= 0.01 ? (
                                     <div>
                                         <div className="flex items-center gap-2 justify-end">
                                             <span className="text-sm line-through text-muted-foreground">
                                                 ${formatPrice(pricing.originalPrice)}
                                             </span>
-                                            <span className="bg-green-600 text-white text-xs px-2 py-0.5 rounded">
-                                                -{Math.round(((pricing.originalPrice - pricing.basePrice) / pricing.originalPrice) * 100)}%
+                                            <span className="bg-green-700 text-white text-xs px-2 py-0.5 rounded">
+                                                -{Math.round(((pricing.originalPrice - pricing.unitPrice) / pricing.originalPrice) * 100)}%
                                             </span>
                                         </div>
-                                        <div className="text-lg font-bold text-green-600">
-                                            ${formatPrice(pricing.basePrice)}
+                                        <div className="text-lg font-bold text-green-700 dark:text-green-400">
+                                            ${formatPrice(pricing.unitPrice)}
                                         </div>
                                     </div>
                                 ) : (
                                     <div className="text-lg font-bold text-primary">
-                                        ${formatPrice(pricing.basePrice)}
+                                        ${formatPrice(pricing.unitPrice)}
                                     </div>
                                 )}
                                 {tourData.pricePerPerson && (
@@ -685,7 +693,7 @@ export function FrontBooking({ tourData, prefilledDate }: FrontBookingProps) {
                     </div>
 
                     <Button
-                        className="w-full"
+                        className="h-12 w-full text-base font-semibold"
                         size="lg"
                         onClick={handleBookingSubmit}
                         disabled={bookingMutation.isPending}
@@ -720,7 +728,7 @@ export function FrontBooking({ tourData, prefilledDate }: FrontBookingProps) {
                                     </label>
                                     <textarea
                                         id="enquiryMessage"
-                                        className="w-full p-2 border border-input rounded-md bg-background"
+                                        className="min-h-11 w-full rounded-lg border border-input bg-background px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                         placeholder="I'm interested in this tour and would like more information..."
                                         rows={5}
                                         value={enquiryForm.message}

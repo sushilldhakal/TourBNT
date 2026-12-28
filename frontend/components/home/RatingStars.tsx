@@ -1,7 +1,7 @@
 import { Star } from 'lucide-react';
 
 /** Five stars filled to the tour's real average, with its number of approved reviews. */
-export function RatingStars({ rating, count }: { rating?: number | null; count?: number | null }) {
+export function RatingStars({ rating, count, showValue = true }: { rating?: number | null; count?: number | null; showValue?: boolean }) {
     if (!count || !rating) return <span className="text-sm text-muted-foreground">No reviews yet</span>;
     return (
         <span className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -16,7 +16,7 @@ export function RatingStars({ rating, count }: { rating?: number | null; count?:
                     {[1, 2, 3, 4, 5].map((n) => <Star key={n} className="h-4 w-4 shrink-0 fill-current" />)}
                 </span>
             </span>
-            {rating.toFixed(1)} ({count} {count === 1 ? 'review' : 'reviews'})
+            {showValue && `${rating.toFixed(1)} `}({count} {count === 1 ? 'review' : 'reviews'})
         </span>
     );
 }

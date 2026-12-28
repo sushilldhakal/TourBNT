@@ -1,19 +1,25 @@
 'use client';
 
-import ToursBreadcrumb from '@/components/tours/ToursBreadcrumb';
+import { PageBanner, PageBody } from '@/components/layout/PageBanner';
+import { EmptyState } from '@/components/common/EmptyState';
+import { Button } from '@/components/ui/button';
 import TourFilters from '@/components/tours/TourFilters';
-import { ContentContainer } from '@/components/layout/PublicLayoutClient';
-import TourCard from '@/components/tours/TourCard';
+import TourCard, { TourCardSkeleton } from '@/components/tours/TourCard';
 import TourSearch from '@/components/tours/TourSearch';
 import { useToursInfinite, useApprovedCategories, useApprovedDestinations } from '@/lib/queries';
 import { RelevantAdSlot } from '@/components/ads/RelevantAdSlot';
 import { useUserLocation } from '@/lib/hooks/useUserLocation';
 import { useRef, useCallback, useEffect, useState, useMemo, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { format, parseISO } from 'date-fns';
-import type { Tour } from '@/types/types';
+import { Loader2, MapPin, SearchX, SlidersHorizontal, TriangleAlert } from 'lucide-react';
+import type { Category, Destination, Tour } from '@/types/types';
+import { listFrom } from '@/lib/api/apiClient';
 import type { TourListFilters } from '@/lib/api/tours';
 import { PRICE_MAX, PRICE_MIN } from '@/lib/tourSearchUrl';
+import { getPriceBands, priceLabel } from '@/lib/priceBands';
+import { getTourPricing } from '@/lib/tourPricing';
+import { formatDay } from '@/lib/tourDisplay';
+import { cn } from '@/lib/utils';
 
 type UrlFilters = { destination: string; category: string; keyword: string; priceRange: string; startDate: string; endDate: string };
 
@@ -52,10 +58,17 @@ export function ToursClient() {
     const [keyword, setKeyword] = useState('');
     // Travel dates from the search form (YYYY-MM-DD).
     const [dates, setDates] = useState<{ start: string; end: string }>({ start: '', end: '' });
+    // What the last search link asked for, so the search form opens showing it.
+    const [searched, setSearched] = useState<UrlFilters | null>(null);
+    // On a phone the search form is folded away, so tours are the first thing on the page.
+    const [searchOpen, setSearchOpen] = useState(false);
     const router = useRouter();
     const { coords: userCoords, status: locationStatus, request: requestLocation } = useUserLocation();
 
-    const applyUrlFilters = useCallback(({ destination, category, keyword: kw, priceRange: pr, startDate, endDate }: UrlFilters) => {
+    const applyUrlFilters = useCallback((filters: UrlFilters) => {
+        const { destination, category, keyword: kw, priceRange: pr, startDate, endDate } = filters;
+        setSearched(filters);
+        setSearchOpen(false);
         setSelectedDestination(destination);
         setSelectedCategory(category);
         setKeyword(kw);
@@ -92,13 +105,15 @@ export function ToursClient() {
         isFetchingNextPage,
         isLoading: isLoadingTours,
         isError: isErrorTours,
-        error: toursError,
+        refetch,
     } = useToursInfinite(12, serverFilters);
+    // The unfiltered list (already loaded with the page) keeps the price choices steady while filters change.
+    const { data: baseData } = useToursInfinite(12);
 
     const { data: categoriesData } = useApprovedCategories();
     const { data: destinationsData } = useApprovedDestinations();
-    const categories = Array.isArray(categoriesData) ? categoriesData : [];
-    const destinations = Array.isArray(destinationsData) ? destinationsData : (destinationsData as { data?: unknown[] })?.data ?? [];
+    const categories = listFrom<Category>(categoriesData, 'data', 'items');
+    const destinations = listFrom<Destination>(destinationsData, 'data', 'items');
 
     // Intersection observer callback for infinite scroll
     const handleObserver = useCallback(
@@ -133,45 +148,19 @@ export function ToursClient() {
     const allTours = useMemo(() => toursData?.pages.flatMap((page) => page?.data ?? []) ?? [], [toursData]);
 
 
-    // Dynamic price range generation
-    const dynamicPriceRanges = useMemo(() => {
-        if (allTours.length === 0) return [];
+    // Price choices come from the whole catalogue; a range typed into the search form is added so it shows as chosen.
+    const priceRanges = useMemo(() => {
+        const bands = getPriceBands(baseData?.pages.flatMap((page) => page?.data ?? []).map((tour) => tour.price) ?? []);
+        if (priceRange === 'all' || bands.some((band) => band.value === priceRange)) return bands;
+        const [min, max] = priceRange.split('-').map(Number);
+        return [...bands, { value: priceRange, label: priceLabel(min, max) }];
+    }, [baseData, priceRange]);
 
-        // Extract all prices from tours
-        const prices = allTours.map((tour) => tour.price).filter((price) => price > 0);
-
-        if (prices.length === 0) return [];
-
-        const minPrice = Math.min(...prices);
-        const maxPrice = Math.max(...prices);
-
-        // If all tours have the same price, return a single range
-        if (minPrice === maxPrice) {
-            return [
-                {
-                    value: `${minPrice}-${maxPrice}`,
-                    label: `$${minPrice}`,
-                },
-            ];
-        }
-
-        // Generate 5 price range options
-        const rangeSize = (maxPrice - minPrice) / 5;
-        const ranges = [];
-
-        for (let i = 0; i < 5; i++) {
-            const rangeMin = Math.floor(minPrice + rangeSize * i);
-            const rangeMax = i === 4 ? maxPrice : Math.floor(minPrice + rangeSize * (i + 1));
-
-            ranges.push({
-                value: `${rangeMin}-${rangeMax}`,
-                label: `$${rangeMin} - $${rangeMax}`,
-            });
-        }
-
-        return ranges;
-    }, [allTours]);
-
+    // Sorting happens here, so bring in the remaining pages first (up to about 100 tours).
+    const loadedPages = toursData?.pages.length ?? 0;
+    useEffect(() => {
+        if (sortOption !== 'featured' && hasNextPage && !isFetchingNextPage && loadedPages < 8) fetchNextPage();
+    }, [sortOption, hasNextPage, isFetchingNextPage, loadedPages, fetchNextPage]);
 
     // What the ad strip is "about". An explicit filter or search wins. With nothing chosen it is where the
     // visitor is (if they allowed location) and the places / tour types of the first tours shown — the
@@ -210,16 +199,16 @@ export function ToursClient() {
                 filtered.sort((a, b) => a.title.localeCompare(b.title));
                 break;
             case 'price-low':
-                filtered.sort((a, b) => a.price - b.price);
+                filtered.sort((a, b) => getTourPricing(a).displayPrice - getTourPricing(b).displayPrice);
                 break;
             case 'price-high':
-                filtered.sort((a, b) => b.price - a.price);
+                filtered.sort((a, b) => getTourPricing(b).displayPrice - getTourPricing(a).displayPrice);
                 break;
             case 'date-new':
                 filtered.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
                 break;
-            case 'date-old':
-                filtered.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+            case 'rating':
+                filtered.sort((a, b) => (b.averageRating || 0) - (a.averageRating || 0));
                 break;
             case 'featured':
             default:
@@ -244,6 +233,12 @@ export function ToursClient() {
     }, [router]);
 
 
+    const totalTours = Math.max(toursData?.pages[0]?.totalTours ?? 0, filteredTours.length);
+    const dateLabel = dates.start && dates.end
+        ? `${formatDay(dates.start)} – ${formatDay(dates.end)}`
+        : dates.start ? `From ${formatDay(dates.start)}` : dates.end ? `Until ${formatDay(dates.end)}` : '';
+    const gridClass = 'grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3';
+
     return (
         <>
             <Suspense fallback={null}>
@@ -258,88 +253,70 @@ export function ToursClient() {
                 Skip to main content
             </a>
 
-            {/* Hero Banner Section */}
-            <div
-                className="relative h-[150px] sm:h-[180px] md:h-[200px] bg-cover bg-center bg-no-repeat"
-                style={{
-                    backgroundImage: "url('https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=1200&h=400&fit=crop')"
-                }}
-                role="banner"
-                aria-label="Tours page banner"
-            >
-                {/* Gradient Overlay */}
-                <div className="absolute inset-0 bg-gradient-to-r from-black/70 to-black/40" />
+            <PageBanner title="Explore Our Tours" subtitle="Treks, safaris, culture and family trips, run by local operators" crumbs={[{ label: 'Tours' }]} />
 
-                {/* Title */}
-                <div className="relative h-full flex items-center justify-center px-4">
-                    <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold text-white text-center">
-                        Tour Listing
-                    </h1>
-                </div>
-            </div>
+            <PageBody className="py-6 md:py-10">
+                <div id="main-content" className="flex flex-col gap-6 lg:flex-row lg:gap-8">
+                    <aside className="w-full lg:order-last lg:w-72 lg:shrink-0 xl:w-80">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            className="h-12 w-full justify-start rounded-xl text-base lg:hidden"
+                            aria-expanded={searchOpen}
+                            aria-controls="tour-search-panel"
+                            onClick={() => setSearchOpen((open) => !open)}
+                        >
+                            <SlidersHorizontal className="mr-2 h-5 w-5 text-primary" aria-hidden="true" />
+                            {searchOpen ? 'Hide search' : 'Search by name, dates or price'}
+                        </Button>
+                        <div
+                            id="tour-search-panel"
+                            className={cn('rounded-xl border bg-card p-5 max-lg:mt-3 lg:sticky lg:top-24', !searchOpen && 'max-lg:hidden')}
+                        >
+                            <h2 className="mb-4 text-lg font-semibold">Search Tours</h2>
+                            <TourSearch key={JSON.stringify(searched)} initial={searched} />
+                        </div>
+                    </aside>
 
-            {/* Breadcrumb Navigation */}
-            <ToursBreadcrumb />
-            <ContentContainer className="px-4 py-4 sm:py-6 lg:py-8 transition-all duration-300">
-                {/* Main Content Area */}
-                <main id="main-content" className={`py-4 sm:py-6 lg:py-8 transition-all duration-300`}>
-                    {/* ARIA live region for screen readers */}
-                    <div
-                        role="status"
-                        aria-live="polite"
-                        aria-atomic="true"
-                        className="sr-only"
-                    >
-                        {isLoadingTours && "Loading tours..."}
-                        {!isLoadingTours && !isErrorTours && `${filteredTours.length} tours found`}
-                        {isErrorTours && "Error loading tours. Please try again."}
-                    </div>
-                </main>
+                    <div className="min-w-0 flex-1 space-y-5">
+                        <section aria-label="Tour filters">
+                            <TourFilters
+                                selectedCategory={selectedCategory}
+                                selectedDestination={selectedDestination}
+                                priceRange={priceRange}
+                                keyword={keyword}
+                                dates={dateLabel}
+                                viewMode={viewMode}
+                                sort={sortOption}
+                                resultCount={isLoadingTours || isErrorTours ? null : totalTours}
+                                categories={categories}
+                                destinations={destinations}
+                                priceRanges={priceRanges}
+                                onCategoryChange={setSelectedCategory}
+                                onDestinationChange={setSelectedDestination}
+                                onPriceRangeChange={setPriceRange}
+                                onKeywordClear={() => setKeyword('')}
+                                onDatesClear={() => setDates({ start: '', end: '' })}
+                                onViewModeChange={setViewMode}
+                                onSortChange={setSortOption}
+                                onReset={handleResetFilters}
+                            />
+                        </section>
 
-                {/* Responsive Layout: Main Content + Sidebar */}
-                <div className="flex flex-col lg:flex-row gap-4 sm:gap-6">
-                    {/* Main Content Area (3/4 width on large screens, full width on mobile) */}
-                    <div className="w-full lg:flex-1 lg:w-3/4">
-                        {/* Placeholder for filters and tour grid */}
-                        <div className="space-y-6">
-                            {/* Filter controls */}
-                            <section aria-label="Tour filters">
-                                <TourFilters
-                                    selectedCategory={selectedCategory}
-                                    selectedDestination={selectedDestination}
-                                    priceRange={priceRange}
-                                    viewMode={viewMode}
-                                    categories={categories}
-                                    destinations={destinations}
-                                    priceRanges={dynamicPriceRanges}
-                                    onCategoryChange={setSelectedCategory}
-                                    onDestinationChange={setSelectedDestination}
-                                    onPriceRangeChange={setPriceRange}
-                                    onViewModeChange={setViewMode}
-                                    onReset={handleResetFilters}
-                                />
-                                {(dates.start || dates.end) && (
-                                    <p className="mt-2 text-sm text-muted-foreground">
-                                        Travelling {dates.start ? `from ${format(parseISO(dates.start), 'd MMM yyyy')}` : ''}{dates.end ? ` until ${format(parseISO(dates.end), 'd MMM yyyy')}` : ''}.{' '}
-                                        <button type="button" className="text-primary underline-offset-4 hover:underline" onClick={() => setDates({ start: '', end: '' })}>Any dates</button>
-                                    </p>
-                                )}
-                            </section>
-
-                            {/* Businesses connected to what the visitor is looking at: the chosen
-                                destination / tour type / search words or, when nothing is chosen, the places
-                                and tour types of the tours on screen. Never generic filler. */}
-                            {nothingChosen && locationStatus === 'prompt' && (
-                                <button
-                                    type="button"
-                                    onClick={requestLocation}
-                                    className="mb-3 text-sm text-primary underline-offset-4 hover:underline"
-                                >
-                                    📍 Show businesses near me
-                                </button>
-                            )}
-                            {/* Wait for the location check so the strip doesn't show one set of ads and then swap. */}
-                            {locationStatus !== 'checking' && locationStatus !== 'loading' && (
+                        {/* Businesses connected to what the visitor is looking at: the chosen
+                            destination / tour type / search words or, when nothing is chosen, the places
+                            and tour types of the tours on screen. Never generic filler. */}
+                        {nothingChosen && locationStatus === 'prompt' && (
+                            <button
+                                type="button"
+                                onClick={requestLocation}
+                                className="inline-flex items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline"
+                            >
+                                <MapPin className="h-4 w-4" aria-hidden="true" />Show businesses near me
+                            </button>
+                        )}
+                        {/* Wait for the location check so the strip doesn't show one set of ads and then swap. */}
+                        {locationStatus !== 'checking' && locationStatus !== 'loading' && (
                             <RelevantAdSlot
                                 placementSlot="search_results"
                                 layout="row"
@@ -350,112 +327,50 @@ export function ToursClient() {
                                 q={keyword || undefined}
                                 title="Sponsored · local businesses"
                             />
-                            )}
+                        )}
 
-                            {/* Loading state during initial load */}
-                            {isLoadingTours && (
-                                <div className="flex justify-center items-center py-12">
-                                    <p className="text-lg text-muted-foreground">Loading tours...</p>
-                                </div>
-                            )}
-
-                            {/* Error state */}
-                            {isErrorTours && !isLoadingTours && (
-                                <div className="flex justify-center items-center py-12">
-                                    <div className="text-center space-y-2">
-                                        <p className="text-lg text-destructive">Error loading tours</p>
-                                        {toursError && (
-                                            <p className="text-sm text-muted-foreground">
-                                                {toursError instanceof Error ? toursError.message : 'Unknown error'}
-                                            </p>
-                                        )}
-                                        <p className="text-xs text-muted-foreground">
-                                            Make sure the backend server is running at {process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000'}
-                                        </p>
-                                    </div>
-                                </div>
-                            )}
-
-                            {/* Tours display */}
-                            {!isLoadingTours && !isErrorTours && (
-                                <>
-                                    {/* Empty state - no tours at all */}
-                                    {allTours.length === 0 && (
-                                        <div className="flex justify-center items-center py-12">
-                                            <div className="text-center">
-                                                <p className="text-lg text-muted-foreground">
-                                                    No tours available at the moment
-                                                </p>
-                                                <p className="text-sm text-muted-foreground mt-2">
-                                                    Please check back later for new tours
-                                                </p>
-                                            </div>
-                                        </div>
-                                    )}
-
-                                    {/* Empty results state - filters applied but no matches */}
-                                    {filteredTours.length === 0 && allTours.length > 0 && (
-                                        <div className="flex justify-center items-center py-12">
-                                            <div className="text-center">
-                                                <p className="text-lg text-muted-foreground">
-                                                    No tours found matching your filters
-                                                </p>
-                                                <p className="text-sm text-muted-foreground mt-2">
-                                                    Try adjusting your filter criteria
-                                                </p>
-                                            </div>
-                                        </div>
-                                    )}
-
-                                    {/* Tour grid/list with conditional layout */}
-                                    {filteredTours.length > 0 && (
-                                        <div
-                                            className={`grid gap-4 sm:gap-6 ${viewMode === 'grid'
-                                                ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
-                                                : 'grid-cols-1'
-                                                }`}
-                                        >
-                                            {filteredTours.map((tour, index) => (
-                                                <TourCard
-                                                    key={tour.id ?? `tour-${index}`}
-                                                    tour={tour}
-                                                    viewMode={viewMode}
-                                                />
-                                            ))}
-                                        </div>
-                                    )}
-
-                                    {/* Intersection observer target for infinite scroll */}
-                                    <div ref={observerRef} className="py-4">
-                                        {isFetchingNextPage && (
-                                            <div className="flex justify-center">
-                                                <p className="text-muted-foreground">Loading more tours...</p>
-                                            </div>
-                                        )}
-                                        {!hasNextPage && allTours.length > 0 && (
-                                            <div className="flex justify-center">
-                                                <p className="text-muted-foreground">No more tours to load</p>
-                                            </div>
-                                        )}
-                                    </div>
-                                </>
-                            )}
-                        </div>
-                    </div>
-
-                    {/* Sidebar (1/4 width on large screens, full width on mobile) */}
-                    <aside className="w-full lg:w-1/4 order-first lg:order-last">
-                        <div className="lg:sticky lg:top-20">
-                            {/* Search sidebar */}
-                            <div className="p-4 sm:p-6 bg-card border border-border rounded-lg">
-                                <h3 className="text-base sm:text-lg font-semibold mb-3 sm:mb-4">Search Tours</h3>
-                                <TourSearch />
+                        {isLoadingTours && (
+                            <div className={gridClass}>
+                                {Array.from({ length: 6 }, (_, i) => <TourCardSkeleton key={i} />)}
                             </div>
-                        </div>
-                    </aside>
-                </div>
-            </ContentContainer>
+                        )}
 
+                        {isErrorTours && !isLoadingTours && (
+                            <EmptyState icon={TriangleAlert} title="We couldn't load the tours" text="Please check your connection and try again.">
+                                <Button onClick={() => refetch()}>Try again</Button>
+                            </EmptyState>
+                        )}
+
+                        {!isLoadingTours && !isErrorTours && (
+                            <>
+                                {filteredTours.length === 0 && (
+                                    serverFilters ? (
+                                        <EmptyState icon={SearchX} title="No tours match your search" text="Try fewer filters, a wider price range or different dates.">
+                                            <Button onClick={handleResetFilters}>Clear all filters</Button>
+                                        </EmptyState>
+                                    ) : (
+                                        <EmptyState icon={SearchX} title="No tours available at the moment" text="Please check back soon for new tours." />
+                                    )
+                                )}
+
+                                {filteredTours.length > 0 && (
+                                    <div className={viewMode === 'grid' ? gridClass : 'grid grid-cols-1 gap-5'}>
+                                        {filteredTours.map((tour, index) => (
+                                            <TourCard key={tour.id ?? `tour-${index}`} tour={tour} viewMode={viewMode} />
+                                        ))}
+                                    </div>
+                                )}
+
+                                {/* Reaching this loads the next page of tours. */}
+                                <div ref={observerRef} className="flex min-h-10 items-center justify-center py-2 text-sm text-muted-foreground">
+                                    {isFetchingNextPage && <><Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />Loading more tours…</>}
+                                    {!hasNextPage && filteredTours.length > 3 && `That's all ${totalTours} tours`}
+                                </div>
+                            </>
+                        )}
+                    </div>
+                </div>
+            </PageBody>
         </>
     );
 }

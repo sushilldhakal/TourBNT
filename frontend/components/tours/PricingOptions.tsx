@@ -2,8 +2,8 @@
 
 import { PricingOption } from '@/types/types';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Users, Calendar } from 'lucide-react';
+import { SectionHeading } from '@/components/common/SectionHeading';
+import { Users, Calendar, Tags } from 'lucide-react';
 import { Price } from '@/components/common/Price';
 
 interface PricingOptionsProps {
@@ -16,13 +16,8 @@ export function PricingOptions({ pricingOptions }: PricingOptionsProps) {
     }
 
     return (
-        <section className="space-y-4 sm:space-y-6" aria-labelledby="pricing-options-heading">
-            <h3 id="pricing-options-heading" className="text-lg sm:text-xl font-semibold">Pricing Options</h3>
-            <Card>
-                <CardHeader className="p-4 sm:p-6">
-                    <CardTitle className="text-base sm:text-lg">Options</CardTitle>
-                </CardHeader>
-                <CardContent className="p-4 sm:p-6 pt-0">
+        <section className="rounded-xl border bg-card p-4 sm:p-6" aria-labelledby="pricing-options-heading">
+            <SectionHeading as="h3" icon={Tags} id="pricing-options-heading" className="mb-5">Pricing Options</SectionHeading>
                     <div className="space-y-3 sm:space-y-4" role="list" aria-label="Pricing options">
                         {pricingOptions.map((option, optionIndex) => (
                             <PricingOptionCard
@@ -31,8 +26,6 @@ export function PricingOptions({ pricingOptions }: PricingOptionsProps) {
                             />
                         ))}
                     </div>
-                </CardContent>
-            </Card>
         </section>
     );
 }
@@ -88,18 +81,18 @@ function PricingOptionCard({ option }: PricingOptionCardProps) {
     const paxRange = option.paxRange ?? { minPax: 1, maxPax: 99 };
 
     return (
-        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between p-3 sm:p-4 border rounded-lg hover:bg-accent/50 transition-colors gap-3" role="listitem">
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between p-3 sm:p-4 border rounded-xl hover:bg-accent/50 transition-colors gap-3" role="listitem">
             <div className="space-y-2 flex-1 min-w-0">
                 {/* Option name and category */}
                 <div className="flex items-center gap-2 flex-wrap">
-                    <h4 className="font-semibold text-sm sm:text-base">{option.name}</h4>
+                    <h4 className="font-semibold text-base">{option.name}</h4>
                     <Badge variant="secondary" className="text-xs">
                         {categoryDisplay}
                     </Badge>
                 </div>
 
                 {/* Passenger range */}
-                <div className="flex items-center gap-3 sm:gap-4 text-xs sm:text-sm text-muted-foreground flex-wrap">
+                <div className="flex items-center gap-3 sm:gap-4 text-sm text-muted-foreground flex-wrap">
                     <div className="flex items-center gap-1">
                         <Users className="h-3 w-3 sm:h-4 sm:w-4" aria-hidden="true" />
                         <span>
@@ -135,13 +128,13 @@ function PricingOptionCard({ option }: PricingOptionCardProps) {
                         <Price usd={displayPrice} decimals={2} />
                     </div>
                     {hasDiscount && (
-                        <Badge variant="destructive" className="text-xs">
+                        <Badge className="bg-green-700 text-xs text-white hover:bg-green-700">
                             -{discountPercentage}%
                         </Badge>
                     )}
                 </div>
                 {hasDiscount && (
-                    <div className="text-xs sm:text-sm text-muted-foreground line-through">
+                    <div className="text-sm text-muted-foreground line-through">
                         <Price usd={option.price} decimals={2} />
                     </div>
                 )}

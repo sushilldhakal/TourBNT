@@ -3,6 +3,7 @@
 import { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Building2, Check, CheckCircle2, FileText, Landmark, Loader2, Upload, X } from 'lucide-react';
+import { PageBanner, PageBody } from '@/components/layout/PageBanner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -190,13 +191,10 @@ export default function ApplySellerPage() {
     };
 
     const shell = (children: React.ReactNode) => (
-        <div className="mx-auto w-full max-w-3xl px-4 py-12">
-            <div className="mb-8 text-center">
-                <h1 className="mb-2 text-4xl font-bold">Become a Seller</h1>
-                <p className="text-lg text-muted-foreground">Tell us about your business and we will review your application.</p>
-            </div>
-            {children}
-        </div>
+        <>
+            <PageBanner title="Become a Seller" subtitle="Tell us about your business and we will review your application." crumbs={[{ label: 'Become a Seller' }]} />
+            <PageBody><div className="mx-auto max-w-3xl">{children}</div></PageBody>
+        </>
     );
 
     if (!isHydrated) return shell(<div className="flex justify-center py-16"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>);

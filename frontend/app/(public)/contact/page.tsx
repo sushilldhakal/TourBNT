@@ -1,6 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
+import { Clock, Mail, MapPin, Phone, type LucideIcon } from 'lucide-react';
+import { PageBanner, PageBody } from '@/components/layout/PageBanner';
+import { Button } from '@/components/ui/button';
 import { createConversation } from '@/lib/api/conversations';
 import { toast } from '@/components/ui/use-toast';
 import { useAuth } from '@/lib/hooks/useAuth';
@@ -81,59 +84,38 @@ export default function ContactPage() {
     };
 
     return (
-        <div className="w-full mx-auto px-4 py-16 transition-all duration-300">
-            <div className="max-w-6xl mx-auto">
-                <div className="text-center mb-12">
-                    <h1 className="text-4xl font-bold mb-4">Contact Us</h1>
-                    <p className="text-xl text-muted-foreground">
-                        Have questions? We&apos;d love to hear from you.
-                    </p>
-                </div>
+        <>
+            <PageBanner title="Contact Us" subtitle="Have questions? We'd love to hear from you." crumbs={[{ label: 'Contact Us' }]} />
+            <PageBody>
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 lg:gap-8">
+                    {/* On a phone the form comes first, then the details */}
+                    <div className="order-last space-y-6 lg:order-first lg:col-span-1">
+                        <section className="rounded-xl border bg-secondary/60 p-6">
+                            <h2 className="mb-5 text-lg font-bold">Get in Touch</h2>
+                            <ul className="space-y-5">
+                                <ContactLine icon={Phone} label="Phone"><a href="tel:+61433926079" className="hover:text-primary hover:underline">+61 433 926 079</a></ContactLine>
+                                <ContactLine icon={Mail} label="Email"><a href="mailto:info@TourBNT.com" className="break-all hover:text-primary hover:underline">info@TourBNT.com</a></ContactLine>
+                                <ContactLine icon={MapPin} label="Address">123 Travel Street<br />Sydney, NSW 2000<br />Australia</ContactLine>
+                            </ul>
+                        </section>
 
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                    {/* Contact Information */}
-                    <div className="lg:col-span-1 space-y-6">
-                        <div className="bg-card border border-border rounded-lg p-6">
-                            <h3 className="font-semibold mb-4">Get in Touch</h3>
-                            <div className="space-y-4">
-                                <div>
-                                    <p className="text-sm text-muted-foreground mb-1">Phone</p>
-                                    <p className="font-medium">+61 433 926 079</p>
-                                </div>
-                                <div>
-                                    <p className="text-sm text-muted-foreground mb-1">Email</p>
-                                    <p className="font-medium">info@TourBNT.com</p>
-                                </div>
-                                <div>
-                                    <p className="text-sm text-muted-foreground mb-1">Address</p>
-                                    <p className="font-medium">123 Travel Street<br />Sydney, NSW 2000<br />Australia</p>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div className="bg-card border border-border rounded-lg p-6">
-                            <h3 className="font-semibold mb-4">Business Hours</h3>
-                            <div className="space-y-2 text-sm">
-                                <div className="flex justify-between">
-                                    <span className="text-muted-foreground">Monday - Friday</span>
-                                    <span className="font-medium">8:00 - 18:00</span>
-                                </div>
-                                <div className="flex justify-between">
-                                    <span className="text-muted-foreground">Saturday</span>
-                                    <span className="font-medium">9:00 - 15:00</span>
-                                </div>
-                                <div className="flex justify-between">
-                                    <span className="text-muted-foreground">Sunday</span>
-                                    <span className="font-medium">Closed</span>
-                                </div>
-                            </div>
-                        </div>
+                        <section className="rounded-xl border bg-secondary/60 p-6">
+                            <h2 className="mb-4 flex items-center gap-2 text-lg font-bold"><Clock className="h-5 w-5 text-primary" aria-hidden="true" />Business Hours</h2>
+                            <dl className="divide-y">
+                                {[['Monday - Friday', '8:00 - 18:00'], ['Saturday', '9:00 - 15:00'], ['Sunday', 'Closed']].map(([day, hours]) => (
+                                    <div key={day} className="flex justify-between py-2.5">
+                                        <dt className="text-muted-foreground">{day}</dt>
+                                        <dd className="font-semibold">{hours}</dd>
+                                    </div>
+                                ))}
+                            </dl>
+                        </section>
                     </div>
 
                     {/* Contact Form */}
                     <div className="lg:col-span-2">
-                        <div className="bg-card border border-border rounded-lg p-8">
-                            <h2 className="text-2xl font-semibold mb-6">Send us a Message</h2>
+                        <div className="rounded-xl border bg-card p-5 sm:p-8">
+                            <h2 className="mb-6 text-2xl font-bold">Send us a Message</h2>
                             <form onSubmit={handleSubmit} className="space-y-6">
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                     {!isLoggedIn ? (
@@ -149,7 +131,7 @@ export default function ContactPage() {
                                                     required={!isLoggedIn}
                                                     value={formData.name}
                                                     onChange={handleChange}
-                                                    className="w-full px-4 py-2 border border-border rounded-md bg-background focus:ring-2 focus:ring-primary focus:border-transparent"
+                                                    className="min-h-11 w-full rounded-lg border border-input bg-background px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                                     placeholder="John Doe"
                                                 />
                                             </div>
@@ -167,7 +149,7 @@ export default function ContactPage() {
                                                     required={!isLoggedIn}
                                                     value={formData.email}
                                                     onChange={handleChange}
-                                                    className="w-full px-4 py-2 border border-border rounded-md bg-background focus:ring-2 focus:ring-primary focus:border-transparent"
+                                                    className="min-h-11 w-full rounded-lg border border-input bg-background px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                                     placeholder="john@example.com"
                                                 />
                                             </div>
@@ -200,7 +182,7 @@ export default function ContactPage() {
                                             name="phone"
                                             value={formData.phone}
                                             onChange={handleChange}
-                                            className="w-full px-4 py-2 border border-border rounded-md bg-background focus:ring-2 focus:ring-primary focus:border-transparent"
+                                            className="min-h-11 w-full rounded-lg border border-input bg-background px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                             placeholder="+61 123 456 789"
                                         />
                                     </div>
@@ -214,7 +196,7 @@ export default function ContactPage() {
                                             required
                                             value={formData.subject}
                                             onChange={handleChange}
-                                            className="w-full px-4 py-2 border border-border rounded-md bg-background focus:ring-2 focus:ring-primary focus:border-transparent"
+                                            className="min-h-11 w-full rounded-lg border border-input bg-background px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                         >
                                             <option value="">Select a subject</option>
                                             <option value="general">General Inquiry</option>
@@ -236,25 +218,33 @@ export default function ContactPage() {
                                         rows={6}
                                         value={formData.message}
                                         onChange={handleChange}
-                                        className="w-full px-4 py-2 border border-border rounded-md bg-background focus:ring-2 focus:ring-primary focus:border-transparent resize-none"
+                                        className="min-h-11 w-full rounded-lg border border-input bg-background px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-none"
                                         placeholder="Tell us how we can help you..."
                                     />
                                 </div>
 
                                 <TurnstileWidget />
 
-                                <button
-                                    type="submit"
-                                    disabled={isSubmitting}
-                                    className="w-full bg-primary text-primary-foreground py-3 rounded-lg hover:bg-primary/90 transition font-medium disabled:opacity-70"
-                                >
+                                <Button type="submit" size="lg" disabled={isSubmitting} className="h-12 w-full text-base font-semibold">
                                     {isSubmitting ? 'Sending...' : 'Send Message'}
-                                </button>
+                                </Button>
                             </form>
                         </div>
                     </div>
                 </div>
+            </PageBody>
+        </>
+    );
+}
+
+function ContactLine({ icon: Icon, label, children }: { icon: LucideIcon; label: string; children: ReactNode }) {
+    return (
+        <li className="flex gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground"><Icon className="h-5 w-5" aria-hidden="true" /></span>
+            <div className="min-w-0">
+                <p className="text-sm text-muted-foreground">{label}</p>
+                <div className="font-semibold">{children}</div>
             </div>
-        </div>
+        </li>
     );
 }
