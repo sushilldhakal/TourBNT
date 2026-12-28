@@ -12,8 +12,14 @@ import { CarouselWithPlugins, CarouselContent, CarouselItem, type CarouselApi } 
 import { Post } from '@/types/types';
 import { ContentContainer } from '@/components/layout/PublicLayoutClient';
 import Image from 'next/image';
+import { useReducedMotion } from '@/lib/hooks/useReducedMotion';
+
+// Kept outside the component: new objects on every render would restart the carousel and its timer.
+const CAROUSEL_OPTIONS = { align: "start", loop: true } as const;
+const AUTOPLAY = { delay: 5000, stopOnInteraction: false, stopOnMouseEnter: true, stopOnFocusIn: true };
 
 export default function RecentBlog() {
+    const reducedMotion = useReducedMotion();
     const [api, setApi] = useState<CarouselApi | null>(null);
 
     const { data, isPending, error } = useHomeFeed();
@@ -93,14 +99,14 @@ export default function RecentBlog() {
     return (
         <div className="py-16 bg-secondary/10 w-full">
             <ContentContainer className="px-4 transition-all duration-300">
-                <div className="flex items-center justify-between mb-8">
+                <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
                     <div className="flex items-center gap-2">
-                        <BookOpen className="text-primary h-6 w-6" />
-                        <h2 className="text-2xl font-bold">Recent Blogs</h2>
+                        <BookOpen className="text-primary h-7 w-7" />
+                        <h2 className="text-2xl font-bold md:text-3xl">Recent Blogs</h2>
                     </div>
                     <div className="flex items-center gap-4">
                         <Link href="/blog">
-                            <Button variant="default" size="sm">
+                            <Button variant="default">
                                 View All Blogs
                             </Button>
                         </Link>
@@ -108,7 +114,8 @@ export default function RecentBlog() {
                             <Button
                                 variant="outline"
                                 size="icon"
-                                className="h-8 w-8 rounded-full"
+                                className="rounded-full"
+                                aria-label="Previous blogs"
                                 onClick={() => api?.scrollPrev()}
                             >
                                 <ChevronLeft className="h-4 w-4" />
@@ -116,7 +123,8 @@ export default function RecentBlog() {
                             <Button
                                 variant="outline"
                                 size="icon"
-                                className="h-8 w-8 rounded-full"
+                                className="rounded-full"
+                                aria-label="Next blogs"
                                 onClick={() => api?.scrollNext()}
                             >
                                 <ChevronRight className="h-4 w-4" />
@@ -128,11 +136,8 @@ export default function RecentBlog() {
                 <CarouselWithPlugins
                     setApi={setApi}
                     className="w-full"
-                    opts={{
-                        align: "start",
-                        loop: true,
-                    }}
-                    autoplayConfig={{ delay: 5000 }}
+                    opts={CAROUSEL_OPTIONS}
+                    autoplayConfig={reducedMotion ? false : AUTOPLAY}
                 >
                     <CarouselContent className="-ml-2 md:-ml-4">
                         {publishedPosts.map((post) => {
@@ -141,15 +146,15 @@ export default function RecentBlog() {
 
                             return (
                                 <CarouselItem key={post.id} className="pl-2 md:pl-4 md:basis-1/2 lg:basis-1/3">
-                                    <Card className="overflow-hidden pt-0 h-full border shadow-xs hover:shadow-md transition-all duration-300">
+                                    <Card className="flex flex-col overflow-hidden rounded-xl py-0 gap-0 h-full border shadow-xs hover:shadow-md transition-all duration-300">
                                         <div className="relative h-48 overflow-hidden">
                                             {post.image ? (
                                                 <Image
-                                                    width={100}
-                                                    height={100}
+                                                    fill
                                                     src={post.image}
-                                                    alt={post.title}
-                                                    className="h-full w-full object-cover transition-all hover:scale-105 duration-300"
+                                                    alt=""
+                                                    sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 410px"
+                                                    className="object-cover transition-transform duration-500 hover:scale-105"
                                                 />
                                             ) : (
                                                 <div className="h-full w-full bg-muted flex items-center justify-center">
@@ -158,11 +163,11 @@ export default function RecentBlog() {
                                             )}
                                             {commentTotal > 0 && (
                                                 <Badge className="absolute top-2 right-2 bg-primary/80 hover:bg-primary">
-                                                    {commentTotal} Comments
+                                                    {commentTotal} {commentTotal === 1 ? "Comment" : "Comments"}
                                                 </Badge>
                                             )}
                                         </div>
-                                        <CardContent className="p-4">
+                                        <CardContent className="flex-1 p-4">
                                             <h3 className="font-semibold text-lg mb-2 line-clamp-2">{post.title}</h3>
                                             <p className="text-muted-foreground text-sm mb-3 line-clamp-2">
                                                 {contentText}

@@ -13,12 +13,18 @@ import {
     CarouselPrevious,
     type CarouselApi,
 } from "@/components/ui/carousel-with-plugins-lazy";
+import { useReducedMotion } from "@/lib/hooks/useReducedMotion";
 import { cn } from "@/lib/utils";
 import { Review } from "@/types/types";
 import Link from "next/link";
 import { ContentContainer } from "@/components/layout/PublicLayoutClient";
 
+// Kept outside the component: new objects on every render would restart the carousel and its timer.
+const CAROUSEL_OPTIONS = { loop: true, align: "center" } as const;
+const AUTOPLAY = { delay: 5000, stopOnInteraction: false, stopOnMouseEnter: true, stopOnFocusIn: true };
+
 const ReviewSlider = () => {
+    const reducedMotion = useReducedMotion();
     const [api, setApi] = React.useState<CarouselApi>();
     const [current, setCurrent] = React.useState(0);
     // Dots: one per scroll position, once the carousel is ready.
@@ -114,11 +120,11 @@ const ReviewSlider = () => {
                     <p className="text-muted-foreground mt-2">Read testimonials from our satisfied travelers</p>
                 </div>
                 <div className="relative mx-auto">
-                    <CarouselWithPlugins setApi={setApi} className="w-full" opts={{ loop: true, align: "center" }} autoplayConfig={{ delay: 5000 }}>
+                    <CarouselWithPlugins setApi={setApi} className="w-full" opts={CAROUSEL_OPTIONS} autoplayConfig={reducedMotion ? false : AUTOPLAY}>
                         <CarouselContent>
                             {approvedReviews.map((review: Review, index: number) => (
                                 <CarouselItem key={(review as { id?: string; _id?: string }).id ?? (review as { _id?: string })._id ?? index} className="md:basis-2/3 lg:basis-2/5 pl-4">
-                                    <div className={cn("transition-transform duration-300 ease-in-out h-full", current === index ? "scale-100 opacity-100" : "scale-75 opacity-50")}>
+                                    <div className={cn("transition-transform duration-300 ease-in-out h-full", current === index ? "scale-100 opacity-100" : "scale-[.82] opacity-45")}>
                                         <Card className="h-full shadow-lg hover:shadow-xl transition-all duration-300 overflow-hidden pt-0 border border-primary/10">
                                             <CardContent className="p-0">
                                                 <div className="h-3 pb-3 bg-gradient-to-r from-primary/80 to-primary/40"></div>
@@ -159,9 +165,9 @@ const ReviewSlider = () => {
                         <CarouselPrevious className="left-2" />
                         <CarouselNext className="right-2" />
                     </CarouselWithPlugins>
-                    <div className="flex justify-center gap-3 mt-8">
+                    <div className="flex justify-center gap-1 mt-6">
                         {Array.from({ length: count }).map((_, index) => (
-                            <button key={index} className={cn("relative flex items-center justify-center transition-all duration-500 ease-in-out", current === index ? "scale-110" : "hover:scale-105")} onClick={() => api?.scrollTo(index)} aria-label={`Go to slide ${index + 1}`}>
+                            <button key={index} className={cn("relative flex h-8 w-8 items-center justify-center transition-all duration-500 ease-in-out", current === index ? "scale-110" : "hover:scale-105")} onClick={() => api?.scrollTo(index)} aria-label={`Go to slide ${index + 1}`}>
                                 {current === index ? (
                                     <div className="h-5 w-5 rounded-full bg-primary shadow-md transition-all duration-500 ease-in-out"></div>
                                 ) : (

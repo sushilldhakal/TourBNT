@@ -1,188 +1,99 @@
 "use client";
 
-import { useHomeFeed } from "@/lib/queries/useHome";
+import Image from "next/image";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { useMemo, useState } from "react";
 import { Calendar, ChevronLeft, ChevronRight, ThumbsUp } from "lucide-react";
-import {
-    Carousel,
-    CarouselApi,
-    CarouselContent,
-    CarouselItem,
-} from "@/components/ui/carousel-lazy";
-import { useEffect, useState } from "react";
-import Image from 'next/image';
+import { Price } from "@/components/common/Price";
+import { Button } from "@/components/ui/button";
+import { Carousel, CarouselApi, CarouselContent, CarouselItem } from "@/components/ui/carousel-lazy";
+import { useHomeFeed } from "@/lib/queries/useHome";
+import { getTourPricing } from "@/lib/tourPricing";
 import type { Tour } from "@/types/types";
-import { Price } from '@/components/common/Price';
+import { RatingStars } from "./RatingStars";
+
+function TourTile({ tour }: { tour: Tour }) {
+    const { originalPrice, displayPrice, hasDiscount, discountPercentage } = getTourPricing(tour);
+    const reviewCount = (tour as { approvedReviewCount?: number }).approvedReviewCount;
+
+    return (
+        <Link
+            href={`/tours/${tour.id}`}
+            className="group flex flex-1 flex-col overflow-hidden rounded-xl border bg-secondary transition-shadow hover:shadow-lg"
+        >
+            <span className="relative block h-44 shrink-0 overflow-hidden bg-muted">
+                {tour.coverImage && (
+                    <Image
+                        fill
+                        src={tour.coverImage}
+                        alt=""
+                        sizes="(max-width: 768px) 85vw, (max-width: 1024px) 45vw, 280px"
+                        className="object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none"
+                    />
+                )}
+            </span>
+            <span className="flex flex-1 flex-col gap-2 p-4">
+                <h3 className="line-clamp-2 text-lg font-semibold leading-snug">{tour.title}</h3>
+                {tour.duration && (
+                    <span className="flex items-center gap-1.5 text-sm">
+                        <Calendar className="h-4 w-4 text-primary" aria-hidden="true" />{tour.duration}
+                    </span>
+                )}
+                <span className="line-clamp-2 text-[15px] text-muted-foreground">{tour.excerpt}</span>
+                <span className="mt-auto pt-1"><RatingStars rating={tour.averageRating} count={reviewCount} /></span>
+                <span className="flex min-h-16 items-center justify-between gap-2 border-t pt-3">
+                    <span className="text-sm text-muted-foreground">From</span>
+                    <span className="flex flex-col items-end leading-tight">
+                        {hasDiscount && (
+                            <span className="flex items-center gap-2 text-sm">
+                                <s className="text-muted-foreground"><Price usd={originalPrice} /></s>
+                                <span className="rounded bg-green-700 px-1.5 py-0.5 text-xs font-semibold text-white">-{discountPercentage}%</span>
+                            </span>
+                        )}
+                        <strong className={`text-xl ${hasDiscount ? "text-green-700 dark:text-green-400" : "text-primary"}`}>
+                            <Price usd={displayPrice} />
+                        </strong>
+                    </span>
+                </span>
+            </span>
+        </Link>
+    );
+}
 
 const LatestTour = () => {
     const [api, setApi] = useState<CarouselApi | null>(null);
-    useEffect(() => {
-        if (!api) return;
-        api.on("select", () => { });
-    }, [api]);
-
     const { data } = useHomeFeed();
 
-    const getTourPricing = (tour: Tour) => {
-        let originalPrice = tour.price || 0;
-        let displayPrice = originalPrice;
-        let hasDiscount = false;
-        let discountPercentage = 0;
-
-        if (tour.saleEnabled && tour.salePrice) {
-            hasDiscount = true;
-            displayPrice = tour.salePrice;
-            discountPercentage = Math.round(((originalPrice - displayPrice) / originalPrice) * 100);
-        } else if (tour.pricingOptions && tour.pricingOptions.length > 0) {
-            const firstOption = tour.pricingOptions[0];
-            if (firstOption.price) {
-                originalPrice = firstOption.price;
-                displayPrice = firstOption.price;
-
-                const discountData = firstOption.discount;
-                if (discountData?.discountEnabled && discountData.discountDateRange?.from && discountData.discountDateRange.to) {
-                    const now = new Date();
-                    const discountStart = new Date(discountData.discountDateRange.from);
-                    const discountEnd = new Date(discountData.discountDateRange.to);
-
-                    if (now >= discountStart && now <= discountEnd) {
-                        hasDiscount = true;
-                        if (discountData.percentageOrPrice) {
-                            discountPercentage = discountData.discountPercentage || 0;
-                            displayPrice = originalPrice - (originalPrice * discountPercentage / 100);
-                        } else {
-                            displayPrice = discountData.discountPrice || originalPrice;
-                            discountPercentage = Math.round(((originalPrice - displayPrice) / originalPrice) * 100);
-                        }
-                    }
-                }
-            }
-        }
-
-        return { originalPrice, displayPrice, hasDiscount, discountPercentage };
-    };
-
-    const toursList = data?.tours ?? [];
-    const sortedTours = toursList.length
-        ? [...toursList]
+    // Two tours per column, so the section shows six at once on a desktop screen.
+    const columns = useMemo(() => {
+        const sorted = [...(data?.tours ?? [])]
             .sort((a: Tour, b: Tour) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-            .slice(0, 10)
-        : [];
-
+            .slice(0, 10);
+        return Array.from({ length: Math.ceil(sorted.length / 2) }, (_, i) => sorted.slice(i * 2, i * 2 + 2));
+    }, [data?.tours]);
 
     return (
         <div className="relative w-full">
-            <div className="flex items-center justify-between mb-6">
-                <div className="flex items-center">
-                    <ThumbsUp className="text-primary" />
-                    <h2 className="text-3xl font-bold ml-2">TOP VACATION TOURS</h2>
-                </div>
-                <div className="flex items-center">
-                    <Link href="/tours" className="text-primary font-medium mr-4">
-                        VIEW ALL
-                    </Link>
-                    <div className="flex space-x-2">
-                        <Button
-                            variant="outline"
-                            size="icon"
-                            className="border-border hover:bg-muted"
-                            onClick={() => api?.scrollPrev()}
-                        >
-                            <ChevronLeft className="h-4 w-4" />
-                        </Button>
-                        <Button
-                            variant="outline"
-                            size="icon"
-                            className="border-border hover:bg-muted"
-                            onClick={() => api?.scrollNext()}
-                        >
-                            <ChevronRight className="h-4 w-4" />
-                        </Button>
-                    </div>
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+                <h2 className="flex items-center gap-2 text-2xl font-bold md:text-3xl">
+                    <ThumbsUp className="h-7 w-7 text-primary" aria-hidden="true" />TOP VACATION TOURS
+                </h2>
+                <div className="flex items-center gap-2">
+                    <Link href="/tours" className="mr-2 py-2 font-medium text-primary hover:underline">VIEW ALL</Link>
+                    <Button variant="outline" size="icon" className="rounded-full" aria-label="Previous tours" onClick={() => api?.scrollPrev()}>
+                        <ChevronLeft className="h-4 w-4" />
+                    </Button>
+                    <Button variant="outline" size="icon" className="rounded-full" aria-label="Next tours" onClick={() => api?.scrollNext()}>
+                        <ChevronRight className="h-4 w-4" />
+                    </Button>
                 </div>
             </div>
 
-            <Carousel
-                setApi={setApi}
-                opts={{ align: "start" }}
-                className="w-full"
-            >
+            <Carousel setApi={setApi} opts={{ align: "start" }} className="w-full">
                 <CarouselContent className="-ml-4">
-                    {sortedTours?.map((tour: Tour, index: number) => (
-                        <CarouselItem key={index} className="pl-4 md:basis-1/2 lg:basis-1/3">
-                            <div className="bg-secondary rounded-md overflow-hidden shadow-xs border" >
-                                <Link href={`/tours/${tour.id}`}>
-                                    <div className="relative max-h-[320px] overflow-hidden">
-                                        <Image
-                                            width={60}
-                                            height={60}
-                                            src={tour.coverImage ?? ''}
-                                            alt={tour.title}
-                                            loading="lazy"
-                                            className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
-                                        />
-                                    </div>
-
-                                    <div className="p-5">
-                                        <h3 className="text-lg font-semibold mb-2">{tour.title}</h3>
-
-                                        <div className="flex items-center text-muted-foreground mb-3">
-                                            <Calendar size={16} className="mr-1" />
-                                            <span>{tour.duration}</span>
-                                        </div>
-
-                                        <p className="text-muted-foreground mb-4 line-clamp-2">{tour.excerpt}</p>
-
-                                        <div className="flex items-center mb-4">
-                                            {[1, 2, 3, 4, 5].map((star) => (
-                                                <svg
-                                                    key={star}
-                                                    className="w-4 h-4 text-primary fill-current"
-                                                    viewBox="0 0 24 24"
-                                                >
-                                                    <path d="M12 17.27L18.18 21L16.54 13.97L22 9.24L14.81 8.63L12 2L9.19 8.63L2 9.24L7.46 13.97L5.82 21L12 17.27Z" />
-                                                </svg>
-                                            ))}
-                                            <span className="text-xs text-muted-foreground ml-1">(2 REVIEW)</span>
-                                        </div>
-
-                                        <div className="flex items-center justify-between pt-3 border-t">
-                                            {(() => {
-                                                const { originalPrice, displayPrice, hasDiscount, discountPercentage } = getTourPricing(tour);
-                                                return (
-                                                    <>
-                                                        <div>
-                                                            <span className="text-muted-foreground text-sm">From</span>
-                                                        </div>
-                                                        {hasDiscount ? (
-                                                            <div className="flex flex-col items-end">
-                                                                <div className="flex items-center gap-2 mb-1">
-                                                                    <span className="text-muted-foreground line-through text-sm">
-                                                                        <Price usd={originalPrice} />
-                                                                    </span>
-                                                                    <span className="bg-green-600 text-white text-xs px-1.5 py-0.5 rounded">
-                                                                        -{discountPercentage}%
-                                                                    </span>
-                                                                </div>
-                                                                <span className="text-green-600 font-bold text-xl">
-                                                                    <Price usd={displayPrice} />
-                                                                </span>
-                                                            </div>
-                                                        ) : (
-                                                            <div className="flex items-center">
-                                                                <span className="text-primary font-bold text-xl">
-                                                                    <Price usd={displayPrice} />
-                                                                </span>
-                                                            </div>
-                                                        )}
-                                                    </>
-                                                );
-                                            })()}
-                                        </div>
-                                    </div>
-                                </Link>
-                            </div>
+                    {columns.map((column) => (
+                        <CarouselItem key={column[0].id} className="flex basis-[85%] flex-col gap-4 pl-4 sm:basis-1/2 lg:basis-1/3">
+                            {column.map((tour) => <TourTile key={tour.id} tour={tour} />)}
                         </CarouselItem>
                     ))}
                 </CarouselContent>

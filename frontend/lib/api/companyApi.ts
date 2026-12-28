@@ -8,7 +8,7 @@ import type { CompanyInfo } from '@/types/company';
 export const mockCompanyInfo: CompanyInfo = {
     companyName: "TourBNT",
     description: "Discover the world with TourBNT - your trusted partner for unforgettable travel experiences and adventures around the globe.",
-    contactPhone: "+61 0433 926 079",
+    contactPhone: "+61 433 926 079",
     contactEmail: "support@TourBNT.com",
     address: "123 Travel Lane, Sydney, NSW 2000, Australia",
     resources: [
