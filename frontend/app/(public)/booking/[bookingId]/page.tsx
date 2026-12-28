@@ -1,11 +1,19 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Calendar, CalendarX, Compass, ReceiptText, User } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { getBookingById, cancelBooking, type BookingDetail } from '@/lib/api/bookings';
 import { apiErrorMessage } from '@/lib/api/apiClient';
 import { toast } from '@/components/ui/use-toast';
+import { PageBanner, PageBody } from '@/components/layout/PageBanner';
+import { SectionHeading } from '@/components/common/SectionHeading';
+import { EmptyState } from '@/components/common/EmptyState';
+import { LoadingState } from '@/components/common/LoadingState';
+import { StatusPill } from '@/components/common/StatusPill';
+import { Button } from '@/components/ui/button';
+import { formatDay } from '@/lib/tourDisplay';
 import { formatMoney } from '@/lib/utils';
 
 export default function SingleBookingPage() {
@@ -46,21 +54,14 @@ export default function SingleBookingPage() {
         }
     };
 
-    if (loading) {
-        return (
-            <div className="w-full mx-auto px-4 py-16">
-                <div className="max-w-4xl mx-auto text-center text-muted-foreground">Loading...</div>
-            </div>
-        );
-    }
+    if (loading) return <PageBody><LoadingState>Loading your booking…</LoadingState></PageBody>;
     if (error || !booking) {
         return (
-            <div className="w-full mx-auto px-4 py-16">
-                <div className="max-w-4xl mx-auto text-center">
-                    <p className="text-muted-foreground mb-4">{error ?? 'Booking not found'}</p>
-                    <Link href="/booking" className="text-primary hover:text-primary/80">← Back to Bookings</Link>
-                </div>
-            </div>
+            <PageBody>
+                <EmptyState icon={CalendarX} title={error ?? 'Booking not found'}>
+                    <Button asChild><Link href="/booking">Back to My Bookings</Link></Button>
+                </EmptyState>
+            </PageBody>
         );
     }
 
@@ -71,90 +72,80 @@ export default function SingleBookingPage() {
         : null;
     const canCancel = booking.status === 'pending' || booking.status === 'confirmed';
 
+    const reference = booking.bookingReference ?? booking.id;
+    const departure = formatDay(booking.departureDate) || '—';
+
     return (
-        <div className="w-full mx-auto px-4 py-16 transition-all duration-300">
-            <Link href="/booking" className="text-primary hover:text-primary/80 mb-6 inline-block">
-                ← Back to Bookings
-            </Link>
-
-            <div className="max-w-4xl mx-auto">
-                <div className="mb-8">
-                    <h1 className="text-4xl font-bold mb-4">Booking Details</h1>
-                    <p className="text-muted-foreground">
-                        {booking.bookingReference ? `Ref: ${booking.bookingReference}` : `ID: ${booking.id}`}
-                    </p>
-                </div>
-
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                    <div className="lg:col-span-2 space-y-6">
-                        <div className="bg-card border border-border rounded-lg p-6">
-                            <h2 className="text-xl font-semibold mb-4">Tour Information</h2>
-                            <p className="font-medium">{title}</p>
-                            {booking.departureDate && (
-                                <p className="text-muted-foreground text-sm mt-1">
-                                    Departure: {new Date(booking.departureDate).toLocaleDateString()}
-                                </p>
-                            )}
-                        </div>
-
-                        <div className="bg-card border border-border rounded-lg p-6">
-                            <h2 className="text-xl font-semibold mb-4">Traveler Information</h2>
-                            <div className="space-y-1 text-sm">
-                                {booking.contactName && <p><span className="text-muted-foreground">Name:</span> {booking.contactName}</p>}
-                                {booking.contactEmail && <p><span className="text-muted-foreground">Email:</span> {booking.contactEmail}</p>}
-                                {booking.contactPhone && <p><span className="text-muted-foreground">Phone:</span> {booking.contactPhone}</p>}
-                            </div>
-                            {booking.specialRequests && (
-                                <p className="text-muted-foreground text-sm mt-2">{booking.specialRequests}</p>
-                            )}
-                        </div>
+        <>
+            <PageBanner
+                title={title}
+                image={booking.tour?.coverImage}
+                align="start"
+                crumbs={[{ label: 'My Bookings', href: '/booking' }, { label: reference }]}
+            >
+                <p className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-white/95">
+                    <span className="flex items-center gap-1.5"><Calendar className="h-5 w-5" aria-hidden="true" />Departs {departure}</span>
+                    <span>Booking {reference}</span>
+                </p>
+            </PageBanner>
+            <PageBody>
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 lg:gap-8">
+                    <div className="space-y-6 lg:col-span-2">
+                        <section className="rounded-xl border bg-card p-5 sm:p-6">
+                            <SectionHeading icon={Compass} className="mb-4">Tour Information</SectionHeading>
+                            <dl className="divide-y">
+                                <Row label="Tour"><Link href={`/tours/${booking.tourId}`} className="text-primary underline-offset-4 hover:underline">{title}</Link></Row>
+                                {booking.tourCode && <Row label="Tour code">{booking.tourCode}</Row>}
+                                {booking.tour?.location && typeof booking.tour.location === 'string' && <Row label="Location">{booking.tour.location}</Row>}
+                                <Row label="Departure">{departure}</Row>
+                            </dl>
+                        </section>
+                        <section className="rounded-xl border bg-card p-5 sm:p-6">
+                            <SectionHeading icon={User} className="mb-4">Traveler Information</SectionHeading>
+                            <dl className="divide-y">
+                                {booking.contactName && <Row label="Name">{booking.contactName}</Row>}
+                                {booking.contactEmail && <Row label="Email">{booking.contactEmail}</Row>}
+                                {booking.contactPhone && <Row label="Phone">{booking.contactPhone}</Row>}
+                                {booking.specialRequests && <Row label="Special requests">{booking.specialRequests}</Row>}
+                            </dl>
+                        </section>
                     </div>
 
-                    <div className="lg:col-span-1">
-                        <div className="bg-card border border-border rounded-lg p-6 sticky top-24">
-                            <h3 className="font-semibold mb-4">Booking Summary</h3>
-                            <div className="space-y-3 text-sm mb-6">
-                                <div className="flex justify-between">
-                                    <span className="text-muted-foreground">Status:</span>
-                                    <span className="font-medium">{booking.status ?? '-'}</span>
-                                </div>
-                                <div className="flex justify-between">
-                                    <span className="text-muted-foreground">Date:</span>
-                                    <span className="font-medium">
-                                        {booking.departureDate ? new Date(booking.departureDate).toLocaleDateString() : '-'}
-                                    </span>
-                                </div>
-                                <div className="flex justify-between">
-                                    <span className="text-muted-foreground">Guests:</span>
-                                    <span className="font-medium">{guests ?? '-'}</span>
-                                </div>
-                                <div className="flex justify-between pt-3 border-t border-border">
-                                    <span className="font-semibold">Total:</span>
-                                    <span className="font-semibold text-primary">
-                                        {total != null ? formatMoney(Number(total), booking.pricing?.currency) : '-'}
-                                    </span>
-                                </div>
+                    <aside>
+                        <div className="rounded-xl border bg-secondary/60 p-5 sm:p-6 lg:sticky lg:top-24">
+                            <h2 className="mb-3 text-xl font-bold">Booking Summary</h2>
+                            <dl className="mb-5 divide-y">
+                                <Row label="Status">{booking.status ? <StatusPill status={booking.status} /> : '—'}</Row>
+                                <Row label="Guests">{guests ?? '—'}</Row>
+                                <Row label="Total"><span className="text-xl text-primary">{total != null ? formatMoney(Number(total), booking.pricing?.currency) : '—'}</span></Row>
+                            </dl>
+                            <div className="space-y-3">
+                                <Button asChild className="h-11 w-full"><Link href={`/booking/${bookingId}/invoice`}><ReceiptText className="mr-2 h-4 w-4" aria-hidden="true" />View invoice</Link></Button>
+                                {canCancel && (
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        disabled={cancelling}
+                                        onClick={handleCancel}
+                                        className="h-11 w-full border-red-700/40 text-red-700 hover:bg-red-500/10 hover:text-red-700 dark:text-red-400"
+                                    >
+                                        {cancelling ? 'Cancelling…' : 'Cancel Booking'}
+                                    </Button>
+                                )}
                             </div>
-                            <Link
-                                href={`/booking/${bookingId}/invoice`}
-                                className="mb-3 block w-full text-center border border-border py-2 rounded-lg hover:bg-muted transition"
-                            >
-                                View invoice
-                            </Link>
-                            {canCancel && (
-                                <button
-                                    type="button"
-                                    disabled={cancelling}
-                                    onClick={handleCancel}
-                                    className="w-full border border-destructive text-destructive py-2 rounded-lg hover:bg-destructive hover:text-white transition disabled:opacity-70"
-                                >
-                                    {cancelling ? 'Cancelling...' : 'Cancel Booking'}
-                                </button>
-                            )}
                         </div>
-                    </div>
+                    </aside>
                 </div>
-            </div>
+            </PageBody>
+        </>
+    );
+}
+
+function Row({ label, children }: { label: string; children: ReactNode }) {
+    return (
+        <div className="flex items-baseline justify-between gap-6 py-2.5">
+            <dt className="shrink-0 text-muted-foreground">{label}</dt>
+            <dd className="min-w-0 break-words text-right font-semibold">{children}</dd>
         </div>
     );
 }

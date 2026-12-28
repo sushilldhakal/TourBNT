@@ -1,7 +1,11 @@
 "use client";
 
 import { useState, useRef, useEffect, Suspense } from "react";
+import Image from "next/image";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import Logo from "@/components/icons/Logo";
+import { DEFAULT_BANNER } from "@/components/layout/PageBanner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -298,13 +302,22 @@ function LoginPageContent() {
     }
 
     return (
-        <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/20 via-primary/10 to-secondary/20 p-4">
+        <div className="public-site grid min-h-screen bg-secondary/40 lg:grid-cols-2">
+            {/* Brand side, wide screens only */}
+            <div className="relative isolate hidden overflow-hidden bg-slate-800 text-white lg:flex lg:flex-col lg:justify-end lg:p-12">
+                <Image src={DEFAULT_BANNER} alt="" fill priority sizes="50vw" className="-z-10 object-cover" />
+                <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-black/85 via-black/50 to-black/30" />
+                <p className="text-4xl font-bold leading-tight">Your next trip starts here</p>
+                <p className="mt-3 max-w-md text-lg text-white/90">Sign in to manage bookings, save tours and message local operators.</p>
+            </div>
+            <div className="flex flex-col items-center justify-center p-4 py-10">
+            <Link href="/" aria-label="TourBNT home" className="mb-6"><Logo width={210} height={70} /></Link>
             <div className="w-full max-w-md">
                 {showForm === 'login' && (
-                    <Card>
+                    <Card className="rounded-xl">
                         <CardHeader>
-                            <CardTitle>Welcome Back</CardTitle>
-                            <CardDescription>Sign in to your account</CardDescription>
+                            <CardTitle className="text-2xl font-bold">Welcome Back</CardTitle>
+                            <CardDescription className="text-base">Sign in to your account</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
                             <div className="space-y-3">
@@ -329,12 +342,14 @@ function LoginPageContent() {
                                 </div>
                             </div>
 
+                            <form className="space-y-4" noValidate onSubmit={(event) => { event.preventDefault(); void handleLogin(); }}>
                             <div className="space-y-2">
                                 <Label htmlFor="email">Email</Label>
                             <div className="relative">
                                     <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                                     <Input
                                         id="email"
+                                        autoComplete="username"
                                         type="email"
                                         placeholder="your@email.com"
                                         className="pl-10"
@@ -351,6 +366,7 @@ function LoginPageContent() {
                                     <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                                     <Input
                                         id="password"
+                                        autoComplete="current-password"
                                         type={showLoginPassword ? 'text' : 'password'}
                                         placeholder="••••••••"
                                         className={cn('hide-password-toggle px-10')}
@@ -384,6 +400,7 @@ function LoginPageContent() {
                                     <Label htmlFor="keep-signed-in" className="text-sm">Keep me signed in</Label>
                                 </div>
                                 <Button
+                                    type="button"
                                     variant="link"
                                     className="p-0 h-auto"
                                     onClick={() => setShowForm('forgot')}
@@ -395,17 +412,21 @@ function LoginPageContent() {
                             <TurnstileWidget />
 
                             <Button
-                                className="w-full"
-                                onClick={handleLogin}
+                                type="submit"
+                                size="lg"
+                                className="h-11 w-full text-base font-semibold"
                                 disabled={isLoggingIn}
                             >
                                 {isLoggingIn && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                 Sign In
                             </Button>
 
+                            </form>
+
                             <div className="text-center text-sm">
                                 {"Don't have an account?"}{' '}
                                 <Button
+                                    type="button"
                                     variant="link"
                                     className="p-0 h-auto"
                                     onClick={() => setShowForm('signup')}
@@ -418,18 +439,20 @@ function LoginPageContent() {
                 )}
 
                 {showForm === 'signup' && (
-                    <Card>
+                    <Card className="rounded-xl">
                         <CardHeader>
-                            <CardTitle>Create Account</CardTitle>
-                            <CardDescription>Sign up for a new account</CardDescription>
+                            <CardTitle className="text-2xl font-bold">Create Account</CardTitle>
+                            <CardDescription className="text-base">Sign up for a new account</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
+                            <form className="space-y-4" noValidate onSubmit={(event) => { event.preventDefault(); void handleRegister(); }}>
                             <div className="space-y-2">
                                 <Label htmlFor="name">Full Name</Label>
                                 <div className="relative">
                                     <UserIcon className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                                     <Input
                                         id="name"
+                                        autoComplete="name"
                                         type="text"
                                         placeholder="John Doe"
                                         className="pl-10"
@@ -445,6 +468,7 @@ function LoginPageContent() {
                                     <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                                     <Input
                                         id="register-email"
+                                        autoComplete="email"
                                         type="email"
                                         placeholder="your@email.com"
                                         className="pl-10"
@@ -461,6 +485,7 @@ function LoginPageContent() {
                                     <Phone className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                                     <Input
                                         id="phone"
+                                        autoComplete="tel"
                                         type="tel"
                                         placeholder="+1 (555) 000-0000"
                                         className="pl-10"
@@ -476,6 +501,7 @@ function LoginPageContent() {
                                     <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                                     <Input
                                         id="register-password"
+                                        autoComplete="new-password"
                                         type={showRegisterPassword ? 'text' : 'password'}
                                         placeholder="••••••••"
                                         className="px-10"
@@ -505,6 +531,7 @@ function LoginPageContent() {
                                     <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                                     <Input
                                         id="confirm-password"
+                                        autoComplete="new-password"
                                         type={showConfirmPassword ? 'text' : 'password'}
                                         placeholder="••••••••"
                                         className="px-10"
@@ -531,17 +558,21 @@ function LoginPageContent() {
                             <TurnstileWidget />
 
                             <Button
-                                className="w-full"
-                                onClick={handleRegister}
+                                type="submit"
+                                size="lg"
+                                className="h-11 w-full text-base font-semibold"
                                 disabled={isRegistering}
                             >
                                 {isRegistering && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                 Create Account
                             </Button>
 
+                            </form>
+
                             <div className="text-center text-sm">
                                 Already have an account?{' '}
                                 <Button
+                                    type="button"
                                     variant="link"
                                     className="p-0 h-auto"
                                     onClick={() => setShowForm('login')}
@@ -554,10 +585,10 @@ function LoginPageContent() {
                 )}
 
                 {showForm === 'forgot' && (
-                    <Card>
+                    <Card className="rounded-xl">
                         <CardHeader>
-                            <CardTitle>Reset Password</CardTitle>
-                            <CardDescription>
+                            <CardTitle className="text-2xl font-bold">Reset Password</CardTitle>
+                            <CardDescription className="text-base">
                                 {searchParams.get('forgottoken')
                                     ? 'Enter your new password'
                                     : 'Enter your email to receive reset instructions'}
@@ -565,6 +596,7 @@ function LoginPageContent() {
                         </CardHeader>
                         <CardContent className="space-y-4">
 
+                            <form className="space-y-4" noValidate onSubmit={(event) => { event.preventDefault(); void (searchParams.get('forgottoken') ? handleResetPassword() : handleForgotPassword()); }}>
                             {searchParams.get('forgottoken') ? (
                                 <div className="space-y-2">
                                     <Label htmlFor="new-password">New Password</Label>
@@ -572,6 +604,7 @@ function LoginPageContent() {
                                         <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                                         <Input
                                             id="new-password"
+                                        autoComplete="new-password"
                                             type="password"
                                             placeholder="••••••••"
                                             className="pl-10"
@@ -587,6 +620,7 @@ function LoginPageContent() {
                                         <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                                         <Input
                                             id="forgot-email"
+                                        autoComplete="email"
                                             type="email"
                                             placeholder="your@email.com"
                                             className="pl-10"
@@ -600,8 +634,9 @@ function LoginPageContent() {
                             {!searchParams.get('forgottoken') && <TurnstileWidget />}
 
                             <Button
-                                className="w-full"
-                                onClick={searchParams.get('forgottoken') ? handleResetPassword : handleForgotPassword}
+                                type="submit"
+                                size="lg"
+                                className="h-11 w-full text-base font-semibold"
                                 disabled={isSendingReset || isResettingPassword}
                             >
                                 {(isSendingReset || isResettingPassword) && (
@@ -610,8 +645,11 @@ function LoginPageContent() {
                                 {searchParams.get('forgottoken') ? 'Reset Password' : 'Send Reset Link'}
                             </Button>
 
+                            </form>
+
                             <div className="text-center text-sm">
                                 <Button
+                                    type="button"
                                     variant="link"
                                     className="p-0 h-auto"
                                     onClick={() => setShowForm('login')}
@@ -624,10 +662,10 @@ function LoginPageContent() {
                 )}
 
                 {showForm === 'verify' && (
-                    <Card>
+                    <Card className="rounded-xl">
                         <CardHeader>
-                            <CardTitle>Check Your Email</CardTitle>
-                            <CardDescription>We&apos;ve sent you a verification link</CardDescription>
+                            <CardTitle className="text-2xl font-bold">Check Your Email</CardTitle>
+                            <CardDescription className="text-base">We&apos;ve sent you a verification link</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
                             <div className="flex flex-col items-center justify-center py-6 text-center">
@@ -645,6 +683,8 @@ function LoginPageContent() {
                         </CardContent>
                     </Card>
                 )}
+            </div>
+            <Link href="/" className="mt-6 text-sm font-medium text-primary underline-offset-4 hover:underline">Back to TourBNT</Link>
             </div>
         </div>
     );

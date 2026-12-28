@@ -99,8 +99,9 @@ export function MainHeader({ onSearchToggle }: MainHeaderProps) {
                         <div className="flex flex-1 justify-start pl-9 md:hidden">
                             <Link href="/" className="flex items-center">
                                 <Logo
-                                    width={isHeaderFixed ? 160 : 175}
-                                    height={isHeaderFixed ? 50 : 58}
+                                    // Signed-in visitors have two more buttons beside it.
+                                    width={isHydrated && isAuthenticated ? 142 : isHeaderFixed ? 160 : 175}
+                                    height={isHydrated && isAuthenticated ? 47 : isHeaderFixed ? 50 : 58}
                                     className="transition-all duration-200"
                                 />
                             </Link>

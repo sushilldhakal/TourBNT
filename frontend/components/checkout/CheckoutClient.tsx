@@ -2,13 +2,17 @@
 
 import { useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { format } from 'date-fns';
+import { formatDay } from '@/lib/tourDisplay';
+import { PageBanner, PageBody } from '@/components/layout/PageBanner';
+import { LoadingState } from '@/components/common/LoadingState';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CheckoutSteps } from '@/components/cart/CheckoutSteps';
 import { clearCart, useCartBookings } from '@/lib/cartUtils';
 import { useIsClient } from '@/lib/hooks/useIsClient';
 import { formatMoney } from '@/lib/utils';
+
+const CRUMBS = [{ label: 'Cart', href: '/cart' }, { label: 'Checkout' }];
 
 /**
  * The last look at bookings the tour page has already created. No payment provider is connected yet, so nothing
@@ -36,33 +40,31 @@ export default function CheckoutClient() {
 
     if (!isClient || cartBookings.length === 0) {
         return (
-            <div className="min-h-screen bg-background flex items-center justify-center">
-                <div className="text-center">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-                    <p className="text-muted-foreground">Loading checkout...</p>
-                </div>
-            </div>
+            <>
+                <PageBanner title="Checkout" crumbs={CRUMBS} />
+                <PageBody><LoadingState>Loading checkout…</LoadingState></PageBody>
+            </>
         );
     }
 
     return (
-        <div className="min-h-screen bg-background">
-            {/* Booking Wizard Header */}
-            <CheckoutSteps currentStep={1} />
+        <>
+            <PageBanner title="Checkout" subtitle="One last look before you finish" crumbs={CRUMBS} />
+            <PageBody>
+                <CheckoutSteps currentStep={1} />
 
-            <div className="container mx-auto px-4 py-8">
                 <div className="grid lg:grid-cols-3 gap-6">
                     <div className="lg:col-span-2 space-y-6">
-                        <Card>
+                        <Card className="rounded-xl shadow-none">
                             <CardHeader>
-                                <CardTitle>Your Bookings</CardTitle>
+                                <CardTitle className="text-xl font-bold">Your Bookings</CardTitle>
                             </CardHeader>
                             <CardContent className="divide-y">
                                 {cartBookings.map((booking) => (
-                                    <div key={booking.bookingReference} className="py-4 first:pt-0 last:pb-0 text-sm space-y-1">
-                                        <p className="font-medium text-base">{booking.tourTitle}</p>
+                                    <div key={booking.bookingReference} className="py-4 first:pt-0 last:pb-0 space-y-1">
+                                        <p className="text-lg font-semibold">{booking.tourTitle}</p>
                                         <p className="text-muted-foreground">
-                                            Ref <span className="font-mono">{booking.bookingReference}</span> • {format(new Date(booking.departureDate), 'MMM dd, yyyy')}
+                                            Ref <span className="font-semibold text-foreground">{booking.bookingReference}</span> • {formatDay(booking.departureDate)}
                                         </p>
                                         <p className="text-muted-foreground">
                                             {booking.contactName} • {booking.contactEmail} • {booking.contactPhone}
@@ -72,12 +74,12 @@ export default function CheckoutClient() {
                             </CardContent>
                         </Card>
 
-                        <Card>
+                        <Card className="rounded-xl shadow-none">
                             <CardHeader>
-                                <CardTitle>Payment</CardTitle>
+                                <CardTitle className="text-xl font-bold">Payment</CardTitle>
                             </CardHeader>
                             <CardContent>
-                                <p className="text-sm text-muted-foreground">
+                                <p className="text-muted-foreground">
                                     Nothing is charged now. The tour operator will contact you to confirm your booking and arrange payment.
                                 </p>
                             </CardContent>
@@ -86,9 +88,9 @@ export default function CheckoutClient() {
 
                     {/* Order Summary */}
                     <div>
-                        <Card className="sticky top-4">
+                        <Card className="rounded-xl bg-secondary/60 shadow-none lg:sticky lg:top-24">
                             <CardHeader>
-                                <CardTitle>Order Summary</CardTitle>
+                                <CardTitle className="text-xl font-bold">Order Summary</CardTitle>
                             </CardHeader>
                             <CardContent className="space-y-4">
                                 <div className="space-y-2">
@@ -105,14 +107,14 @@ export default function CheckoutClient() {
                                     <span className="text-primary">{formatMoney(total, cartBookings[0].pricing.currency)}</span>
                                 </div>
 
-                                <Button className="w-full" size="lg" onClick={handleFinish}>
+                                <Button className="h-12 w-full text-base font-semibold" size="lg" onClick={handleFinish}>
                                     Finish Booking
                                 </Button>
                             </CardContent>
                         </Card>
                     </div>
                 </div>
-            </div>
-        </div>
+            </PageBody>
+        </>
     );
 }

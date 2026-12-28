@@ -1,4 +1,4 @@
-import { formatDay, getTourDuration, getTourLocation, getTourSummary } from './tourDisplay';
+import { formatDay, getTourDuration, getTourLocation, getTourSummary, isPastDay } from './tourDisplay';
 
 describe('tour display helpers', () => {
     it('builds the trip length from the schedule when there is no text', () => {
@@ -11,6 +11,13 @@ describe('tour display helpers', () => {
     it('prefers the excerpt and drops stray markdown headings', () => {
         expect(getTourSummary({ excerpt: 'Short one', description: 'Long one' })).toBe('Short one');
         expect(getTourSummary({ description: '### Explore the park' })).toBe('Explore the park');
+    });
+
+    it('knows when a day is over', () => {
+        const now = Date.parse('2026-12-28T12:00:00Z');
+        expect(isPastDay('2026-11-17T00:00:00Z', now)).toBe(true);
+        expect(isPastDay('2026-12-28T00:00:00Z', now)).toBe(false);
+        expect(isPastDay(undefined, now)).toBe(false);
     });
 
     it('formats days and places safely', () => {

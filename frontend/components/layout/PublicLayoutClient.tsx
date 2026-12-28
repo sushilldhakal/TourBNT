@@ -44,6 +44,7 @@ export function ContentContainer({
 const OWN_WIDTH_ROUTES = [
     'tours', 'enquiry', 'partners', 'destinations', 'categories', 'blog', 'about', 'contact', 'help', 'agencies',
     'terms', 'privacy', 'cookies', 'refund-policy', 'apply-partner', 'apply-seller',
+    'cart', 'checkout', 'confirmation', 'booking', 'account', 'profile',
 ];
 
 /**
