@@ -18,6 +18,12 @@ export function formatDay(value?: string | null): string {
     return isValid(date) ? format(date, 'd MMM yyyy') : '';
 }
 
+/** Whether a day is over, everywhere in the world. */
+export function isPastDay(value?: string | null, now = Date.now()): boolean {
+    const time = value ? new Date(value).getTime() : NaN;
+    return time < now - 2 * 86_400_000;
+}
+
 /** One plain sentence or two for a card: the seller's excerpt, else the start of the description. */
 export function getTourSummary(tour: { excerpt?: string | null; description?: unknown }, maxLength = 170): string {
     const clean = (value: unknown) => richToPlainText(value, 2000).replace(/#{2,}\s*/g, '').trim();

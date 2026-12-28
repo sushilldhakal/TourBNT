@@ -6,7 +6,10 @@ import { useRouter } from 'next/navigation';
 import { ShoppingCart, Trash2, Calendar, Clock, Users, ShieldCheck, CreditCard } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { format } from 'date-fns';
+import { formatDay } from '@/lib/tourDisplay';
+import { PageBanner, PageBody } from '@/components/layout/PageBanner';
+import { EmptyState } from '@/components/common/EmptyState';
+import { LoadingState } from '@/components/common/LoadingState';
 import { toast } from '@/components/ui/use-toast';
 import { CheckoutSteps } from '@/components/cart/CheckoutSteps';
 import { removeFromCart, clearCart, useCartBookings } from '@/lib/cartUtils';
@@ -38,30 +41,27 @@ export default function CartClient() {
 
     if (isLoading) {
         return (
-            <div className="min-h-screen bg-background flex items-center justify-center">
-                <div className="text-center">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-                    <p className="text-muted-foreground">Loading your cart...</p>
-                </div>
-            </div>
+            <>
+                <PageBanner title="Your Cart" crumbs={[{ label: 'Cart' }]} />
+                <PageBody><LoadingState>Loading your cart…</LoadingState></PageBody>
+            </>
         );
     }
 
     return (
-        <div className="min-h-screen bg-background">
-            {/* Booking Wizard Header */}
-            <CheckoutSteps currentStep={0} itemCount={cartBookings.length} />
+        <>
+            <PageBanner title="Your Cart" subtitle="Review your tour bookings before checkout" crumbs={[{ label: 'Cart' }]} />
+            <PageBody>
+                <CheckoutSteps currentStep={0} itemCount={cartBookings.length} />
 
-            {/* Main Cart Content */}
-            <div className="container mx-auto px-4 py-8">
                 {cartBookings.length > 0 ? (
                     <div className="grid lg:grid-cols-3 gap-6">
                         <div className="lg:col-span-2 space-y-4">
                             {cartBookings.map((booking) => (
-                                <Card key={booking.bookingReference} className="overflow-hidden">
+                                <Card key={booking.bookingReference} className="overflow-hidden rounded-xl py-0 shadow-none">
                                     <div className="flex flex-col sm:flex-row gap-4 p-4">
                                         {/* Tour Image */}
-                                        <div className="relative w-full sm:w-48 h-48 sm:h-auto rounded-lg overflow-hidden flex-shrink-0">
+                                        <div className="relative h-48 w-full flex-shrink-0 overflow-hidden rounded-lg bg-muted sm:h-auto sm:min-h-40 sm:w-52">
                                             {booking.tourImage && (
                                                 <Image
                                                     src={booking.tourImage}
@@ -77,17 +77,17 @@ export default function CartClient() {
                                         <div className="flex-1 min-w-0">
                                             <div className="flex items-start justify-between gap-4 mb-2">
                                                 <div>
-                                                    <h3 className="text-lg font-semibold mb-1">{booking.tourTitle}</h3>
+                                                    <h2 className="mb-1 text-lg font-semibold">{booking.tourTitle}</h2>
                                                     <div className="flex flex-wrap items-center gap-3 text-sm">
                                                         <div className="flex items-center gap-1.5 text-muted-foreground">
                                                             <span className="font-medium">Booking Ref:</span>
-                                                            <span className="font-mono bg-muted px-2 py-0.5 rounded text-foreground">
+                                                            <span className="rounded bg-secondary px-2 py-0.5 font-semibold text-secondary-foreground">
                                                                 {booking.bookingReference}
                                                             </span>
                                                         </div>
                                                         <div className="flex items-center gap-1.5 text-muted-foreground">
                                                             <span className="font-medium">Tour Code:</span>
-                                                            <span className="font-mono bg-primary/10 px-2 py-0.5 rounded text-primary">
+                                                            <span className="font-semibold text-foreground">
                                                                 {booking.tourCode}
                                                             </span>
                                                         </div>
@@ -100,18 +100,18 @@ export default function CartClient() {
                                                     aria-label={`Remove ${booking.tourTitle} from cart`}
                                                     className="text-destructive hover:text-destructive hover:bg-destructive/10"
                                                 >
-                                                    <Trash2 className="w-4 h-4" />
+                                                    <Trash2 className="h-4 w-4" aria-hidden="true" />
                                                 </Button>
                                             </div>
 
                                             <div className="grid sm:grid-cols-2 gap-2 mb-4">
                                                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                                    <Calendar className="w-4 h-4" />
-                                                    <span>{format(new Date(booking.departureDate), 'MMM dd, yyyy')}</span>
+                                                    <Calendar className="h-4 w-4 text-primary" aria-hidden="true" />
+                                                    <span>{formatDay(booking.departureDate)}</span>
                                                 </div>
                                                 {booking.tour?.duration && (
                                                     <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                                        <Clock className="w-4 h-4" />
+                                                        <Clock className="h-4 w-4 text-primary" aria-hidden="true" />
                                                         <span>{booking.tour.duration}</span>
                                                     </div>
                                                 )}
@@ -121,7 +121,7 @@ export default function CartClient() {
                                             <div className="flex flex-wrap items-end justify-between gap-4">
                                                 <div className="space-y-3 flex-1">
                                                     <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                                        <Users className="w-4 h-4" />
+                                                        <Users className="h-4 w-4 text-primary" aria-hidden="true" />
                                                         <span>
                                                             {booking.participants.adults} adult{booking.participants.adults === 1 ? '' : 's'}
                                                             {booking.participants.children > 0 && `, ${booking.participants.children} child${booking.participants.children === 1 ? '' : 'ren'}`}
@@ -140,7 +140,7 @@ export default function CartClient() {
                                             </div>
 
                                             {/* Contact Info */}
-                                            <div className="mt-3 pt-3 border-t text-xs text-muted-foreground">
+                                            <div className="mt-3 pt-3 border-t text-sm text-muted-foreground">
                                                 Contact: {booking.contactName} • {booking.contactEmail}
                                             </div>
                                         </div>
@@ -155,8 +155,8 @@ export default function CartClient() {
 
                         {/* Order Summary */}
                         <div>
-                            <Card className="p-6 sticky top-8">
-                                <h2 className="text-xl font-semibold mb-6">Order Summary</h2>
+                            <Card className="gap-0 rounded-xl bg-secondary/60 p-6 shadow-none lg:sticky lg:top-24">
+                                <h2 className="mb-5 text-xl font-bold">Order Summary</h2>
 
                                 <div className="space-y-3 mb-6">
                                     <div className="flex justify-between text-muted-foreground">
@@ -177,12 +177,12 @@ export default function CartClient() {
                                     </div>
                                 </div>
 
-                                <Button size="lg" className="w-full mb-4" onClick={() => router.push('/checkout')}>
+                                <Button size="lg" className="mb-3 h-12 w-full text-base font-semibold" onClick={() => router.push('/checkout')}>
                                     <CreditCard className="w-5 h-5 mr-2" />
                                     Proceed to Checkout
                                 </Button>
 
-                                <Button variant="outline" className="w-full mb-3" onClick={() => router.push('/tours')}>
+                                <Button variant="outline" className="mb-6 h-11 w-full" onClick={() => router.push('/tours')}>
                                     Continue Shopping
                                 </Button>
 
@@ -208,13 +208,13 @@ export default function CartClient() {
 
                                 <Button
                                     variant="ghost"
-                                    className="w-full text-red-600 hover:text-red-700 hover:bg-red-50"
+                                    className="w-full text-red-700 hover:bg-red-500/10 hover:text-red-700 dark:text-red-400"
                                     onClick={handleClearCart}
                                 >
                                     Clear Cart
                                 </Button>
 
-                                <div className="mt-6 pt-6 border-t text-center text-xs text-muted-foreground">
+                                <div className="mt-6 pt-6 border-t text-center text-sm text-muted-foreground">
                                     By proceeding, you agree to our{' '}
                                     <Link href="/terms" className="underline hover:text-foreground">Terms of Service</Link>
                                     {' '}and{' '}
@@ -224,14 +224,11 @@ export default function CartClient() {
                         </div>
                     </div>
                 ) : (
-                    <Card className="p-12 text-center">
-                        <ShoppingCart className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
-                        <h3 className="text-xl font-semibold mb-2">Your cart is empty</h3>
-                        <p className="text-muted-foreground mb-6">Add some tours to get started!</p>
-                        <Button onClick={() => router.push('/tours')}>Browse Tours</Button>
-                    </Card>
+                    <EmptyState icon={ShoppingCart} title="Your cart is empty" text="Add some tours to get started!">
+                        <Button asChild size="lg"><Link href="/tours">Browse Tours</Link></Button>
+                    </EmptyState>
                 )}
-            </div>
-        </div>
+            </PageBody>
+        </>
     );
 }

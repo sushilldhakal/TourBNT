@@ -1,5 +1,11 @@
 'use client';
 
+import Link from 'next/link';
+import { User } from 'lucide-react';
+import { PageBanner, PageBody } from '@/components/layout/PageBanner';
+import { EmptyState } from '@/components/common/EmptyState';
+import { LoadingState } from '@/components/common/LoadingState';
+import { Button } from '@/components/ui/button';
 import { useParams } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/lib/hooks/useAuth';
@@ -101,20 +107,14 @@ export default function ProfilePage() {
         });
     };
 
-    if (loading) {
-        return (
-            <div className="w-full mx-auto px-4 py-16">
-                <div className="max-w-4xl mx-auto text-center text-muted-foreground">Loading...</div>
-            </div>
-        );
-    }
+    if (loading) return <PageBody><LoadingState>Loading profile…</LoadingState></PageBody>;
     if (error || !profile) {
         return (
-            <div className="w-full mx-auto px-4 py-16">
-                <div className="max-w-4xl mx-auto text-center">
-                    <p className="text-muted-foreground">{error ?? 'Profile not found'}</p>
-                </div>
-            </div>
+            <PageBody>
+                <EmptyState icon={User} title={error ?? 'Profile not found'}>
+                    <Button asChild><Link href="/">Back to Home</Link></Button>
+                </EmptyState>
+            </PageBody>
         );
     }
 
@@ -123,108 +123,93 @@ export default function ProfilePage() {
     const memberYear = profile.createdAt ? new Date(profile.createdAt).getFullYear() : '';
 
     return (
-        <div className="w-full mx-auto px-4 py-16 transition-all duration-300">
-            <div className="max-w-4xl mx-auto">
-                <div className="mb-8 flex justify-between items-center">
-                    <div>
-                        <h1 className="text-4xl font-bold mb-2">Profile</h1>
-                        <p className="text-muted-foreground">{displayEmail || profileId}</p>
-                    </div>
-                    {isOwnProfile && (
-                        <button
-                            type="button"
-                            onClick={() => setIsEditing(!isEditing)}
-                            className="px-6 py-2 border border-primary text-primary rounded-lg hover:bg-accent transition"
-                        >
-                            {isEditing ? 'Cancel' : 'Edit Profile'}
-                        </button>
-                    )}
-                </div>
-
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                    {/* Profile Sidebar */}
-                    <div className="lg:col-span-1">
-                        <div className="bg-card border border-border rounded-lg p-6 text-center">
-                            <div className="w-32 h-32 mx-auto mb-4 bg-primary/20 rounded-full flex items-center justify-center">
-                                <span className="text-4xl text-primary">👤</span>
-                            </div>
-                            <h2 className="text-xl font-semibold mb-2">{displayName}</h2>
-                            <p className="text-sm text-muted-foreground mb-4">{displayEmail}</p>
-                            <div className="space-y-2 text-sm">
-                                {memberYear && (
-                                    <div className="flex justify-between">
-                                        <span className="text-muted-foreground">Member Since:</span>
-                                        <span className="font-medium">{memberYear}</span>
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-                    </div>
+        <>
+            <PageBanner title={displayName} subtitle={memberYear ? `Member since ${memberYear}` : undefined} crumbs={[{ label: 'Profile' }]} />
+            <PageBody>
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 lg:gap-8">
+                    <aside className="self-start rounded-xl border bg-secondary/60 p-6 text-center">
+                        <span className="mx-auto mb-4 flex h-24 w-24 items-center justify-center rounded-full bg-primary text-4xl font-bold text-primary-foreground" aria-hidden="true">
+                            {displayName.trim().charAt(0).toUpperCase() || 'U'}
+                        </span>
+                        <h2 className="text-xl font-bold">{displayName}</h2>
+                        <p className="break-words text-muted-foreground">{displayEmail}</p>
+                        {isOwnProfile && (
+                            <Button type="button" variant={isEditing ? 'outline' : 'default'} className="mt-5 h-11 w-full" onClick={() => setIsEditing(!isEditing)}>
+                                {isEditing ? 'Cancel' : 'Edit Profile'}
+                            </Button>
+                        )}
+                    </aside>
 
                     {/* Profile Content */}
                     <div className="lg:col-span-2">
                         {isEditing ? (
-                            <form onSubmit={handleSubmit} className="bg-card border border-border rounded-lg p-6">
-                                <h2 className="text-xl font-semibold mb-6">Edit Profile</h2>
+                            <form onSubmit={handleSubmit} className="rounded-xl border bg-card p-5 sm:p-6">
+                                <h2 className="mb-6 text-xl font-bold">Edit Profile</h2>
                                 <div className="space-y-4">
                                     <div>
-                                        <label className="block text-sm font-medium mb-2">Full Name</label>
+                                        <label htmlFor="profile-name" className="block text-sm font-medium mb-2">Full Name</label>
                                         <input
                                             type="text"
+                                            id="profile-name"
                                             name="name"
                                             value={formData.name}
                                             onChange={handleChange}
-                                            className="w-full px-4 py-2 border border-border rounded-md bg-background focus:ring-2 focus:ring-primary focus:border-transparent"
+                                            className="min-h-11 w-full rounded-lg border border-input bg-background px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                         />
                                     </div>
                                     <div>
-                                        <label className="block text-sm font-medium mb-2">Email</label>
+                                        <label htmlFor="profile-email" className="block text-sm font-medium mb-2">Email</label>
                                         <input
                                             type="email"
+                                            id="profile-email"
                                             name="email"
                                             value={formData.email}
                                             onChange={handleChange}
-                                            className="w-full px-4 py-2 border border-border rounded-md bg-background focus:ring-2 focus:ring-primary focus:border-transparent"
+                                            className="min-h-11 w-full rounded-lg border border-input bg-background px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                         />
                                     </div>
                                     <div>
-                                        <label className="block text-sm font-medium mb-2">Phone</label>
+                                        <label htmlFor="profile-phone" className="block text-sm font-medium mb-2">Phone</label>
                                         <input
                                             type="tel"
+                                            id="profile-phone"
                                             name="phone"
                                             value={formData.phone}
                                             onChange={handleChange}
-                                            className="w-full px-4 py-2 border border-border rounded-md bg-background focus:ring-2 focus:ring-primary focus:border-transparent"
+                                            className="min-h-11 w-full rounded-lg border border-input bg-background px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                         />
                                     </div>
                                     <div>
-                                        <label className="block text-sm font-medium mb-2">Address</label>
+                                        <label htmlFor="profile-address" className="block text-sm font-medium mb-2">Address</label>
                                         <input
                                             type="text"
+                                            id="profile-address"
                                             name="address"
                                             value={formData.address}
                                             onChange={handleChange}
-                                            className="w-full px-4 py-2 border border-border rounded-md bg-background focus:ring-2 focus:ring-primary focus:border-transparent"
+                                            className="min-h-11 w-full rounded-lg border border-input bg-background px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                         />
                                     </div>
                                     <div className="grid grid-cols-2 gap-4">
                                         <div>
-                                            <label className="block text-sm font-medium mb-2">City</label>
+                                            <label htmlFor="profile-city" className="block text-sm font-medium mb-2">City</label>
                                             <input
                                                 type="text"
-                                                name="city"
+                                                id="profile-city"
+                                            name="city"
                                                 value={formData.city}
                                                 onChange={handleChange}
-                                                className="w-full px-4 py-2 border border-border rounded-md bg-background focus:ring-2 focus:ring-primary focus:border-transparent"
+                                                className="min-h-11 w-full rounded-lg border border-input bg-background px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                             />
                                         </div>
                                         <div>
-                                            <label className="block text-sm font-medium mb-2">Country</label>
+                                            <label htmlFor="profile-country" className="block text-sm font-medium mb-2">Country</label>
                                             <select
-                                                name="country"
+                                                id="profile-country"
+                                            name="country"
                                                 value={formData.country}
                                                 onChange={handleChange}
-                                                className="w-full px-4 py-2 border border-border rounded-md bg-background focus:ring-2 focus:ring-primary focus:border-transparent"
+                                                className="min-h-11 w-full rounded-lg border border-input bg-background px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                             >
                                                 <option value="">Select Country</option>
                                                 <option value="AU">Australia</option>
@@ -234,27 +219,24 @@ export default function ProfilePage() {
                                         </div>
                                     </div>
                                     <div>
-                                        <label className="block text-sm font-medium mb-2">Bio</label>
+                                        <label htmlFor="profile-bio" className="block text-sm font-medium mb-2">Bio</label>
                                         <textarea
+                                            id="profile-bio"
                                             name="bio"
                                             rows={4}
                                             value={formData.bio}
                                             onChange={handleChange}
-                                            className="w-full px-4 py-2 border border-border rounded-md bg-background focus:ring-2 focus:ring-primary focus:border-transparent resize-none"
+                                            className="min-h-11 w-full rounded-lg border border-input bg-background px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-none"
                                         />
                                     </div>
-                                    <button
-                                        type="submit"
-                                        disabled={saving}
-                                        className="w-full bg-primary text-primary-foreground py-3 rounded-lg hover:bg-primary/90 transition font-medium disabled:opacity-70"
-                                    >
-                                        {saving ? 'Saving...' : 'Save Changes'}
-                                    </button>
+                                    <Button type="submit" size="lg" disabled={saving} className="h-12 w-full text-base font-semibold">
+                                        {saving ? 'Saving…' : 'Save Changes'}
+                                    </Button>
                                 </div>
                             </form>
                         ) : (
-                            <div className="bg-card border border-border rounded-lg p-6">
-                                <h2 className="text-xl font-semibold mb-6">Profile Information</h2>
+                            <div className="rounded-xl border bg-card p-5 sm:p-6">
+                                <h2 className="mb-6 text-xl font-bold">Profile Information</h2>
                                 <div className="space-y-4">
                                     <div>
                                         <p className="text-sm text-muted-foreground mb-1">Full Name</p>
@@ -281,7 +263,7 @@ export default function ProfilePage() {
                         )}
                     </div>
                 </div>
-            </div>
-        </div>
+            </PageBody>
+        </>
     );
 }

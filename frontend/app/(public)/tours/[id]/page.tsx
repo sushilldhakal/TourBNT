@@ -219,7 +219,7 @@ export default async function SingleTourPage({ params }: PageProps) {
                             code={tour.code}
                             tourId={tour.id}
                             rating={tour.averageRating}
-                            reviewCount={tour.reviewCount ?? (tour as { approvedReviewCount?: number }).approvedReviewCount}
+                            reviewCount={(tour as { approvedReviewCount?: number }).approvedReviewCount ?? tour.reviewCount}
                             categories={tour.category}
                         />
 

@@ -7,7 +7,7 @@ import type { Category, Tour } from '@/types/types';
 import { Price } from '@/components/common/Price';
 import { RatingStars } from '@/components/home/RatingStars';
 import { getTourPricing } from '@/lib/tourPricing';
-import { formatDay, getTourDuration, getTourSummary } from '@/lib/tourDisplay';
+import { formatDay, getTourDuration, getTourSummary, isPastDay } from '@/lib/tourDisplay';
 import { cn } from '@/lib/utils';
 
 interface TourCardProps {
@@ -23,11 +23,13 @@ export default function TourCard({ tour, viewMode }: TourCardProps) {
     const range = tour.tourDates?.defaultDateRange;
     const from = formatDay(range?.from);
     const to = formatDay(range?.to);
+    // Dates that have already passed would only put people off; the tour page has the current departures.
+    const datesPassed = isPastDay(range?.to);
     const summary = getTourSummary(tour as { excerpt?: string; description?: unknown });
     const categories = (Array.isArray(tour.category) ? tour.category : [])
         .map((c) => (typeof c === 'string' ? c : (c as Category).name))
         .filter(Boolean);
-    const reviewCount = tour.reviewCount ?? (tour as { approvedReviewCount?: number }).approvedReviewCount;
+    const reviewCount = (tour as { approvedReviewCount?: number }).approvedReviewCount ?? tour.reviewCount;
 
     return (
         <article
@@ -60,7 +62,7 @@ export default function TourCard({ tour, viewMode }: TourCardProps) {
                 <h3 className="line-clamp-2 text-lg font-semibold leading-snug">
                     <Link href={`/tours/${tour.id}`} className="outline-none transition-colors after:absolute after:inset-0 group-hover:text-primary">{tour.title}</Link>
                 </h3>
-                {from && to && (
+                {from && to && !datesPassed && (
                     <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
                         <Calendar className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />{from} – {to}
                     </p>
