@@ -78,8 +78,10 @@ export function ItineraryAccordion({ itinerary, outline, destinations }: Itinera
         );
     }
 
+    const allOpen = activeDay.length === itinerary.length;
+
     return (
-        <div className="space-y-4 sm:space-y-6">
+        <div className="space-y-3">
             {/* Outline: the editor saves a rich-text document (JSON); older tours stored a map embed (HTML). */}
             {outline && (
                 outline.trim().startsWith('{') ? (
@@ -106,6 +108,16 @@ export function ItineraryAccordion({ itinerary, outline, destinations }: Itinera
                 )
             )}
 
+            <div className="flex justify-end">
+                <button
+                    type="button"
+                    className="min-h-9 text-sm font-medium text-primary underline-offset-4 hover:underline"
+                    onClick={() => setActiveDay(allOpen ? [] : itinerary.map((_, i) => `day-${i}`))}
+                >
+                    {allOpen ? 'Close all days' : 'Open all days'}
+                </button>
+            </div>
+
             {/* Itinerary accordion with timeline */}
             <div className="space-y-2 relative" role="region" aria-label="Day-by-day itinerary">
                 {/* Vertical timeline line - adjusted for mobile */}
@@ -125,11 +137,11 @@ export function ItineraryAccordion({ itinerary, outline, destinations }: Itinera
                                         'shrink-0 w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center z-10 transition-all duration-200',
                                         activeDay.includes(`day-${index}`)
                                             ? 'bg-primary text-primary-foreground shadow-md'
-                                            : 'bg-background border-2 border-gray-300 dark:border-gray-600 text-foreground'
+                                            : 'bg-background border-2 border-primary/40 text-foreground'
                                     )}
                                     aria-hidden="true"
                                 >
-                                    <span className="font-bold text-xs sm:text-sm">{index + 1}</span>
+                                    <span className="font-bold text-sm">{index + 1}</span>
                                 </div>
 
                                 {/* Accordion content */}
@@ -139,9 +151,9 @@ export function ItineraryAccordion({ itinerary, outline, destinations }: Itinera
                                         aria-label={`Day ${index + 1}: ${day.title}`}
                                     >
                                         <div className="text-left">
-                                            <h3 className="font-semibold text-sm sm:text-base">{day.title}</h3>
+                                            <h4 className="font-semibold text-base sm:text-lg">{day.title}</h4>
                                             {day.date && (
-                                                <p className="text-xs sm:text-sm text-muted-foreground mt-1">
+                                                <p className="text-sm text-muted-foreground mt-1">
                                                     {formatDate(day.date)}
                                                     {day.time && ` • ${formatTime(day.time)}`}
                                                 </p>
@@ -150,28 +162,17 @@ export function ItineraryAccordion({ itinerary, outline, destinations }: Itinera
                                     </AccordionTrigger>
 
                                     <AccordionContent>
-                                        <div className="space-y-3 sm:space-y-4 pl-4 sm:pl-6 border-l-2 border-dashed border-gray-200 dark:border-gray-700 ml-[-1px]">
-                                            {/* Date and time display */}
-                                            {(day.date || day.time) && (
-                                                <div className="flex flex-wrap gap-3 sm:gap-4 text-xs sm:text-sm">
-                                                    {day.date && (
-                                                        <div>
-                                                            <span className="font-medium text-muted-foreground">Date: </span>
-                                                            <span className="text-foreground">{formatDate(day.date)}</span>
-                                                        </div>
-                                                    )}
-                                                    {day.time && (
-                                                        <div>
-                                                            <span className="font-medium text-muted-foreground">Time: </span>
-                                                            <span className="text-foreground">{formatTime(day.time)}</span>
-                                                        </div>
-                                                    )}
-                                                </div>
+                                        <div className="space-y-3 sm:space-y-4 pl-4 sm:pl-6 border-l-2 border-dashed border-border ml-[-1px]">
+                                            {/* The heading shows the date; a time on its own goes here */}
+                                            {!day.date && day.time && (
+                                                <p className="text-sm">
+                                                    <span className="font-medium text-muted-foreground">Time: </span>{formatTime(day.time)}
+                                                </p>
                                             )}
 
                                             {/* Rich text description */}
                                             {day.description && (
-                                                <div className="text-xs sm:text-sm">
+                                                <div className="text-base">
                                                     <RichTextRenderer content={day.description} />
                                                 </div>
                                             )}
@@ -182,7 +183,7 @@ export function ItineraryAccordion({ itinerary, outline, destinations }: Itinera
                                                 if (!link) return null;
                                                 const className = 'inline-flex items-center gap-1 text-primary hover:underline underline-offset-2';
                                                 return (
-                                                    <div className="text-xs sm:text-sm">
+                                                    <div className="text-sm">
                                                         <span className="font-medium text-muted-foreground">Destination: </span>
                                                         {link.external ? (
                                                             <a href={link.href} target="_blank" rel="noopener noreferrer" className={className} title="View on map">
@@ -200,7 +201,7 @@ export function ItineraryAccordion({ itinerary, outline, destinations }: Itinera
                                             {/* Logistics: transport/accommodation/guide/meals — linked to the
                                                 provider's TourBNT profile when registered, plain text otherwise */}
                                             {day.partners && day.partners.length > 0 && (
-                                                <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs sm:text-sm">
+                                                <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
                                                     {day.partners.map((p, pIndex) => (
                                                         <div key={pIndex}>
                                                             <span className="font-medium text-muted-foreground">{PARTNER_ROLE_LABEL[p.role] || p.role}: </span>

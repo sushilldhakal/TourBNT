@@ -36,14 +36,28 @@ export function DepartureManager({
     pricePerPerson = true,
     onBookNow,
 }: DepartureManagerProps) {
-    const [selectedMonth, setSelectedMonth] = useState<Date>(new Date());
+    // Null until the visitor changes month: open on the first month that has a departure.
+    const [chosenMonth, setSelectedMonth] = useState<Date | null>(null);
     const [currentPage, setCurrentPage] = useState(1);
     const departuresPerPage = 6;
 
-    // Generate all departure instances (including recurring)
+    // Every departure still to come (including recurring); ones that have left can't be booked.
     const allDepartures = useMemo(() => {
-        return generateDepartureInstances(tourDates);
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        return generateDepartureInstances(tourDates).filter((departure) => {
+            const from = new Date(departure.dateRange.from);
+            return isNaN(from.getTime()) || from >= today;
+        });
     }, [tourDates]);
+
+    const selectedMonth = useMemo(() => {
+        if (chosenMonth) return chosenMonth;
+        const times = allDepartures.map((d) => new Date(d.dateRange.from).getTime()).filter((t) => !isNaN(t));
+        const first = times.length ? new Date(Math.min(...times)) : new Date();
+        return new Date(first.getFullYear(), first.getMonth(), 1);
+    }, [chosenMonth, allDepartures]);
+    const isCurrentMonth = selectedMonth.getFullYear() === new Date().getFullYear() && selectedMonth.getMonth() <= new Date().getMonth();
 
     // Get unique months from all departures
     const availableMonths = useMemo(() => {
@@ -110,14 +124,14 @@ export function DepartureManager({
     if (tourDates.scheduleType === 'flexible') {
         return (
             <div className="space-y-4">
-                <div className="bg-muted/50 border border-dashed rounded-lg p-4 sm:p-6 text-center">
+                <div className="bg-muted/50 border border-dashed rounded-xl p-4 sm:p-6 text-center">
                     <Calendar className="h-10 w-10 sm:h-12 sm:w-12 mx-auto mb-2 sm:mb-3 text-muted-foreground" />
                     <h3 className="text-base sm:text-lg font-semibold mb-2">Flexible Schedule</h3>
-                    <p className="text-sm sm:text-base text-muted-foreground mb-3 sm:mb-4">
+                    <p className="text-base text-muted-foreground mb-3 sm:mb-4">
                         This tour has a flexible schedule. You can choose your preferred dates when booking.
                     </p>
                     {tourDates.defaultDateRange && (
-                        <p className="text-xs sm:text-sm text-muted-foreground">
+                        <p className="text-sm text-muted-foreground">
                             Available from {formatDate(tourDates.defaultDateRange.from)} to{' '}
                             {formatDate(tourDates.defaultDateRange.to)}
                         </p>
@@ -130,10 +144,10 @@ export function DepartureManager({
     // No departures available
     if (allDepartures.length === 0) {
         return (
-            <div className="bg-muted/50 border border-dashed rounded-lg p-4 sm:p-6 text-center">
+            <div className="bg-muted/50 border border-dashed rounded-xl p-4 sm:p-6 text-center">
                 <Calendar className="h-10 w-10 sm:h-12 sm:w-12 mx-auto mb-2 sm:mb-3 text-muted-foreground" />
                 <h3 className="text-base sm:text-lg font-semibold mb-2">No Departures Available</h3>
-                <p className="text-sm sm:text-base text-muted-foreground">
+                <p className="text-base text-muted-foreground">
                     There are currently no scheduled departures for this tour.
                 </p>
             </div>
@@ -143,12 +157,12 @@ export function DepartureManager({
     return (
         <div className="space-y-4 sm:space-y-6" role="region" aria-label="Departure dates selection">
             {/* Month Selector */}
-            <div className="flex items-center justify-between bg-muted/30 rounded-lg p-3 sm:p-4" role="navigation" aria-label="Month navigation">
+            <div className="flex items-center justify-between bg-muted/30 rounded-xl p-3 sm:p-4" role="navigation" aria-label="Month navigation">
                 <Button
                     variant="outline"
                     size="icon"
                     onClick={handlePreviousMonth}
-                    disabled={availableMonths.length === 0}
+                    disabled={availableMonths.length === 0 || isCurrentMonth}
                     className="h-9 w-9 sm:h-10 sm:w-10"
                     aria-label="Previous month"
                 >
@@ -162,7 +176,7 @@ export function DepartureManager({
                             year: 'numeric',
                         })}
                     </h3>
-                    <p className="text-xs sm:text-sm text-muted-foreground" aria-live="polite">
+                    <p className="text-sm text-muted-foreground" aria-live="polite">
                         {filteredDepartures.length} departure{filteredDepartures.length !== 1 ? 's' : ''} available
                     </p>
                 </div>
@@ -181,9 +195,9 @@ export function DepartureManager({
 
             {/* Departures List */}
             {filteredDepartures.length === 0 ? (
-                <div className="bg-muted/50 border border-dashed rounded-lg p-4 sm:p-6 text-center" role="status">
+                <div className="bg-muted/50 border border-dashed rounded-xl p-4 sm:p-6 text-center" role="status">
                     <Calendar className="h-8 w-8 sm:h-10 sm:w-10 mx-auto mb-2 text-muted-foreground" aria-hidden="true" />
-                    <p className="text-sm sm:text-base text-muted-foreground">
+                    <p className="text-base text-muted-foreground">
                         No departures available for this month.
                     </p>
                 </div>
@@ -212,7 +226,7 @@ export function DepartureManager({
                         size="sm"
                         onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                         disabled={currentPage === 1}
-                        className="text-xs sm:text-sm min-h-[44px]"
+                        className="text-sm min-h-[44px]"
                         aria-label="Previous page"
                     >
                         <ChevronLeft className="h-3 w-3 sm:h-4 sm:w-4" aria-hidden="true" />
@@ -240,7 +254,7 @@ export function DepartureManager({
                         size="sm"
                         onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
                         disabled={currentPage === totalPages}
-                        className="text-xs sm:text-sm min-h-[44px]"
+                        className="text-sm min-h-[44px]"
                         aria-label="Next page"
                     >
                         <span className="hidden sm:inline mr-1">Next</span>
@@ -295,7 +309,7 @@ function DepartureCard({
     const isValidDates = !isNaN(fromDate.getTime()) && !isNaN(toDate.getTime());
 
     return (
-        <Card className="hover:shadow-md transition-shadow" role="listitem">
+        <Card className="py-0 shadow-none transition-shadow hover:shadow-md" role="listitem">
             <CardContent className="p-3 sm:p-4">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
                     {/* Left: Date and Label */}
@@ -305,17 +319,17 @@ function DepartureCard({
                             <div className="min-w-0 flex-1">
                                 {isValidDates ? (
                                     <>
-                                        <div className="font-semibold text-sm sm:text-base break-words">
+                                        <div className="font-semibold text-base break-words">
                                             {formatDate(fromDate)} - {formatDate(toDate)}
                                         </div>
                                         {departure.label && (
-                                            <div className="text-xs sm:text-sm text-muted-foreground mt-1">
+                                            <div className="text-sm text-muted-foreground mt-1">
                                                 {departure.label}
                                             </div>
                                         )}
                                     </>
                                 ) : (
-                                    <div className="font-semibold text-sm sm:text-base">
+                                    <div className="font-semibold text-base">
                                         {departure.label || 'Departure'}
                                     </div>
                                 )}
@@ -355,10 +369,10 @@ function DepartureCard({
                         <div className="text-left sm:text-right">
                             {pricing.hasDiscount && (
                                 <div className="flex items-center gap-2 sm:justify-end mb-1">
-                                    <span className="text-xs sm:text-sm text-muted-foreground line-through">
+                                    <span className="text-sm text-muted-foreground line-through">
                                         {formatPrice(pricing.originalPrice)}
                                     </span>
-                                    <Badge variant="destructive" className="text-xs">
+                                    <Badge className="bg-green-700 text-xs text-white hover:bg-green-700">
                                         {pricing.discountPercentage}% OFF
                                     </Badge>
                                 </div>

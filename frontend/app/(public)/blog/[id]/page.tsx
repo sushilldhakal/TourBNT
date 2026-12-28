@@ -1,9 +1,15 @@
 import Link from 'next/link';
-import Image from 'next/image';
+import { Calendar, Newspaper, User } from 'lucide-react';
 import { getRelatedPosts, getSinglePost, type RelatedPost } from '@/lib/api/posts';
 import type { Post } from '@/types/types';
 import RichTextRenderer from '@/components/RichTextRenderer';
 import { BlogComments } from '@/components/blog/BlogComments';
+import { PostCard } from '@/components/blog/PostCard';
+import { PageBanner, PageBody } from '@/components/layout/PageBanner';
+import { SectionHeading } from '@/components/common/SectionHeading';
+import { EmptyState } from '@/components/common/EmptyState';
+import { Button } from '@/components/ui/button';
+import { formatDay } from '@/lib/tourDisplay';
 
 // Serve cached HTML and refresh it in the background at most once a minute (ISR).
 export const revalidate = 60;
@@ -24,12 +30,11 @@ export default async function SingleBlogPage({ params }: { params: Promise<{ id:
 
     if (!post) {
         return (
-            <div className="w-full mx-auto px-4 py-16">
-                <div className="max-w-4xl mx-auto text-center">
-                    <p className="text-muted-foreground mb-4">Post not found</p>
-                    <Link href="/blog" className="text-primary hover:text-primary/80">← Back to Blog</Link>
-                </div>
-            </div>
+            <PageBody>
+                <EmptyState icon={Newspaper} title="Post not found" text="It may have been removed, or the link might be wrong.">
+                    <Button asChild><Link href="/blog">See all posts</Link></Button>
+                </EmptyState>
+            </PageBody>
         );
     }
 
@@ -42,96 +47,60 @@ export default async function SingleBlogPage({ params }: { params: Promise<{ id:
     // Posts sharing the most tags with this one (then the newest); an empty list just hides the section.
     const related: RelatedPost[] = await getRelatedPosts(blogId, 3).catch(() => []);
 
+    const date = formatDay((post as { createdAt?: string }).createdAt);
+
     return (
-        <div className="w-full mx-auto px-4 py-16 transition-all duration-300">
-            <div className="max-w-4xl mx-auto">
-                <Link href="/blog" className="text-primary hover:text-primary/80 mb-6 inline-block">
-                    ← Back to Blog
-                </Link>
-
-                <article>
-                    <div className="mb-8">
-                        <h1 className="text-4xl font-bold mb-4">{post.title}</h1>
-                        <div className="flex items-center text-sm text-muted-foreground space-x-4">
-                            {authorName && <span>By {authorName}</span>}
-                            {(post as { createdAt?: string }).createdAt && (
-                                <>
-                                    {authorName && <span>•</span>}
-                                    <span>
-                                        {new Date((post as { createdAt: string }).createdAt).toLocaleDateString()}
-                                    </span>
-                                </>
-                            )}
-                        </div>
-                        {tags.length > 0 && (
-                            <ul className="mt-4 flex flex-wrap gap-2" aria-label="Tags">
-                                {tags.map((tag) => (
-                                    <li key={tag}>
-                                        <Link
-                                            href={`/blog?tag=${encodeURIComponent(tag)}`}
-                                            className="inline-block rounded-full bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground capitalize transition-colors hover:bg-primary hover:text-primary-foreground"
-                                        >
-                                            {tag}
-                                        </Link>
-                                    </li>
-                                ))}
-                            </ul>
+        <>
+            <PageBanner
+                title={post.title}
+                image={image}
+                align="start"
+                size="tall"
+                crumbs={[{ label: 'Blog', href: '/blog' }, { label: post.title }]}
+            >
+                {(authorName || date) && (
+                    <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-base text-white/95">
+                        {authorName && <span className="flex items-center gap-1.5"><User className="h-4 w-4" aria-hidden="true" />{authorName}</span>}
+                        {date && <span className="flex items-center gap-1.5"><Calendar className="h-4 w-4" aria-hidden="true" />{date}</span>}
+                    </p>
+                )}
+            </PageBanner>
+            <PageBody>
+                <div className="mx-auto max-w-3xl">
+                    <article className="text-lg leading-relaxed">
+                        {content ? (
+                            // The post is stored as rich-text JSON from the editor; this turns it into safe HTML.
+                            <RichTextRenderer content={content} />
+                        ) : (
+                            <p className="text-muted-foreground">No content available.</p>
                         )}
-                    </div>
-
-                    <div className="bg-card border border-border rounded-lg overflow-hidden mb-8">
-                        <div className="aspect-video bg-muted relative">
-                            {image ? (
-                                <Image
-                                    src={image}
-                                    alt={post.title}
-                                    fill
-                                    className="object-cover"
-                                    sizes="(max-width: 896px) 100vw, 896px"
-                                />
-                            ) : (
-                                <span className="absolute inset-0 flex items-center justify-center text-muted-foreground">
-                                    No image
-                                </span>
-                            )}
-                        </div>
-                    </div>
-
-                    {content ? (
-                        // The post is stored as rich-text JSON from the editor; this turns it into safe HTML.
-                        <RichTextRenderer content={content} />
-                    ) : (
-                        <p className="text-muted-foreground">No content available.</p>
+                    </article>
+                    {tags.length > 0 && (
+                        <ul className="mt-8 flex flex-wrap gap-2" aria-label="Tags">
+                            {tags.map((tag) => (
+                                <li key={tag}>
+                                    <Link
+                                        href={`/blog?tag=${encodeURIComponent(tag)}`}
+                                        className="inline-block rounded-full bg-secondary px-3.5 py-1.5 text-sm font-medium capitalize text-secondary-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
+                                    >
+                                        {tag}
+                                    </Link>
+                                </li>
+                            ))}
+                        </ul>
                     )}
-                </article>
-
-                <BlogComments postId={blogId} enabled={commentsEnabled} />
+                    <BlogComments postId={blogId} enabled={commentsEnabled} />
+                </div>
 
                 {related.length > 0 && (
-                    <section aria-labelledby="related-heading" className="mt-12 pt-8 border-t border-border">
-                        <h2 id="related-heading" className="text-xl font-semibold mb-6">Related Posts</h2>
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                            {related.map((r) => (
-                                <Link key={r.id} href={`/blog/${r.id}`} className="group bg-card border border-border rounded-lg overflow-hidden hover:shadow-md transition">
-                                    <div className="aspect-video bg-muted relative">
-                                        {r.image ? (
-                                            <Image src={r.image} alt={r.title} fill className="object-cover group-hover:scale-105 transition" sizes="(max-width: 640px) 100vw, 300px" />
-                                        ) : (
-                                            <span className="absolute inset-0 flex items-center justify-center text-sm text-muted-foreground">No image</span>
-                                        )}
-                                    </div>
-                                    <div className="p-3">
-                                        <h3 className="font-medium line-clamp-2 group-hover:text-primary">{r.title}</h3>
-                                        {r.tags && r.tags.length > 0 && (
-                                            <p className="mt-1 text-xs text-muted-foreground capitalize line-clamp-1">{r.tags.slice(0, 3).join(' · ')}</p>
-                                        )}
-                                    </div>
-                                </Link>
-                            ))}
+                    <section aria-labelledby="related-heading" className="mt-12 border-t pt-10">
+                        <SectionHeading icon={Newspaper} id="related-heading" className="mb-6">Related Posts</SectionHeading>
+                        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                            {related.map((r) => <PostCard key={r.id} id={r.id} title={r.title} image={r.image} tags={r.tags} />)}
                         </div>
                     </section>
                 )}
-            </div>
-        </div>
+            </PageBody>
+        </>
     );
 }

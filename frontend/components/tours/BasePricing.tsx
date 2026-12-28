@@ -1,7 +1,8 @@
 'use client';
 
 import { Badge } from '@/components/ui/badge';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, CircleDollarSign } from 'lucide-react';
+import { SectionHeading } from '@/components/common/SectionHeading';
 import { Price } from '@/components/common/Price';
 
 interface BasePricingProps {
@@ -28,8 +29,8 @@ export function BasePricing({
     const isPriceLocked = priceLockDate && new Date(priceLockDate) > new Date();
 
     return (
-        <section className="bg-card border rounded-lg p-4 sm:p-6 space-y-3 sm:space-y-4" aria-labelledby="pricing-heading">
-            <h3 id="pricing-heading" className="text-lg sm:text-xl font-semibold">Pricing</h3>
+        <section className="rounded-xl border bg-card p-4 sm:p-6 space-y-3 sm:space-y-4" aria-labelledby="pricing-heading">
+            <SectionHeading as="h3" icon={CircleDollarSign} id="pricing-heading">Pricing</SectionHeading>
 
             <div className="space-y-2 sm:space-y-3">
                 {/* Price display */}
@@ -42,7 +43,7 @@ export function BasePricing({
                             <div className="text-xl sm:text-2xl text-muted-foreground line-through">
                                 <Price usd={basePrice} decimals={2} />
                             </div>
-                            <Badge variant="destructive" className="text-xs sm:text-sm">
+                            <Badge className="bg-green-700 text-sm text-white hover:bg-green-700">
                                 Save {discountPercentage}%
                             </Badge>
                         </>
@@ -50,7 +51,7 @@ export function BasePricing({
                 </div>
 
                 {/* Pricing type */}
-                <div className="text-xs sm:text-sm text-muted-foreground">
+                <div className="text-sm text-muted-foreground">
                     {pricePerPerson ? 'Per Person' : 'Per Group'}
                 </div>
 
@@ -58,7 +59,7 @@ export function BasePricing({
                 {isPriceLocked && (
                     <div className="flex items-start gap-2 p-3 bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800 rounded-md" role="status" aria-live="polite">
                         <AlertCircle className="h-4 w-4 sm:h-5 sm:w-5 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" aria-hidden="true" />
-                        <div className="text-xs sm:text-sm">
+                        <div className="text-sm">
                             <p className="font-medium text-blue-900 dark:text-blue-100">
                                 Price Lock Available
                             </p>

@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { Building2, Loader2, Mail, MapPin, MessageSquare, Phone, Star } from 'lucide-react';
+import { Building2, Loader2, Mail, MapPin, MessageSquare, Phone, Star, Store } from 'lucide-react';
+import { SectionHeading } from '@/components/common/SectionHeading';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -54,8 +55,8 @@ export function TourBusinessCard({ tourId, tourTitle }: { tourId: string; tourTi
     };
 
     return (
-        <section className="rounded-2xl border bg-card p-5 sm:p-6" aria-label="About the tour operator">
-            <h2 className="mb-4 text-lg font-semibold sm:text-xl">About the operator</h2>
+        <section className="rounded-xl border bg-card p-5 sm:p-6" aria-label="About the tour operator">
+            <SectionHeading icon={Store} className="mb-4">About the Operator</SectionHeading>
 
             <div className="flex items-start gap-4">
                 <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -84,7 +85,7 @@ export function TourBusinessCard({ tourId, tourTitle }: { tourId: string; tourTi
                 </div>
             </div>
 
-            {business.description && <p className="mt-4 text-sm text-muted-foreground">{business.description}</p>}
+            {business.description && <p className="mt-4 text-muted-foreground">{business.description}</p>}
             <Link href={`/agencies/${business.id}`} className="mt-2 inline-block text-sm text-primary hover:underline">View all tours by {business.name} →</Link>
 
             <div className="mt-5 flex flex-wrap gap-2">

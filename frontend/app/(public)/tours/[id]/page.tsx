@@ -1,7 +1,7 @@
 import { Metadata } from 'next';
 import { cache } from 'react';
 import { cookies } from 'next/headers';
-import { notFound } from 'next/navigation';
+import { notFound, unstable_rethrow } from 'next/navigation';
 import { getTourById, getLatestTours } from '@/lib/api/tours';
 import type { Tour } from '@/types/types';
 import TourBanner from '@/components/tours/TourBanner';
@@ -10,6 +10,9 @@ import { TourFacts } from '@/components/tours/TourFacts';
 import { TourDetailClient, BookingWidgetClient } from '@/components/tours/TourDetailClient';
 import TourCard from '@/components/tours/TourCard';
 import { TourPageLayout } from '@/components/tours/TourPageLayout';
+import { TourBookingBar } from '@/components/tours/TourBookingBar';
+import { SectionHeading } from '@/components/common/SectionHeading';
+import { Compass } from 'lucide-react';
 import { RelevantAdSlot } from '@/components/ads/RelevantAdSlot';
 import { richToPlainText, jsonLdString, tourJsonLd, breadcrumbJsonLd } from '@/lib/seo';
 
@@ -139,7 +142,7 @@ export default async function SingleTourPage({ params }: PageProps) {
             console.error('Error fetching tour data:', tourResponse.reason);
 
             // Handle specific error cases
-            if (tourResponse.reason?.response?.status === 404 || tourResponse.reason?.status === 404) {
+            if (tourResponse.reason?.response?.status === 404 || tourResponse.reason?.statusCode === 404) {
                 notFound();
             }
 
@@ -178,12 +181,10 @@ export default async function SingleTourPage({ params }: PageProps) {
             relatedTours = [];
         }
     } catch (error) {
+        // notFound() works by throwing: let Next.js handle it, so the visitor sees "Tour Not Found".
+        unstable_rethrow(error);
         console.error('Critical error in tour page:', error);
 
-        // If it's a notFound error, let it propagate
-        if (error instanceof Error && error.message.includes('NEXT_NOT_FOUND')) {
-            throw error;
-        }
 
         // Otherwise, throw to error boundary
         throw new Error(
@@ -213,11 +214,12 @@ export default async function SingleTourPage({ params }: PageProps) {
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8">
                     {/* Main Content Column (2/3 width on desktop) */}
                     <div className="lg:col-span-2 space-y-4 sm:space-y-6">
-                        {/* Tour Header with title, code, and categories */}
+                        {/* Rating, tour types, code and Save (the title is in the banner) */}
                         <TourHeader
-                            title={tour.title}
                             code={tour.code}
                             tourId={tour.id}
+                            rating={tour.averageRating}
+                            reviewCount={tour.reviewCount ?? (tour as { approvedReviewCount?: number }).approvedReviewCount}
                             categories={tour.category}
                         />
 
@@ -230,8 +232,8 @@ export default async function SingleTourPage({ params }: PageProps) {
                         <TourDetailClient tour={tour} />
                     </div>
 
-                    {/* Sidebar Column (1/3 width on desktop) - appears below content on mobile */}
-                    <div className="lg:col-span-1 order-first lg:order-last space-y-6">
+                    {/* Sidebar Column (1/3 width on desktop). On a phone it follows the content; the booking bar jumps to it. */}
+                    <div className="lg:col-span-1 space-y-6">
                         <BookingWidgetClient tour={tour} />
                         {/* The server works out every place this tour touches (main destination,
                             itinerary stops, linked businesses' towns) and its tour types. */}
@@ -242,7 +244,7 @@ export default async function SingleTourPage({ params }: PageProps) {
                 {/* Related Tours Section */}
                 {relatedTours.length > 0 && (
                     <div className="mt-8 sm:mt-12 lg:mt-16">
-                        <h2 className="text-xl sm:text-2xl font-bold mb-4 sm:mb-6">You May Also Like</h2>
+                        <SectionHeading icon={Compass} className="mb-4 sm:mb-6">You May Also Like</SectionHeading>
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
                             {relatedTours.map((relatedTour) => (
                                 <TourCard
@@ -255,6 +257,7 @@ export default async function SingleTourPage({ params }: PageProps) {
                     </div>
                 )}
             </TourPageLayout>
+            <TourBookingBar tour={tour} />
         </div>
     );
 }
