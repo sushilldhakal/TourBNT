@@ -192,6 +192,12 @@ body {
   --novel-stone-900: oklch(0.18 0.02 227);
 }
 
+/* The public site uses a deeper shade of the brand blue in light mode, so white button labels and blue
+   links are easy to read (5:1 contrast; the lighter --primary gives 2.8:1). The dashboard keeps --primary. */
+html:not(.dark) .public-site {
+  --primary: #0a72b0;
+}
+
 /* ======================================================
    DARK MODE — MULTI-COMPANY TRAVEL THEME
    ====================================================== */

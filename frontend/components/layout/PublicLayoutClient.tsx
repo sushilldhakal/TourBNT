@@ -55,7 +55,7 @@ export function PublicLayoutClient({ children }: { children: React.ReactNode }) 
         /^\/partners\/[^/]+\/[^/]+/.test(pathname);
 
     return (
-        <div className="w-full">
+        <div className="public-site w-full">
             <Navigation />
             <main>
                 {managesOwnWidth ? (

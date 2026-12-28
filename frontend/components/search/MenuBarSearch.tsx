@@ -3,8 +3,7 @@
 import Image from 'next/image';
 import { useEffect, useRef, useState, useCallback } from 'react';
 import Link from 'next/link';
-import { Search, X } from 'lucide-react';
-import { Input } from '@/components/ui/input';
+import { ImageOff, Search, X } from 'lucide-react';
 import {
     Select,
     SelectContent,
@@ -18,26 +17,27 @@ import { ContentContainer } from '@/components/layout/PublicLayoutClient';
 import { getApprovedCategories } from '@/lib/api/globalApi';
 import { getLatestTours, getTourSearch } from '@/lib/api/tours';
 import './MenuBarSearch.css';
+import { Price } from '@/components/common/Price';
+import { getTourPricing } from '@/lib/tourPricing';
+import { cn } from '@/lib/utils';
 import type { Tour, Category } from '@/types/types';
 
 const DEBOUNCE_MS = 350;
+
+const QUICK_LINKS = [
+    { title: 'Find a Destination', href: '/destinations' },
+    { title: 'Help Center', href: '/help' },
+    { title: 'Travel Guides', href: '/blog' },
+    { title: 'Contact Us', href: '/contact' },
+];
 
 interface MenuBarSearchProps {
     headerSearch: boolean;
     handleSearch: () => void;
 }
 
-const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return new Intl.DateTimeFormat('en-GB', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-    }).format(date);
-};
-
 export function MenuBarSearch({ handleSearch, headerSearch }: MenuBarSearchProps) {
-    const searchRef = useRef<HTMLDivElement | null>(null);
+    const inputRef = useRef<HTMLInputElement | null>(null);
     const [title, setTitle] = useState('');
     const [selectedCategory, setSelectedCategory] = useState('');
     const [isHeaderFixed, setIsHeaderFixed] = useState(false);
@@ -111,6 +111,28 @@ export function MenuBarSearch({ handleSearch, headerSearch }: MenuBarSearchProps
         }
     }, [categories]);
 
+    const closeSearch = useCallback(() => {
+        setTitle('');
+        setSelectedCategory('');
+        setSearchResults([]);
+        handleSearch();
+    }, [handleSearch]);
+
+    // Put the cursor in the box when the search opens, and let Escape close it.
+    useEffect(() => {
+        if (!headerSearch) return;
+        const focusTimer = setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 100);
+        const onKeyDown = (event: KeyboardEvent) => {
+            // An open category list uses Escape to close itself first.
+            if (event.key === 'Escape' && !event.defaultPrevented) closeSearch();
+        };
+        document.addEventListener('keydown', onKeyDown);
+        return () => {
+            clearTimeout(focusTimer);
+            document.removeEventListener('keydown', onKeyDown);
+        };
+    }, [headerSearch, closeSearch]);
+
     const hasFilter = !!(title.trim() || selectedCategory);
 
     // Debounced search when title or category changes
@@ -143,172 +165,137 @@ export function MenuBarSearch({ handleSearch, headerSearch }: MenuBarSearchProps
         await runSearch(title, selectedCategory);
     };
 
-    const clearSearch = () => {
-        setTitle('');
-        setSelectedCategory('');
-        setSearchResults([]);
-    };
-
     // With no filter, show the latest tours rather than the last search's results.
     const displayTours = hasFilter ? searchResults : latestTours;
 
     return (
-        <div
-            ref={searchRef}
-            id="search"
-            className={`cd-main-search fixed ${isHeaderFixed ? 'h-[66px]' : 'h-[106px]'
-                } left-0 right-0 w-full bg-secondary shadow-md transition-all duration-500 ease-in-out ${headerSearch
-                    ? 'visibilty-visible opacity-100 z-50 top-0'
-                    : 'visibilty-hidden opacity-0 h-0 z-0 top-[-400px]'
-                }`}
-        >
-            <ContentContainer className="h-full">
-                <form onSubmit={handleSubmit} className="bg-secondary h-full w-full relative transition-all duration-300">
-                    <Input
-                        className="pr-60 text-foreground h-full w-full text-xl bg-transparent leading-10 focus-visible:ring-offset-0 focus-visible:ring-0 focus-visible:outline-none border-0 placeholder:text-muted-foreground"
-                        type="search"
-                        value={title}
-                        onChange={handleTitleChange}
-                        placeholder="Search tours by name"
-                    />
-                    <div className="md:hidden cd-select flex z-10 absolute max-md:right-3 max-md:top-[50%] max-md:bottom-auto max-md:translate-y-[-50%]">
-                        <button
-                            type="submit"
-                            className="cd-search-trigger cd-text-replace ml-3 bg-primary text-secondary h-10 w-10 rounded-full flex items-center justify-center"
-                        >
-                            <Search />
-                        </button>
-                        <button
-                            type="button"
-                            className="cd-search-trigger cd-text-replace ml-3"
-                            onClick={() => {
-                                clearSearch();
-                                handleSearch();
-                            }}
-                        >
-                            <X />
-                        </button>
-                    </div>
-                    <div className="cd-select flex z-10 absolute md:right-3 md:top-[50%] md:bottom-auto md:translate-y-[-50%] max-md:pl-[70px]">
-                        <span className="mt-2 mr-3">in</span>
-                        <Select value={selectedCategory || 'all'} onValueChange={handleCategorySelect}>
-                            <SelectTrigger className="w-[180px]">
-                                <SelectValue placeholder="All Categories" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectGroup>
-                                    <SelectItem value="all">Select all Category</SelectItem>
-                                    {categories.length > 0 ? (
-                                        categories.map((category) => {
+        <>
+            <button
+                type="button"
+                tabIndex={-1}
+                aria-label="Close search"
+                onClick={closeSearch}
+                className={cn('cd-search-veil fixed inset-0 z-[55] cursor-default bg-slate-950/60', headerSearch && 'is-open')}
+            />
+            <div
+                id="search"
+                role="search"
+                aria-hidden={!headerSearch}
+                className={cn('cd-main-search fixed inset-x-0 top-0 z-[60] w-full bg-secondary shadow-md', headerSearch && 'is-open')}
+            >
+                <form
+                    onSubmit={handleSubmit}
+                    className={cn('relative z-10 bg-secondary px-4 transition-[height] duration-300', isHeaderFixed ? 'h-[66px]' : 'h-[106px]')}
+                >
+                    <ContentContainer className="flex h-full items-center gap-3">
+                        <input
+                            ref={inputRef}
+                            className="h-12 min-w-0 flex-1 rounded-md bg-transparent px-3 text-lg text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:text-xl"
+                            type="search"
+                            value={title}
+                            onChange={handleTitleChange}
+                            placeholder="Search tours by name"
+                            aria-label="Search tours by name"
+                        />
+                        <div className="hidden items-center gap-3 md:flex">
+                            <span>in</span>
+                            <Select value={selectedCategory || 'all'} onValueChange={handleCategorySelect}>
+                                <SelectTrigger className="w-[200px] bg-card" aria-label="Category">
+                                    <SelectValue placeholder="All categories" />
+                                </SelectTrigger>
+                                <SelectContent className="z-[70]">
+                                    <SelectGroup>
+                                        <SelectItem value="all">All categories</SelectItem>
+                                        {categories.map((category) => {
                                             const catId = (category as { _id?: string })._id ?? (category as { id?: string }).id ?? '';
-                                            return (
-                                                <SelectItem key={catId} value={catId}>
-                                                    {category.name}
-                                                </SelectItem>
-                                            );
-                                        })
-                                    ) : (
-                                        <SelectItem value="loading" disabled>
-                                            No categories available
-                                        </SelectItem>
-                                    )}
-                                </SelectGroup>
-                            </SelectContent>
-                        </Select>
+                                            return <SelectItem key={catId} value={catId}>{category.name}</SelectItem>;
+                                        })}
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
+                        </div>
                         <button
                             type="submit"
-                            className="cd-search-trigger hidden md:flex cd-text-replace ml-3 bg-primary text-secondary h-10 w-10 rounded-full items-center justify-center"
+                            aria-label="Search"
+                            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground hover:bg-primary/90"
                         >
-                            <Search />
+                            <Search className="h-5 w-5" />
                         </button>
                         <button
                             type="button"
-                            className="cd-search-trigger hidden md:flex justify-center items-center cd-text-replace ml-3"
-                            onClick={() => {
-                                clearSearch();
-                                handleSearch();
-                            }}
+                            aria-label="Close search"
+                            className="flex h-11 w-11 shrink-0 items-center justify-center"
+                            onClick={closeSearch}
                         >
                             <X />
                         </button>
-                    </div>
+                    </ContentContainer>
                 </form>
-            </ContentContainer>
 
-            {headerSearch && (
-                <ContentContainer className="cd-search-suggestions grid grid-flow-col transition-all duration-500 ease-in-out grid-cols-12 px-5 py-2 relative w-full bg-secondary">
-                    <div className="news col-span-9">
-                        <h3 className="mb-5">Tours</h3>
-                        {isSearching && (
+                <ContentContainer className="cd-search-suggestions absolute inset-x-0 top-full flex max-h-[calc(100dvh-120px)] gap-10 overflow-y-auto rounded-b-xl bg-secondary px-6 pb-6 pt-4 shadow-2xl">
+                    <div className="min-w-0 flex-1">
+                        <p className="mb-3 border-b pb-2 font-semibold" aria-live="polite">
+                            {!hasFilter
+                                ? 'Tours'
+                                : isSearching
+                                    ? 'Searching…'
+                                    : `${displayTours.length} ${displayTours.length === 1 ? 'tour' : 'tours'} found`}
+                        </p>
+                        {isSearching && displayTours.length === 0 ? (
                             <div className="flex items-center space-x-4">
-                                <Skeleton className="h-12 w-12 rounded-full" />
+                                <Skeleton className="h-15 w-22 rounded-md" />
                                 <div className="space-y-2">
-                                    <Skeleton className="h-4 w-[250px]" />
                                     <Skeleton className="h-4 w-[200px]" />
+                                    <Skeleton className="h-4 w-[140px]" />
                                 </div>
                             </div>
-                        )}
-                        <ul>
-                            {displayTours.length === 0 && !isSearching && <p>No tours found</p>}
-
-                            {displayTours.map((tour) => {
-                                const tourId = (tour as { _id?: string })._id ?? (tour as { id?: string }).id ?? '';
-                                return (
-                                    <li
-                                        key={tourId}
-                                        className="flex relative flex-col pl-[100px] mb-5 items-start"
-                                    >
-                                        <Link
-                                            className="image-wrapper pr-5 absolute left-0 top-0"
-                                            href={`/tours/${tourId}`}
-                                        >
-                                            {tour.coverImage && (
-                                                <Image
-                                                    className="w-20 h-15 object-cover"
-                                                    src={tour.coverImage}
-                                                    alt={tour.title}
-                                                    width={80}
-                                                    height={60}
-                                                />
-                                            )}
-                                        </Link>
-                                        <h4>
-                                            <Link className="cd-nowrap" href={`/tours/${tourId}`}>
-                                                {tour.title}
+                        ) : (
+                            <ul className="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
+                                {displayTours.map((tour) => {
+                                    const tourId = (tour as { _id?: string })._id ?? (tour as { id?: string }).id ?? '';
+                                    const { displayPrice } = getTourPricing(tour);
+                                    return (
+                                        <li key={tourId}>
+                                            <Link
+                                                href={`/tours/${tourId}`}
+                                                onClick={closeSearch}
+                                                className="flex items-center gap-4 rounded-lg p-1.5 hover:bg-card"
+                                            >
+                                                <span className="flex h-15 w-22 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted">
+                                                    {tour.coverImage ? (
+                                                        <Image
+                                                            className="h-full w-full object-cover"
+                                                            src={tour.coverImage}
+                                                            alt=""
+                                                            width={176}
+                                                            height={120}
+                                                        />
+                                                    ) : (
+                                                        <ImageOff className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+                                                    )}
+                                                </span>
+                                                <span className="min-w-0 leading-snug">
+                                                    <span className="line-clamp-2 font-medium">{tour.title}</span>
+                                                    {displayPrice > 0 && (
+                                                        <span className="text-sm text-muted-foreground">From <Price usd={displayPrice} /></span>
+                                                    )}
+                                                </span>
                                             </Link>
-                                        </h4>
-                                        <time dateTime={tour.updatedAt ?? ''} className="text-xs mt-1">
-                                            {(tour as { updatedAt?: string }).updatedAt
-                                                ? formatDate((tour as { updatedAt: string }).updatedAt)
-                                                : ''}
-                                        </time>
-                                    </li>
-                                );
-                            })}
-                        </ul>
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        )}
                     </div>
 
-                    <div className="quick-links col-span-3 col-end-13 text-right hidden md:flex flex-col">
-                        <ul>
-                            <li>
-                                <h3 className="mb-3">Quick Links</h3>
-                            </li>
-                            <li className="mb-2">
-                                <Link href="/destinations">Find a Destination</Link>
-                            </li>
-                            <li className="mb-2">
-                                <Link href="/faq">FAQ&apos;s</Link>
-                            </li>
-                            <li className="mb-2">
-                                <Link href="/support">Support</Link>
-                            </li>
-                            <li className="mb-2">
-                                <Link href="/contact">Contact Us</Link>
-                            </li>
-                        </ul>
-                    </div>
+                    <nav aria-label="Quick links" className="hidden w-44 shrink-0 flex-col md:flex">
+                        <p className="mb-1 border-b pb-2 font-semibold">Quick Links</p>
+                        {QUICK_LINKS.map((link) => (
+                            <Link key={link.href} href={link.href} onClick={closeSearch} className="py-1.5 hover:text-primary">{link.title}</Link>
+                        ))}
+                    </nav>
                 </ContentContainer>
-            )}
-        </div>
+            </div>
+        </>
     );
 }

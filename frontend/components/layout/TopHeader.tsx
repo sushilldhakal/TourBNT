@@ -27,10 +27,10 @@ export function TopHeader() {
                     {/* Left Section - Layout Toggle & Phone Number & Opening Times */}
                     <div className="hidden md:flex items-center text-secondary-foreground text-xs space-x-4">
 
-                        <span className="flex items-center">
+                        <a href="tel:+61433926079" className="flex items-center hover:text-primary">
                             <PhoneCall className="mr-2" size={18} />
-                            +61 0433 926 079
-                        </span>
+                            +61 433 926 079
+                        </a>
                         <span className="flex items-center">
                             <Clock className="mr-2" size={18} />
                             Mon – Fri 8.00 – 18.00. Weekend CLOSED
@@ -45,7 +45,8 @@ export function TopHeader() {
                     {/* Right Section - Social Icons */}
                     <div className="hidden md:flex items-center space-x-2">
                         <Link
-                            href="https://facebook.com"
+                            href="https://facebook.com/TourBNT"
+                            aria-label="Facebook"
                             className="p-1.5 text-primary bg-secondary-foreground rounded-md hover:bg-primary hover:text-white transition"
                             target="_blank"
                             rel="noopener noreferrer"
@@ -53,7 +54,8 @@ export function TopHeader() {
                             <Facebook size={18} />
                         </Link>
                         <Link
-                            href="https://instagram.com"
+                            href="https://instagram.com/TourBNT"
+                            aria-label="Instagram"
                             className="p-1.5 text-primary bg-secondary-foreground rounded-md hover:bg-primary hover:text-white transition"
                             target="_blank"
                             rel="noopener noreferrer"
@@ -62,6 +64,7 @@ export function TopHeader() {
                         </Link>
                         <Link
                             href="https://youtube.com"
+                            aria-label="YouTube"
                             className="p-1.5 text-primary bg-secondary-foreground rounded-md hover:bg-primary hover:text-white transition"
                             target="_blank"
                             rel="noopener noreferrer"
@@ -69,7 +72,8 @@ export function TopHeader() {
                             <Youtube size={18} />
                         </Link>
                         <Link
-                            href="https://twitter.com"
+                            href="https://twitter.com/TourBNT"
+                            aria-label="Twitter"
                             className="p-1.5 text-primary bg-secondary-foreground rounded-md hover:bg-primary hover:text-white transition"
                             target="_blank"
                             rel="noopener noreferrer"
@@ -77,7 +81,8 @@ export function TopHeader() {
                             <Twitter size={18} />
                         </Link>
                         <Link
-                            href="https://linkedin.com"
+                            href="https://linkedin.com/company/TourBNT"
+                            aria-label="LinkedIn"
                             className="p-1.5 text-primary bg-secondary-foreground rounded-md hover:bg-primary hover:text-white transition"
                             target="_blank"
                             rel="noopener noreferrer"

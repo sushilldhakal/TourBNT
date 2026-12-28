@@ -83,8 +83,9 @@ export function Footer() {
         // The banner is `sticky bottom-0` inside this wrapper, so as the footer scrolls into view the banner slides
         // up behind it (the footer is opaque and above it). A sticky element can't leave its parent, so the banner
         // can never cover the page content above the footer, whatever the page height or scroll position.
-        <div className="relative">
-            <footer ref={footerRef} className="relative z-20 bg-secondary pt-20 pb-5 lg:pt-[120px] lg:pb-5 w-full">
+        // overflow-clip (unlike hidden) keeps sticky working, and hides the banner's edge above the footer.
+        <div className="relative overflow-clip">
+            <footer ref={footerRef} className="relative z-20 w-full rounded-b-[26px] bg-secondary pt-16 pb-2 shadow-[0_16px_34px_rgba(3,30,48,.42)] lg:pt-20">
                 <ContentContainer className="px-4">
                     <div className="flex flex-wrap -mx-4">
                         {/* Company Info */}
@@ -98,7 +99,7 @@ export function Footer() {
                                 </p>
                                 <p className="flex items-center text-sm font-medium text-foreground">
                                     <PhoneIcon />
-                                    <span>{companyInfo?.contactPhone}</span>
+                                    <a href={`tel:${companyInfo?.contactPhone?.replace(/[^+\d]/g, '')}`} className="hover:text-primary">{companyInfo?.contactPhone}</a>
                                 </p>
                             </div>
                         </div>
@@ -166,7 +167,7 @@ export function Footer() {
                                             href={social.link}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="mr-3 flex h-8 w-8 items-center justify-center rounded-full border border-border text-muted-foreground hover:border-primary hover:bg-primary hover:text-primary-foreground transition-all sm:mr-4 lg:mr-3 xl:mr-4"
+                                            className="mr-3 flex h-10 w-10 items-center justify-center rounded-full border border-border text-muted-foreground hover:border-primary hover:bg-primary hover:text-primary-foreground transition-all sm:mr-4 lg:mr-3 xl:mr-4"
                                             aria-label={social.icon}
                                         >
                                             <SocialIcon type={social.icon} />
@@ -179,7 +180,7 @@ export function Footer() {
                 </ContentContainer>
 
                 {/* Copyright */}
-                <div className="mt-12 border-t border-border w-full">
+                <div className="mt-4 border-t border-border w-full">
                     <ContentContainer className="px-4">
                         <div className="py-8">
                             <p className="text-center text-base text-muted-foreground">

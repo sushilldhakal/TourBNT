@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useMemo } from "react";
+import { Pause, Play } from "lucide-react";
 import { useHomeFeed } from "@/lib/queries/useHome";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -8,6 +9,9 @@ import { cn } from "@/lib/utils";
 import { Card, CardContent } from "@/components/ui/card";
 import RichTextRenderer from "@/components/RichTextRenderer";
 import { ContentContainer } from "@/components/layout/PublicLayoutClient";
+import { Price } from "@/components/common/Price";
+import { useReducedMotion } from "@/lib/hooks/useReducedMotion";
+import { getTourPricing } from "@/lib/tourPricing";
 import type { Tour } from "@/types/types";
 
 const HomeSlider = () => {
@@ -18,6 +22,9 @@ const HomeSlider = () => {
     const [isDragging, setIsDragging] = useState(false);
     const [startX, setStartX] = useState(0);
     const [autoplayEnabled, setAutoplayEnabled] = useState(true);
+    const [userPaused, setUserPaused] = useState(false);
+    const reducedMotion = useReducedMotion();
+    const playing = autoplayEnabled && !userPaused && !reducedMotion;
     const slideInterval = 8000;
 
     const sortedTours = useMemo(() => {
@@ -31,7 +38,7 @@ const HomeSlider = () => {
     }, [data?.tours]);
 
     useEffect(() => {
-        if (!autoplayEnabled || sortedTours.length === 0) return;
+        if (!playing || sortedTours.length === 0) return;
 
         const startTime = Date.now();
         const endTime = startTime + slideInterval;
@@ -51,7 +58,7 @@ const HomeSlider = () => {
         }, 100);
 
         return () => clearInterval(intervalId);
-    }, [autoplayEnabled, sortedTours.length, current]);
+    }, [playing, sortedTours.length, current]);
 
     // Go to a slide, restarting its progress bar.
     const goTo = (next: number | ((prev: number) => number)) => {
@@ -125,7 +132,7 @@ const HomeSlider = () => {
     if (isPending) {
         return (
             <div className="relative w-full max-w-full overflow-hidden">
-                <div className="relative aspect-video">
+                <div className="relative h-[540px] md:h-[clamp(700px,90vh,860px)]">
                     <Card className="h-full">
                         <CardContent className="flex items-center justify-center p-6 bg-gradient-to-r from-primary/80 to-secondary/80 h-full">
                             <span className="text-2xl font-semibold text-white">Loading tours...</span>
@@ -150,7 +157,7 @@ const HomeSlider = () => {
             onTouchCancel={handleDragCancel}
             style={{ cursor: isDragging ? 'grabbing' : 'grab' }}
         >
-            <div className="relative max-h-[90vh] w-full aspect-video">
+            <div className="relative h-[540px] w-full md:h-[clamp(700px,90vh,860px)]">
                 {sortedTours.map((tour: Tour, index: number) => {
                     const excerpt = tour.excerpt;
                     const description = tour.description;
@@ -166,8 +173,8 @@ const HomeSlider = () => {
                         <div
                             key={tour.id || index}
                             className={cn(
-                                "absolute inset-0 h-full transition-opacity duration-1000 ease-in-out",
-                                current === index ? "opacity-100 z-10" : "opacity-0 z-0",
+                                "absolute inset-0 h-full transition-[opacity,visibility] duration-1000 ease-in-out motion-reduce:transition-none",
+                                current === index ? "visible opacity-100 z-10" : "invisible opacity-0 z-0",
                             )}
                         >
                             <div
@@ -176,19 +183,12 @@ const HomeSlider = () => {
                                     backgroundImage: `url(${tour.coverImage})`,
                                 }}
                             >
-                                {/* Dark overlay with dotted pattern */}
-                                <div className="absolute inset-0 bg-black/40"></div>
-                                <div
-                                    className="absolute inset-0"
-                                    style={{
-                                        backgroundImage: 'radial-gradient(circle, rgba(0, 0, 0, 0.1) 1px, transparent 9px)',
-                                        backgroundSize: '20px 20px',
-                                    }}
-                                ></div>
+                                {/* Dark behind the text, clear over the rest of the photo */}
+                                <div className="absolute inset-0 bg-black/45 md:bg-transparent md:bg-gradient-to-r md:from-black/80 md:via-black/50 md:to-black/5" />
                                 <ContentContainer className="px-4 sm:px-6 lg:px-8 relative flex items-center h-full">
-                                    <div className="relative z-10 p-5 text-white w-full md:w-1/2 text-center md:text-left">
-                                        <h2 className="text-2xl md:text-3xl capitalize [text-shadow:3px_3px_3px_rgb(0_0_0/100%)]">{tour.title}</h2>
-                                        <div className="text-base md:text-lg mt-4 mb-4 [text-shadow:1px_1px_2px_rgb(0_0_0/100%)] tracking-wide line-clamp-3">
+                                    <div className="relative z-10 flex w-full flex-col gap-4 px-6 text-white md:w-1/2 md:px-10">
+                                        <h2 className="text-balance text-4xl font-bold leading-[1.08] lg:text-5xl xl:text-6xl">{tour.title}</h2>
+                                        <div className="line-clamp-3 max-w-xl text-base md:text-lg">
                                             {excerptDisplay != null ? (
                                                 <p className="m-0">{excerptDisplay}</p>
                                             ) : (
@@ -198,13 +198,16 @@ const HomeSlider = () => {
                                                 />
                                             )}
                                         </div>
-                                        <div className="mt-5 relative z-10 flex flex-col sm:flex-row justify-center md:justify-start gap-4 sm:gap-5">
-                                            <Link href={`/tours/${tour.id}`} className="btn btn-primary">
-                                                <Button className="w-full sm:w-auto">View Tour</Button>
-                                            </Link>
-                                            <Link href={`/tours/${tour.id}`} className="btn btn-primary">
-                                                <Button className="w-full sm:w-auto">Book Tour</Button>
-                                            </Link>
+                                        <p className="flex flex-wrap items-baseline gap-x-2 text-lg">
+                                            From <strong className="text-3xl"><Price usd={getTourPricing(tour).displayPrice} /></strong>
+                                        </p>
+                                        <div className="flex flex-wrap gap-3">
+                                            <Button asChild size="lg" className="h-12 px-7 text-base">
+                                                <Link href={`/tours/${tour.id}`}>Book Tour</Link>
+                                            </Button>
+                                            <Button asChild size="lg" className="h-12 bg-white px-7 text-base text-black hover:bg-white/85">
+                                                <Link href={`/tours/${tour.id}`}>View Tour</Link>
+                                            </Button>
                                         </div>
                                     </div>
                                 </ContentContainer>
@@ -214,17 +217,18 @@ const HomeSlider = () => {
                 })}
             </div>
 
-            {/* Vertical dot indicators */}
-            <div className="absolute right-4 top-1/2 -translate-y-1/2 flex flex-col gap-3 z-20">
+            {/* Dots: a row under the text on phones, a column at the right edge on larger screens */}
+            <div className="absolute bottom-5 left-6 z-20 flex items-center gap-1 md:bottom-auto md:left-auto md:right-2 md:top-1/2 md:-translate-y-1/2 md:flex-col">
                 {sortedTours.map((tour: Tour, index: number) => (
                     <button
                         key={tour.id || index}
                         className={cn(
-                            "relative flex items-center justify-center transition-all duration-500 ease-in-out",
+                            "relative flex h-8 w-8 items-center justify-center transition-all duration-500 ease-in-out",
                             current === index ? "scale-110" : "hover:scale-105"
                         )}
                         onClick={() => goTo(index)}
-                        aria-label={`Go to slide ${index + 1}`}
+                        aria-label={`Show ${tour.title}`}
+                        aria-pressed={current === index}
                     >
                         {current === index ? (
                             <div className="h-5 w-5 rounded-full bg-white shadow-glow transition-all duration-500 ease-in"></div>
@@ -235,6 +239,16 @@ const HomeSlider = () => {
                         )}
                     </button>
                 ))}
+                {!reducedMotion && (
+                    <button
+                        type="button"
+                        className="flex h-8 w-8 items-center justify-center text-white"
+                        onClick={() => setUserPaused((prev) => !prev)}
+                        aria-label={userPaused ? "Play slides" : "Pause slides"}
+                    >
+                        {userPaused ? <Play className="h-4 w-4 fill-current" /> : <Pause className="h-4 w-4 fill-current" />}
+                    </button>
+                )}
             </div>
 
             {/* Progress bar */}

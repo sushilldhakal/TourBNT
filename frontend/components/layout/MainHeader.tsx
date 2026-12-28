@@ -75,7 +75,7 @@ export function MainHeader({ onSearchToggle }: MainHeaderProps) {
             <nav
                 ref={headerRef}
                 id="main-header"
-                className={`${isHeaderFixed ? 'fixed top-0 h-[60px]' : 'relative h-[76px]'
+                className={`${isHeaderFixed ? 'fixed top-0 h-[60px] shadow-lg' : 'relative h-[76px]'
                     } z-50 bg-secondary w-full px-5 text-secondary-foreground border-t-2 border-primary transition-all duration-200`}
             >
                 <ContentContainer className="h-full">
@@ -95,11 +95,11 @@ export function MainHeader({ onSearchToggle }: MainHeaderProps) {
                             </button>
                         </div>
 
-                        {/* Logo - Mobile (centered) */}
-                        <div className="flex flex-1 justify-center md:hidden -ml-2">
+                        {/* Logo - Mobile (beside the menu button) */}
+                        <div className="flex flex-1 justify-start pl-9 md:hidden">
                             <Link href="/" className="flex items-center">
                                 <Logo
-                                    width={isHeaderFixed ? 200 : 220}
+                                    width={isHeaderFixed ? 160 : 175}
                                     height={isHeaderFixed ? 50 : 58}
                                     className="transition-all duration-200"
                                 />
@@ -249,7 +249,7 @@ export function MainHeader({ onSearchToggle }: MainHeaderProps) {
                             )}
 
                             {/* Search Icon */}
-                            <button className="ml-3 cursor-pointer" onClick={onSearchToggle}>
+                            <button type="button" aria-label="Search tours" className="ml-1 flex h-11 w-11 cursor-pointer items-center justify-center" onClick={onSearchToggle}>
                                 <Search />
                             </button>
                         </div>

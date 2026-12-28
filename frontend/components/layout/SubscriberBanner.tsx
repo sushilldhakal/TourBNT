@@ -23,7 +23,7 @@ export default function SubscriberBanner({
     return (
         <div
             // Always sticky, but only within the footer's wrapper (see Footer): it slides up behind the footer.
-            className="sticky bottom-0 z-0 w-full min-h-[400px] md:min-h-[500px] flex items-center justify-center"
+            className="sticky bottom-0 z-0 -mt-[26px] w-full min-h-[430px] md:min-h-[526px] pt-[26px] flex items-center justify-center"
             style={{
                 backgroundImage: 'url(/subscriber.jpg)',
                 backgroundSize: 'cover',
@@ -32,17 +32,17 @@ export default function SubscriberBanner({
             }}
         >
             {/* Overlay for better text readability */}
-            <div className="absolute inset-0 bg-primary/80"></div>
+            <div className="absolute inset-0 bg-gradient-to-b from-sky-700/85 to-sky-800/75"></div>
 
             {/* Content */}
             <ContentContainer className="px-4 relative z-10">
                 <div className="flex flex-col items-center justify-center gap-8 text-center">
                     {/* Text */}
-                    <div className="text-primary-foreground">
+                    <div className="text-white">
                         <h3 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-4">
                             Subscribe to Our Newsletter
                         </h3>
-                        <p className="text-primary-foreground/95 text-base md:text-lg lg:text-xl">
+                        <p className="text-white text-base md:text-lg lg:text-xl">
                             Get exclusive travel deals, tips, and destination guides delivered to your inbox!
                         </p>
                     </div>
@@ -53,6 +53,7 @@ export default function SubscriberBanner({
                             <Input
                                 type="email"
                                 placeholder="Enter your email address"
+                                aria-label="Email address"
                                 className="w-full bg-background dark:bg-background border-border text-foreground placeholder:text-muted-foreground h-14 text-base px-6"
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
@@ -61,9 +62,8 @@ export default function SubscriberBanner({
                             <TurnstileWidget />
                             <Button
                                 type="submit"
-                                variant="secondary"
-                                disabled={mutation.isPending}
-                                className="w-full bg-secondary text-secondary-foreground hover:bg-secondary/90 font-semibold h-14 text-base"
+                                                                disabled={mutation.isPending}
+                                className="w-full bg-slate-900 text-white hover:bg-slate-800 font-semibold h-14 text-base"
                             >
                                 {mutation.isPending ? 'Subscribing...' : 'Subscribe Now'}
                             </Button>

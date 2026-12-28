@@ -98,7 +98,7 @@ export default function ContactPage() {
                             <div className="space-y-4">
                                 <div>
                                     <p className="text-sm text-muted-foreground mb-1">Phone</p>
-                                    <p className="font-medium">+61 0433 926 079</p>
+                                    <p className="font-medium">+61 433 926 079</p>
                                 </div>
                                 <div>
                                     <p className="text-sm text-muted-foreground mb-1">Email</p>

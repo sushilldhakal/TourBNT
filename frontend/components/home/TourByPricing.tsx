@@ -1,119 +1,97 @@
 "use client";
 
-import { useHomeFeed } from "@/lib/queries/useHome";
-import Link from "next/link";
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import { Price } from "@/components/common/Price";
 import {
     CarouselWithPlugins,
     CarouselApi,
     CarouselContent,
     CarouselItem,
 } from "@/components/ui/carousel-with-plugins-lazy";
-import type { Tour } from "@/types/types";
-import { Price } from '@/components/common/Price';
+import { useReducedMotion } from "@/lib/hooks/useReducedMotion";
+import { useHomeFeed } from "@/lib/queries/useHome";
+import { getTourPricing } from "@/lib/tourPricing";
+
+// Kept outside the component: new objects on every render would restart the carousel.
+const CAROUSEL_OPTIONS = { align: "start", loop: true, axis: "y", dragFree: true } as const;
+const AUTO_SCROLL = { playOnInit: true, stopOnInteraction: false, stopOnMouseEnter: true, stopOnFocusIn: true, speed: 0.5 };
 
 const TourByPricing = () => {
     const [progress, setProgress] = useState(0);
     const [api, setApi] = useState<CarouselApi | null>(null);
-
+    const reducedMotion = useReducedMotion();
     const { data } = useHomeFeed();
 
     useEffect(() => {
         if (!api) return;
-
-        const handleSelect = () => {
-            setProgress((api.selectedScrollSnap() / (api.scrollSnapList().length - 1)) * 100);
+        const update = () => {
+            const last = api.scrollSnapList().length - 1;
+            setProgress(last > 0 ? (api.selectedScrollSnap() / last) * 100 : 100);
         };
-
-        api.on("select", handleSelect);
-        handleSelect();
-
+        api.on("select", update);
+        api.on("reInit", update);
+        update();
         return () => {
-            api.off("select", handleSelect);
+            api.off("select", update);
+            api.off("reInit", update);
         };
     }, [api]);
 
-    const toursList = data?.tours ?? [];
-    const sortedTours = toursList.length
-        ? [...toursList].sort((a: Tour, b: Tour) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 10)
-        : [];
+    // Tours whose price is really reduced, biggest saving first.
+    const offers = useMemo(() =>
+        (data?.tours ?? [])
+            .map((tour) => ({ tour, pricing: getTourPricing(tour) }))
+            .filter(({ pricing }) => pricing.hasDiscount)
+            .sort((a, b) => b.pricing.discountPercentage - a.pricing.discountPercentage), [data?.tours]);
 
     return (
-        <div className="relative">
-            <div className="mb-6">
-                <h2 className="text-xl font-bold">Offered Tours</h2>
-            </div>
-            <div className="flex flex-row relative">
-                <div className="flex-1 pr-3">
+        <div className="flex h-full flex-col">
+            <h2 className="mb-6 text-2xl font-bold leading-10">Offered Tours</h2>
+            {offers.length === 0 ? (
+                <p className="rounded-xl border bg-card p-6 text-muted-foreground">No offers right now. Check back soon.</p>
+            ) : (
+                <div className="relative min-h-[560px] flex-1">
                     <CarouselWithPlugins
+                        // A new key rebuilds the carousel with or without its auto-scroll plugin.
+                        key={reducedMotion ? "still" : "moving"}
                         setApi={setApi}
-                        opts={{
-                            align: "start",
-                            loop: true,
-                            axis: 'y',
-                            dragFree: true,
-                        }}
-                        autoplayConfig={{ playOnInit: true, delay: 2000 }}
-                        autoScrollConfig={{
-                            playOnInit: true,
-                            stopOnInteraction: false,
-                            stopOnMouseEnter: false,
-                            speed: 0.5,
-                        }}
+                        opts={CAROUSEL_OPTIONS}
+                        autoplayConfig={false}
+                        autoScrollConfig={reducedMotion ? undefined : AUTO_SCROLL}
                         orientation="vertical"
-                        className="w-full"
+                        className="absolute inset-y-0 left-0 right-4 [&_[data-slot=carousel-content]]:h-full"
                     >
-                        <CarouselContent className="-mt-1 h-[600px]">
-                            {sortedTours?.map((tour: Tour, index: number) => (
-                                <CarouselItem key={index} className="pt-1 basis-auto !h-[100px] !max-h-[100px]">
-                                    <Link href={`/tours/${tour.id}`}>
-                                        <div className="flex items-center gap-3 p-3 hover:bg-muted/50 transition rounded-md">
-                                            <div className="relative flex-shrink-0">
-                                                <Image
-                                                    src={tour.coverImage ?? ''}
-                                                    alt={tour.title}
-                                                    width={60}
-                                                    height={60}
-                                                    className="object-cover w-[60px] h-[60px] rounded"
-                                                />
-                                            </div>
-                                            <div className="flex-1 min-w-0 flex justify-between gap-3">
-                                                <div className="flex-1 min-w-0">
-                                                    <h3 className="text-sm font-semibold line-clamp-2 mb-2">
-                                                        {tour.title}
-                                                    </h3>
-                                                    <span className="bg-green-600 text-white text-xs px-2 py-0.5 rounded inline-block">
-                                                        20% Off
-                                                    </span>
-                                                </div>
-                                                <div className="flex flex-col items-end justify-between">
-                                                    <p className="text-xs text-muted-foreground">
-                                                        {Array.isArray(tour.author) && typeof tour.author[0] === 'object' && tour.author[0] && 'name' in tour.author[0]
-                                                            ? (tour.author[0] as { name?: string }).name
-                                                            : typeof tour.author === 'object' && tour.author && 'name' in tour.author
-                                                                ? (tour.author as { name?: string }).name
-                                                                : ''}
-                                                    </p>
-                                                    <p className="text-sm font-bold">
-                                                        <Price usd={tour.price} />
-                                                    </p>
-                                                </div>
-                                            </div>
-                                        </div>
+                        <CarouselContent className="mt-0 h-full">
+                            {offers.map(({ tour, pricing }) => (
+                                <CarouselItem key={tour.id} className="basis-auto pt-0">
+                                    <Link href={`/tours/${tour.id}`} className="group flex h-48 items-center gap-4 border-b">
+                                        <span className="relative h-40 w-32 shrink-0 overflow-hidden rounded-lg bg-muted">
+                                            {tour.coverImage && (
+                                                <Image fill src={tour.coverImage} alt="" sizes="128px" className="object-cover" />
+                                            )}
+                                        </span>
+                                        <span className="flex min-w-0 flex-col items-start gap-2">
+                                            <h3 className="line-clamp-3 font-semibold leading-snug group-hover:text-primary">{tour.title}</h3>
+                                            <span className="rounded bg-green-700 px-2 py-0.5 text-sm font-semibold text-white">
+                                                {pricing.discountPercentage}% Off
+                                            </span>
+                                            <span className="flex flex-wrap items-baseline gap-x-2">
+                                                <strong className="text-xl"><Price usd={pricing.displayPrice} /></strong>
+                                                <s className="text-sm text-muted-foreground"><Price usd={pricing.originalPrice} /></s>
+                                            </span>
+                                        </span>
                                     </Link>
                                 </CarouselItem>
                             ))}
                         </CarouselContent>
                     </CarouselWithPlugins>
+                    <div className="absolute inset-y-0 right-0 w-1 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+                        <div className="w-full rounded-full bg-primary transition-[height] duration-1000" style={{ height: `${progress}%` }} />
+                    </div>
                 </div>
-                <div className="w-1 bg-muted rounded-full overflow-hidden">
-                    <div
-                        className="w-full bg-primary transition-all duration-1000 ease-in-out rounded-full"
-                        style={{ height: `${progress}%` }}
-                    ></div>
-                </div>
-            </div>
+            )}
         </div>
     );
 };
