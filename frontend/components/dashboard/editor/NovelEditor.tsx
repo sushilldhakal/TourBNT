@@ -254,7 +254,7 @@ function NovelEditorCore({
             keydown: (_view: EditorView, event: KeyboardEvent) => handleCommandNavigation(event),
         },
         handlePaste: (view: EditorView, event: ClipboardEvent) => handleImagePaste(view, event, createUploadFn(user?.id || '')),
-        handleDrop: (view: EditorView, event: DragEvent, _slice: Slice, moved: boolean) => handleImageDrop(view, event, moved, createUploadFn(user?.id || '')),
+        handleDrop: (view: EditorView, event: DragEvent, _slice: Slice, moved: unknown) => handleImageDrop(view, event, Boolean(moved), createUploadFn(user?.id || '')),
         attributes: {
             class: cn(
                 "prose prose-lg dark:prose-invert prose-headings:font-title font-default focus:outline-none max-w-full",
