@@ -101,8 +101,8 @@ router.get('/', cacheRoute('destinations', 120), paginationMiddleware(), getAppr
  * @swagger
  * /api/v1/global/destinations:
  *   post:
- *     summary: Create new destination (Admin only)
- *     description: Create a new destination (admin only)
+ *     summary: Create new destination
+ *     description: Suggest a new destination. It waits for an admin's approval (admins and sellers)
  *     tags: [Global]
  *     security:
  *       - bearerAuth: []
@@ -144,14 +144,14 @@ router.get('/', cacheRoute('destinations', 120), paginationMiddleware(), getAppr
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.post('/', authenticate, authorizeRoles('admin'), uploadNone, submitDestination);
+router.post('/', authenticate, authorizeRoles('admin', 'seller'), uploadNone, submitDestination);
 
 /**
  * @swagger
  * /api/v1/global/destinations/{id}:
  *   patch:
- *     summary: Update destination (Admin only)
- *     description: Update a destination (admin only)
+ *     summary: Update destination
+ *     description: Update a destination. Sellers can change only their own, which then goes back for review (admins and sellers)
  *     tags: [Global]
  *     security:
  *       - bearerAuth: []
@@ -201,7 +201,7 @@ router.post('/', authenticate, authorizeRoles('admin'), uploadNone, submitDestin
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.patch('/:id', authenticate, authorizeRoles('admin'), uploadNone, updateDestinationById);
+router.patch('/:id', authenticate, authorizeRoles('admin', 'seller'), uploadNone, updateDestinationById);
 
 /**
  * @swagger

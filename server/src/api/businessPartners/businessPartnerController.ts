@@ -15,7 +15,7 @@ import {
 import { eq, and, ilike, desc, count, inArray, sql } from 'drizzle-orm';
 import { isSingleDestinationType, servesDestination } from './partnerDestinations';
 import { HTTP_STATUS, sendSuccess, sendPaginatedResponse, sendValidationError, sendNotFoundError, sendForbiddenError, handleUnauthorized } from '../../utils/apiResponse';
-import { uploadBusinessDocuments, deleteBusinessDocuments } from '../../services/businessDocumentService';
+import { uploadBusinessPhotos, uploadBusinessDocuments, deleteBusinessDocuments } from '../../services/businessDocumentService';
 import { ensureMediaFolder } from '../../services/mediaFolderService';
 import * as notifications from '../notifications/notificationController';
 import type { BusinessPartnerType } from './businessPartnerTypes';
@@ -111,6 +111,9 @@ export const applyAsBusinessPartner = async (req: Request, res: Response, next: 
 
     const slug = await generateUniqueSlug(name);
 
+    const { logo: _logo, coverImage: _cover, ...papers } = (req.files ?? {}) as Record<string, Express.Multer.File[]>;
+    const photos = await uploadBusinessPhotos(req.files as Record<string, Express.Multer.File[]> | undefined);
+
     const [partner] = await db.insert(businessPartners).values({
       ownerId,
       type,
@@ -123,11 +126,11 @@ export const applyAsBusinessPartner = async (req: Request, res: Response, next: 
       address: address ?? null,
       destinationId,
       details: details ?? null,
+      ...photos,
     }).returning();
 
-    const files = req.files as { [fieldname: string]: Express.Multer.File[] } | undefined;
-    if (files && Object.keys(files).length > 0) {
-      const uploaded = await uploadBusinessDocuments(files);
+    if (Object.keys(papers).length > 0) {
+      const uploaded = await uploadBusinessDocuments(papers);
       if (uploaded.length > 0) {
         await db.insert(businessDocuments).values(uploaded.map((doc) => ({
           businessPartnerId: partner.id,
@@ -255,14 +258,17 @@ export const updateMyBusinessPartner = async (req: Request, res: Response, next:
     const details = req.body.details !== undefined ? parseJson(req.body.details, existing.details) : undefined;
     const destinationId = req.body.destinationId !== undefined ? req.body.destinationId || null : undefined;
 
+    const { logo: _logo, coverImage: _cover, ...papers } = (req.files ?? {}) as Record<string, Express.Multer.File[]>;
+    const photos = await uploadBusinessPhotos(req.files as Record<string, Express.Multer.File[]> | undefined);
+
     const [updated] = await db.update(businessPartners).set({
       name: name ?? existing.name,
       description: description ?? existing.description,
       email: email ?? existing.email,
       phone: phone ?? existing.phone,
       website: website ?? existing.website,
-      logo: logo ?? existing.logo,
-      coverImage: coverImage ?? existing.coverImage,
+      logo: photos.logo ?? logo ?? existing.logo,
+      coverImage: photos.coverImage ?? coverImage ?? existing.coverImage,
       ...(address !== undefined && { address }),
       ...(details !== undefined && { details }),
       ...(destinationId !== undefined && { destinationId }),
@@ -275,9 +281,8 @@ export const updateMyBusinessPartner = async (req: Request, res: Response, next:
     }
     await invalidateBusinessPartner(businessPartnerId);
 
-    const files = req.files as { [fieldname: string]: Express.Multer.File[] } | undefined;
-    if (files && Object.keys(files).length > 0) {
-      const uploaded = await uploadBusinessDocuments(files);
+    if (Object.keys(papers).length > 0) {
+      const uploaded = await uploadBusinessDocuments(papers);
       if (uploaded.length > 0) {
         await db.insert(businessDocuments).values(uploaded.map((doc) => ({
           businessPartnerId,

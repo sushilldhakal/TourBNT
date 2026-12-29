@@ -190,6 +190,10 @@ export const uploadBusinessDocs = multer({
   storage: businessDocsStorage,
   fileFilter: function (req, file, cb) {
     const allowedTypes = ['image/jpeg', 'image/png', 'application/pdf'];
+    // The logo and cover photo are shown on the public listing.
+    if (['logo', 'coverImage'].includes(file.fieldname) && !file.mimetype.startsWith('image/')) {
+      return cb(createHttpError(400, 'Choose a JPG or PNG photo'));
+    }
     if (allowedTypes.includes(file.mimetype) && validateFileType(file.mimetype, file.originalname)) {
       cb(null, true);
     } else {
@@ -205,7 +209,9 @@ export const uploadBusinessDocs = multer({
   { name: 'taxRegistration', maxCount: 3 },
   { name: 'idVerification', maxCount: 3 },
   { name: 'businessLicense', maxCount: 3 },
-  { name: 'other', maxCount: 5 }
+  { name: 'other', maxCount: 5 },
+  { name: 'logo', maxCount: 1 },
+  { name: 'coverImage', maxCount: 1 }
 ]);
 
 // Ad creative image upload (single image per ad).

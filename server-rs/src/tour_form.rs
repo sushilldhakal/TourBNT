@@ -463,6 +463,11 @@ pub fn read(body: &Value, partial: bool) -> Result<TourForm, ApiError> {
         });
         let dates = either(&[&nested["dateRange"], &body["discountDateRange"]]);
         put(&mut discount, "discountDateRange", discount_range(&dates));
+        for name in ["discountCode", "description"] {
+            if is_truthy(&nested[name]) {
+                discount[name] = text(&nested[name]).into();
+            }
+        }
         set("discount", discount);
     }
     let options = either(&[&body["pricingOptions"], &pricing["pricingOptions"]]);
@@ -476,6 +481,9 @@ pub fn read(body: &Value, partial: bool) -> Result<TourForm, ApiError> {
             return Err(ApiError::bad("priceLockDate is not a valid date"));
         }
         set("priceLockDate", time);
+    } else if pricing.get("priceLockDate") == Some(&Value::Null) {
+        // An explicit null takes the date away.
+        set("priceLockDate", Value::Null);
     }
     if is_truthy(&body["dates"])
         && let Some(dates) = tour_dates(&body["dates"])

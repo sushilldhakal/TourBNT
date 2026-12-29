@@ -78,12 +78,12 @@ pub fn routes() -> Router<AppState> {
         "/{id}",
         get(signed_in_detail)
             .put(edit_category)
-            .patch(admin_edit_category)
+            .patch(edit_category)
             .delete(admin_remove),
     );
     let destinations = common(&DESTINATION)
         .route("/country/{country}", get(by_country))
-        .route("/{id}", patch(admin_edit_destination).delete(admin_remove))
+        .route("/{id}", patch(edit_destination).delete(admin_remove))
         .route("/admin/fix-deleted-approved", post(fix_deleted));
     Router::new()
         .nest("/categories", tagged(&CATEGORY, categories))
@@ -103,7 +103,7 @@ async fn remember(kind: &'static Kind, mut request: Request, next: Next) -> Resp
 
 fn common(kind: &Kind) -> Router<AppState> {
     Router::new()
-        .route("/", get(approved).post(admin_submit))
+        .route("/", get(approved).post(submit_as_staff))
         .route("/approved", get(approved))
         .route("/public/{id}", get(detail))
         .route("/available", get(available))
@@ -706,8 +706,8 @@ async fn favorites(user: User, kind: Of, req: Req) -> Reply {
 
 // Suggesting and editing
 
-async fn admin_submit(user: User, kind: Of, req: Req) -> Reply {
-    user.allow(&["admin"])?;
+async fn submit_as_staff(user: User, kind: Of, req: Req) -> Reply {
+    user.allow(&["admin", "seller"])?;
     suggest(&user, &kind, &req).await
 }
 
@@ -874,19 +874,9 @@ async fn new_destination(user: &User, req: &Req) -> Result<Value, ApiError> {
     Ok(db::insert(&req.app.db, "global_destinations", &fields).await?)
 }
 
-/// `PATCH /{id}` is for admins only: Node checks that before the owner's version of the route, so sellers
-/// can't edit a destination at all, and a category only with PUT.
-async fn admin_edit_category(user: User, req: Req) -> Reply {
-    user.allow(&["admin"])?;
-    change_category(&user, &req).await
-}
-
+/// Admins change any category, sellers their own.
 async fn edit_category(user: User, req: Req) -> Reply {
     user.allow(&["admin", "seller"])?;
-    change_category(&user, &req).await
-}
-
-async fn change_category(user: &User, req: &Req) -> Reply {
     let id = req.param("id");
     let current = find(&req.app, &CATEGORY, id)
         .await
@@ -938,12 +928,17 @@ fn waiting_again(fields: &mut Value) {
     }
 }
 
-/// See [`admin_edit_category`] for why this is admins only. The rules for a seller's edit are here for when
-/// that is fixed.
-async fn admin_edit_destination(user: User, req: Req) -> Reply {
-    user.allow(&["admin"])?;
+/// Admins change any destination, sellers their own.
+async fn edit_destination(user: User, req: Req) -> Reply {
+    user.allow(&["admin", "seller"])?;
     let id = req.param("id");
     let current = find(&req.app, &DESTINATION, id).await?;
+    if !user.is_admin() && current["createdBy"] != user.id.as_str() {
+        return Err(refuse(
+            StatusCode::FORBIDDEN,
+            "You can only update destinations you created",
+        ));
+    }
     let position = coordinates(&req)?;
     let absent = NEEDED.iter().filter(|name| !is_truthy(req.field(name)));
     let absent: Vec<Value> = absent
@@ -965,6 +960,7 @@ async fn admin_edit_destination(user: User, req: Req) -> Reply {
         "city",
         "isActive",
         "popularity",
+        "reason",
     ] {
         if let Some(value) = req.sent(name) {
             fields[name] = value.clone();
@@ -977,11 +973,46 @@ async fn admin_edit_destination(user: User, req: Req) -> Reply {
         fields["latitude"] = latitude.into();
         fields["longitude"] = longitude.into();
     }
-    let updated = db::update(&req.app.db, "global_destinations", id, &fields).await?;
-    http::ok(
-        updated.unwrap_or(current),
-        "Destination updated successfully",
-    )
+    // A seller's edit of a live or rejected destination goes back for review, except only switching it on or off.
+    let only_switched = req
+        .sent("isActive")
+        .is_some_and(|active| *active != current["isActive"])
+        && [
+            "name",
+            "description",
+            "coverImage",
+            "country",
+            "region",
+            "city",
+        ]
+        .iter()
+        .all(|name| req.sent(name) == Some(&current[*name]));
+    let status = &current["approvalStatus"];
+    if !user.is_admin() && (*status == "rejected" || *status == "approved" && !only_switched) {
+        waiting_again(&mut fields);
+        fields["approvedBy"] = Value::Null;
+        fields["approvedAt"] = Value::Null;
+        fields["submittedAt"] = http::now().into();
+        sync(
+            &req.app,
+            &DESTINATION,
+            &current,
+            &[
+                ("isApproved", json!(false)),
+                ("approvalStatus", json!("pending")),
+            ],
+        )
+        .await?;
+    }
+    let updated = db::update(&req.app.db, "global_destinations", id, &fields)
+        .await?
+        .unwrap_or(current);
+    let message = if updated["approvalStatus"] == "pending" && !user.is_admin() {
+        "Destination updated and submitted for approval"
+    } else {
+        "Destination updated successfully"
+    };
+    http::ok(updated, message)
 }
 
 async fn set_preferences(user: User, kind: Of, req: Req) -> Reply {
@@ -1190,7 +1221,7 @@ async fn remove_from_list(user: User, kind: Of, req: Req) -> Reply {
     }
     let id = req.param("id");
     let done = |message: &str| answer(&json!({ "success": true, "message": message }));
-    let sql = "select is_approved and approval_status = 'approved' from global_destinations where id = $1 and created_by = $2 and is_active";
+    let sql = "select is_approved and approval_status = 'approved' from global_destinations where id = $1 and created_by = $2 and (is_active or approval_status <> 'approved')";
     let own: Option<bool> = sqlx::query_scalar(sql)
         .bind(id)
         .bind(&user.id)

@@ -42,6 +42,8 @@ const PAPERS: Uploads = Uploads {
         ("idVerification", 3),
         ("businessLicense", 3),
         ("other", 5),
+        ("logo", 1),
+        ("coverImage", 1),
     ],
     types: &["image/jpeg", "image/png", "application/pdf"],
     max_bytes: 10 << 20,
@@ -182,9 +184,32 @@ async fn full(app: &App, partner: Value) -> Result<Value, ApiError> {
     Ok(with_papers(app, vec![partner]).await?.remove(0))
 }
 
+/// The logo and cover photo are shown on the public listing; everything else sent is a private paper.
+const PHOTOS: [&str; 2] = ["logo", "coverImage"];
+
+fn uploads(req: &Req) -> Result<Vec<&http::Upload>, ApiError> {
+    let files = req.uploads(&PAPERS)?;
+    let mut photos = files.iter().filter(|file| PHOTOS.contains(&&*file.field));
+    if photos.any(|photo| !photo.mime.starts_with("image/")) {
+        return Err(ApiError::bad("Choose a JPG or PNG photo"));
+    }
+    Ok(files)
+}
+
+/// Saves the logo and cover photo, and returns their public addresses.
+async fn save_photos(req: &Req, files: &[&http::Upload]) -> Result<Map<String, Value>, ApiError> {
+    let mut saved = Map::new();
+    let photos = files.iter().filter(|file| PHOTOS.contains(&&*file.field));
+    for photo in photos {
+        let stored = storage::save(&req.app, "business-photos", photo).await?;
+        saved.insert(photo.field.to_string(), stored.url.into());
+    }
+    Ok(saved)
+}
+
 /// Saves the papers sent with an application or an edit.
 async fn save_papers(req: &Req, partner: &Value, papers: &[&http::Upload]) -> Result<(), ApiError> {
-    for paper in papers {
+    for paper in papers.iter().filter(|file| !PHOTOS.contains(&&*file.field)) {
         let stored = storage::save(&req.app, "admin/business-documents", paper).await?;
         let fields = json!({ "businessPartnerId": partner["id"], "docType": paper.field, "url": stored.url,
             "publicId": stored.key, "originalFilename": paper.name });
@@ -234,7 +259,7 @@ async fn free_slug(app: &App, name: &str) -> Result<String, ApiError> {
 }
 
 async fn apply(user: User, req: Req) -> Reply {
-    let papers = req.uploads(&PAPERS)?;
+    let papers = uploads(&req)?;
     if !req
         .field("type")
         .as_str()
@@ -249,12 +274,15 @@ async fn apply(user: User, req: Req) -> Reply {
     if !is_truthy(name) {
         return Err(invalid("name", "name is required"));
     }
-    let fields = json!({
+    let mut fields = json!({
         "ownerId": user.id, "type": req.field("type"), "name": name, "slug": free_slug(&req.app, &http::text(name)).await?,
         "description": req.field("description"), "email": req.field("email"), "phone": req.field("phone"), "website": req.field("website"),
         "address": object(req.field("address"), &Value::Null), "destinationId": http::or_null(req.field("destinationId")),
         "details": object(req.field("details"), &Value::Null),
     });
+    for (name, address) in save_photos(&req, &papers).await? {
+        fields[name] = address;
+    }
     let partner = db::insert(&req.app.db, TABLE, &fields).await?;
     save_papers(&req, &partner, &papers).await?;
     created(
@@ -331,7 +359,7 @@ async fn search(req: Req) -> Reply {
 }
 
 async fn edit(user: User, req: Req) -> Reply {
-    let papers = req.uploads(&PAPERS)?;
+    let papers = uploads(&req)?;
     let old = find(&req).await?;
     if !is_owner(&user, &old) {
         return Err(ApiError::forbidden(
@@ -364,6 +392,7 @@ async fn edit(user: User, req: Req) -> Reply {
         let active = *active == json!(true) || *active == "true";
         fields.insert("isActive".into(), active.into());
     }
+    fields.extend(save_photos(&req, &papers).await?);
     let app = &req.app;
     let saved = db::update(&app.db, TABLE, id(&req), &Value::Object(fields)).await?;
     let saved = saved.ok_or(ApiError::NotFound("Business not found"))?;

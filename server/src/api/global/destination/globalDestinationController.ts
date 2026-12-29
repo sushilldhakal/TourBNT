@@ -594,7 +594,7 @@ export const updateDestination = async (req: Request, res: Response) => {
       return res.status(403).json({ success: false, message: 'You can only update destinations you created' });
     }
 
-    const { name, description, coverImage, country, region, city, isActive, popularity, metadata } = req.body;
+    const { name, description, coverImage, country, region, city, isActive, popularity, metadata, reason } = req.body;
     const coordinates = readCoordinates(req.body);
     if (coordinates === null) {
       return res.status(400).json({ success: false, message: 'The map position is not valid. Place the pin on the map again.' });
@@ -638,6 +638,7 @@ export const updateDestination = async (req: Request, res: Response) => {
       longitude: coordinates?.longitude ?? destination.longitude,
       isActive: isActive !== undefined ? isActive : destination.isActive,
       popularity: popularity !== undefined ? popularity : destination.popularity,
+      reason: reason !== undefined ? reason : destination.reason,
       metadata: metadata ?? destination.metadata,
       updatedAt: new Date(),
     };
@@ -985,10 +986,11 @@ export const removeExistingDestinationFromSeller = async (req: Request, res: Res
       return;
     }
 
+    // One that was never approved is not active yet, but is still theirs to take back.
     const [sellerCreatedDestination] = await db
       .select()
       .from(globalDestinations)
-      .where(and(eq(globalDestinations.id, destinationId), eq(globalDestinations.createdBy, sellerId), eq(globalDestinations.isActive, true)))
+      .where(and(eq(globalDestinations.id, destinationId), eq(globalDestinations.createdBy, sellerId), or(eq(globalDestinations.isActive, true), ne(globalDestinations.approvalStatus, 'approved'))))
       .limit(1);
 
     if (sellerCreatedDestination) {

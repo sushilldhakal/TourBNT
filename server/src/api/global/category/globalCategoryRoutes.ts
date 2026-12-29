@@ -101,8 +101,8 @@ router.get('/', cacheRoute('categories', 120), paginationMiddleware(), getApprov
  * @swagger
  * /api/v1/global/categories:
  *   post:
- *     summary: Create new category (Admin only)
- *     description: Create a new category (admin only)
+ *     summary: Create new category
+ *     description: Suggest a new category. It waits for an admin's approval (admins and sellers)
  *     tags: [Global]
  *     security:
  *       - bearerAuth: []
@@ -142,14 +142,14 @@ router.get('/', cacheRoute('categories', 120), paginationMiddleware(), getApprov
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.post('/', authenticate, authorizeRoles('admin'), uploadNone, submitCategory);
+router.post('/', authenticate, authorizeRoles('admin', 'seller'), uploadNone, submitCategory);
 
 /**
  * @swagger
  * /api/v1/global/categories/{id}:
  *   patch:
- *     summary: Update category (Admin only)
- *     description: Update a category (admin only)
+ *     summary: Update category
+ *     description: Update a category. Sellers can change only their own, which then goes back for review (admins and sellers)
  *     tags: [Global]
  *     security:
  *       - bearerAuth: []
@@ -197,7 +197,7 @@ router.post('/', authenticate, authorizeRoles('admin'), uploadNone, submitCatego
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.patch('/:id', authenticate, authorizeRoles('admin'), uploadNone, updateCategoryById);
+router.patch('/:id', authenticate, authorizeRoles('admin', 'seller'), uploadNone, updateCategoryById);
 
 /**
  * @swagger
