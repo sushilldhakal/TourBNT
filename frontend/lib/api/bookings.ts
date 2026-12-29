@@ -334,3 +334,9 @@ export const getBookingInvoice = async (bookingId: string) => {
         throw handleApiError(error, 'fetching invoice');
     }
 };
+
+/** Places left on a departure day (yyyy-MM-dd), or why it can't be booked. */
+export const getDepartureAvailability = async (tourId: string, date: string): Promise<{ available: boolean; remainingCapacity: number; reason?: 'sold_out' | 'logistics_pending' }> => {
+    const response = await api.get(`/tours/${tourId}/availability`, { params: { date } });
+    return response.data.data;
+};

@@ -64,13 +64,13 @@ function isPreviewDiscountActive(discount: PreviewDiscount | undefined, now: Dat
     return true;
 }
 
-/** Applies a discount ONCE to a subtotal (not per unit) — "$X off" / "Y% off" coupon semantics. */
-function applyPreviewDiscount(subtotal: number, discount: PreviewDiscount | undefined, now: Date): number {
-    if (!isPreviewDiscountActive(discount, now)) return subtotal;
+/** One person's price (or the group's) after its discount: "$40 off" comes off each person. */
+function applyPreviewDiscount(price: number, discount: PreviewDiscount | undefined, now: Date): number {
+    if (!isPreviewDiscountActive(discount, now)) return price;
     if (discount!.percentageOrPrice) {
-        return Math.max(0, subtotal * (1 - (discount!.discountPercentage || 0) / 100));
+        return Math.max(0, price * (1 - (discount!.discountPercentage || 0) / 100));
     }
-    return Math.max(0, subtotal - (discount!.discountPrice || 0));
+    return Math.max(0, price - (discount!.discountPrice || 0));
 }
 
 /** The option adults are priced with unless they choose another: the "adult" one, else the first that isn't for children. */
@@ -144,24 +144,16 @@ export function calculateBookingPricingPreview(
 
         const resolvedAdultOption = adultOption || pricingOptions[0];
         adultUnit = resolvedAdultOption?.price || 0;
-        adultSubtotal = applyPreviewDiscount(adultUnit * participants.adults, resolvedAdultOption?.discount, now);
+        adultSubtotal = applyPreviewDiscount(adultUnit, resolvedAdultOption?.discount, now) * participants.adults;
 
         childUnit = childOption ? childOption.price : adultUnit;
-        childSubtotal = childOption
-            ? applyPreviewDiscount(childUnit * participants.children, childOption.discount, now)
-            : applyPreviewDiscount(childUnit * participants.children, resolvedAdultOption?.discount, now);
+        childSubtotal = applyPreviewDiscount(childUnit, (childOption ?? resolvedAdultOption)?.discount, now) * participants.children;
     } else {
         adultUnit = previewBaseUnitPrice(tour);
-        childUnit = adultUnit * DEFAULT_CHILD_PRICE_RATIO;
-
-        const rawSubtotal = adultUnit * participants.adults + childUnit * participants.children;
-        const discountedSubtotal = (tour.saleEnabled && tour.salePrice != null)
-            ? rawSubtotal
-            : applyPreviewDiscount(rawSubtotal, tour.discount, now);
-
-        const ratio = rawSubtotal > 0 ? discountedSubtotal / rawSubtotal : 1;
-        adultSubtotal = adultUnit * participants.adults * ratio;
-        childSubtotal = childUnit * participants.children * ratio;
+        // A sale price already is the discount. Children pay their share of what an adult pays.
+        const unit = tour.saleEnabled && tour.salePrice != null ? adultUnit : applyPreviewDiscount(adultUnit, tour.discount, now);
+        adultSubtotal = unit * participants.adults;
+        childSubtotal = unit * DEFAULT_CHILD_PRICE_RATIO * participants.children;
     }
 
     const infantPrice = 0; // infants travel free — no pricing-option category exists for them today.

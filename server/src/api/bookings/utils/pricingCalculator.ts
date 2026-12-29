@@ -63,13 +63,13 @@ function isDiscountActive(discount: DiscountConfig | undefined, now: Date): bool
   return true;
 }
 
-/** Applies a discount ONCE to a subtotal (not per unit) — matches "$X off" / "Y% off" coupon semantics. */
-function applyDiscountToSubtotal(subtotal: number, discount: DiscountConfig | undefined, now: Date): number {
-  if (!isDiscountActive(discount, now)) return subtotal;
+/** One person's price (or the group's) after its discount: "$40 off" comes off each person, as the tour page shows it. */
+function discounted(price: number, discount: DiscountConfig | undefined, now: Date): number {
+  if (!isDiscountActive(discount, now)) return price;
   if (discount!.percentageOrPrice) {
-    return Math.max(0, subtotal * (1 - amountOf(discount!.discountPercentage) / 100));
+    return Math.max(0, price * (1 - amountOf(discount!.discountPercentage) / 100));
   }
-  return Math.max(0, subtotal - amountOf(discount!.discountPrice));
+  return Math.max(0, price - amountOf(discount!.discountPrice));
 }
 
 /** The tour's flat per-unit price before any per-category pricing options — sale price takes precedence over the discount config. */
@@ -123,7 +123,7 @@ function calculateBasePricing(
     // Flat group price — participant counts don't multiply the price.
     let groupPrice = baseUnitPrice(tour);
     if (!(tour.saleEnabled && tour.salePrice != null)) {
-      groupPrice = applyDiscountToSubtotal(groupPrice, tour.discount as DiscountConfig, now);
+      groupPrice = discounted(groupPrice, tour.discount as DiscountConfig, now);
     }
     groupPrice = cents(groupPrice);
     return {
@@ -156,26 +156,16 @@ function calculateBasePricing(
     }
 
     adultUnit = amountOf(adultOption.price);
-    adultSubtotal = applyDiscountToSubtotal(adultUnit * participants.adults, adultOption.discount, now);
+    adultSubtotal = discounted(adultUnit, adultOption.discount, now) * participants.adults;
 
     childUnit = childOption ? amountOf(childOption.price) : adultUnit;
-    childSubtotal = childOption
-      ? applyDiscountToSubtotal(childUnit * participants.children, childOption.discount, now)
-      : applyDiscountToSubtotal(childUnit * participants.children, adultOption.discount, now);
+    childSubtotal = discounted(childUnit, (childOption ?? adultOption).discount, now) * participants.children;
   } else {
     adultUnit = baseUnitPrice(tour);
-    childUnit = adultUnit * DEFAULT_CHILD_PRICE_RATIO;
-
-    const rawSubtotal = adultUnit * participants.adults + childUnit * participants.children;
-    const discountedSubtotal = (tour.saleEnabled && tour.salePrice != null)
-      ? rawSubtotal
-      : applyDiscountToSubtotal(rawSubtotal, tour.discount as DiscountConfig, now);
-
-    // Split the (possibly discounted) combined subtotal back proportionally
-    // so adultPrice/childPrice remain meaningful line items that sum to the total.
-    const ratio = rawSubtotal > 0 ? discountedSubtotal / rawSubtotal : 1;
-    adultSubtotal = adultUnit * participants.adults * ratio;
-    childSubtotal = childUnit * participants.children * ratio;
+    // A sale price already is the discount. Children pay their share of what an adult pays.
+    const unit = tour.saleEnabled && tour.salePrice != null ? adultUnit : discounted(adultUnit, tour.discount as DiscountConfig, now);
+    adultSubtotal = unit * participants.adults;
+    childSubtotal = unit * DEFAULT_CHILD_PRICE_RATIO * participants.children;
   }
 
   const infantPrice = 0; // infants travel free — no pricing-option category exists for them today.

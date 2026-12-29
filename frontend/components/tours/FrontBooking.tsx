@@ -2,9 +2,9 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { createBooking, quoteBooking, BookingData, type QuotedPricing } from '@/lib/api/bookings';
+import { createBooking, getDepartureAvailability, quoteBooking, BookingData, type QuotedPricing } from '@/lib/api/bookings';
 import { createConversation } from '@/lib/api/conversations';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { Button } from '@/components/ui/button';
@@ -135,6 +135,19 @@ export function FrontBooking({ tourData, prefilledDate }: FrontBookingProps) {
         endDate.setDate(endDate.getDate() + days - 1);
         setDateRange({ from: prefilledDate, to: endDate });
     }
+
+    // Suppliers still have to confirm some departures; say so now, not after the whole form is filled in.
+    const { data: places } = useQuery({
+        queryKey: ['departure-availability', tourData.id, bookingForm.departureDate],
+        queryFn: () => getDepartureAvailability(tourData.id, bookingForm.departureDate),
+        enabled: !!bookingForm.departureDate,
+        staleTime: 15_000,
+    });
+    const dateProblem = !places ? null
+        : places.reason === 'logistics_pending' ? 'This departure is waiting for its hotels, guides or transport to confirm, so it can’t be booked yet. Please pick another date.'
+        : !places.available ? 'This departure is fully booked. Please pick another date.'
+        : bookingForm.adults + bookingForm.children > places.remainingCapacity ? `Only ${places.remainingCapacity} ${places.remainingCapacity === 1 ? 'place is' : 'places are'} left on this date.`
+        : null;
 
     // Calculate pricing — mirrors the server's authoritative calculation
     // (server/src/api/bookings/utils/pricingCalculator.ts) so what the
@@ -498,6 +511,7 @@ return !availableDays.has(format(date, 'yyyy-MM-dd'));
                                 />
                             </PopoverContent>
                         </Popover>
+                        {dateProblem && <p role="alert" className="mt-1 text-sm text-destructive">{dateProblem}</p>}
                     </div>
 
                     {mustChooseOption && adultOptions.length > 1 && (
@@ -676,7 +690,7 @@ return !availableDays.has(format(date, 'yyyy-MM-dd'));
                         className="h-12 w-full text-base font-semibold"
                         size="lg"
                         onClick={handleBookingSubmit}
-                        disabled={bookingMutation.isPending}
+                        disabled={bookingMutation.isPending || !!dateProblem}
                     >
                         {bookingMutation.isPending ? 'Processing...' : 'Book Now'}
                     </Button>

@@ -49,4 +49,14 @@ describe('calculateBookingPricing', () => {
     assert.equal(calculateBookingPricing(ending(12), one, 'full_payment').totalPrice, 90);
     assert.equal(calculateBookingPricing(ending(25), one, 'full_payment').totalPrice, 100);
   });
+
+  it('takes a fixed discount off each person, and off a group once', () => {
+    const discount = { discountEnabled: true, percentageOrPrice: false, discountPrice: 40 };
+    const total = (fields: Partial<Tour>) => calculateBookingPricing(tour(fields), people, 'full_payment').totalPrice;
+    assert.equal(total({ price: 300, discount }), 702); // 2 x 260, and a child at 70%
+    assert.equal(total({ price: 300, discount, pricePerPerson: false }), 260);
+    const option = (id: string, category: string, price: number, d?: object) => ({ id, category, price, discount: d });
+    assert.equal(total({ pricingOptionsEnabled: true, pricingOptions: [option('a', 'adult', 300, discount)] as Tour['pricingOptions'] }), 780);
+    assert.equal(total({ pricingOptionsEnabled: true, pricingOptions: [option('a', 'adult', 300, discount), option('c', 'child', 100)] as Tour['pricingOptions'] }), 620);
+  });
 });
