@@ -6,13 +6,26 @@ import { Button, Field, styles } from '@/components/ui';
 import { radius, space, useTheme } from '@/theme';
 import { addTags } from './logic';
 
-/** Short words, each with its own cross to take it away. */
+/** Short words, each with its own cross to take it away. `value` is read once; give it a `key` to load others. */
 export function TagsField({ label = 'Tags', value, onChange, hint = 'Several at once with commas between them.' }: { label?: string; value: string[]; onChange: (tags: string[]) => void; hint?: string }) {
   const theme = useTheme();
   const [text, setText] = useState('');
+  // What is typed but not added yet already counts, or pressing Save right away would lose it.
+  const [tags, setTags] = useState(value);
+  const type = (typed: string) => {
+    setText(typed);
+    onChange(addTags(tags, typed));
+  };
   const add = (typed: string) => {
-    if (typed.trim()) onChange(addTags(value, typed));
+    const next = addTags(tags, typed);
+    setTags(next);
     setText('');
+    onChange(next);
+  };
+  const remove = (tag: string) => {
+    const next = tags.filter((t) => t !== tag);
+    setTags(next);
+    onChange(addTags(next, text));
   };
   return (
     <View style={{ gap: space.s }}>
@@ -21,11 +34,8 @@ export function TagsField({ label = 'Tags', value, onChange, hint = 'Several at 
           <Field
             label={label}
             value={text}
-            // A comma ends a tag. What is still in the field when it loses focus counts too.
-            onChangeText={(t) => (t.endsWith(',') ? add(t) : setText(t))}
+            onChangeText={(t) => (t.endsWith(',') ? add(t) : type(t))}
             onSubmitEditing={() => add(text)}
-            onEndEditing={() => add(text)}
-            onBlur={() => add(text)}
             submitBehavior="submit"
             returnKeyType="done"
             autoCapitalize="none"
@@ -34,15 +44,15 @@ export function TagsField({ label = 'Tags', value, onChange, hint = 'Several at 
         </View>
         <Button kind="soft" title="Add" disabled={!text.trim()} onPress={() => add(text)} />
       </View>
-      {value.length > 0 ? (
+      {tags.length > 0 ? (
         <View style={[styles.row, { flexWrap: 'wrap' }]}>
-          {value.map((tag) => (
+          {tags.map((tag) => (
             <Pressable
               key={tag}
               accessibilityRole="button"
               accessibilityLabel={`Remove the tag ${tag}`}
               hitSlop={4}
-              onPress={() => onChange(value.filter((t) => t !== tag))}
+              onPress={() => remove(tag)}
               style={[styles.row, { minHeight: 40, borderRadius: radius.full, paddingLeft: space.m, paddingRight: space.s, backgroundColor: theme.sunken, gap: space.xs }]}
             >
               <Text kind="small">{tag}</Text>

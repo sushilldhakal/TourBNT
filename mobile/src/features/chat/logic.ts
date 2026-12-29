@@ -30,10 +30,11 @@ export function chatKind(c: WorkConversation): string {
   if (c.type === 'enquiry') return c.tourId?.title ?? 'Tour question';
   return c.type === 'contact' ? 'Contact form' : 'Direct message';
 }
+/** The API's 'sellers' means everyone who works with TourBNT, not only tour sellers. */
 export const AUDIENCES = [
-  { value: 'all', label: 'Customers and sellers', name: 'All users & sellers' },
-  { value: 'users', label: 'Customers', name: 'All users' },
-  { value: 'sellers', label: 'Sellers', name: 'All sellers' },
+  { value: 'all', label: 'Everyone', text: 'Customers, businesses and admins', name: 'News for everyone' },
+  { value: 'users', label: 'Customers', text: 'Accounts without a business', name: 'News for customers' },
+  { value: 'sellers', label: 'Businesses', text: 'Sellers, hotels, restaurants, guides, transport, advertisers and admins', name: 'News for businesses' },
 ] as const;
 
 /** The calendar day of a moment on this phone, to put a line between days. */

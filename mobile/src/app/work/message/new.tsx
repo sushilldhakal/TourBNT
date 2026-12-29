@@ -40,7 +40,7 @@ function NewMessage() {
   });
   if (user?.roles !== 'admin') return <Screen><Empty icon={Lock} title="Only for admins" text="Admins start conversations. You can answer the ones in your list." /></Screen>;
 
-  const who = AUDIENCES.find((a) => a.value === audience)!.label.toLowerCase();
+  const who = { all: 'everyone', users: 'all customers', sellers: 'all businesses' }[audience];
   const ready = !!text && (kind === 'broadcast' || (people.length > 0 && (kind === 'direct' || !!name.trim())));
   return (
     <Screen
@@ -52,7 +52,7 @@ function NewMessage() {
             disabled={!ready}
             busy={send.isPending}
             onPress={async () => {
-              if (kind !== 'broadcast' || await confirm('Send this announcement?', `It goes to all ${who} at once and can't be taken back.`, 'Send')) send.mutate();
+              if (kind !== 'broadcast' || await confirm('Send this announcement?', `It goes to ${who} at once and can't be taken back.`, 'Send')) send.mutate();
             }}
           />
         </>
@@ -61,7 +61,7 @@ function NewMessage() {
       <Filters value={kind} onChange={(k) => { setKind(k); setPeople(k === 'direct' ? people.slice(0, 1) : people); }} options={[{ value: 'direct', label: 'One person' }, { value: 'group', label: 'Group' }, { value: 'broadcast', label: 'Announcement' }]} />
       {kind === 'broadcast' ? (
         <>
-          <Select label="To" value={audience} onChange={setAudience} options={AUDIENCES.map((a) => ({ value: a.value as Audience, label: a.label }))} />
+          <Select label="To" value={audience} onChange={setAudience} options={AUDIENCES.map((a) => ({ value: a.value as Audience, label: a.label, text: a.text }))} hint={AUDIENCES.find((a) => a.value === audience)!.text} />
           <Field label="Name" value={name} onChangeText={setName} placeholder={AUDIENCES.find((a) => a.value === audience)!.name} hint="People see this in their list." />
           <Toggle label="Allow answers" text="Everyone who gets the announcement also sees the answers." value={replies} onChange={setReplies} />
         </>

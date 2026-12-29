@@ -1135,20 +1135,18 @@ function TargetingTab({ business }: { business: BusinessPartner }) {
 
 function ReviewsTab({ business }: { business: BusinessPartner }) {
     const queryClient = useQueryClient();
-    const [reviews, setReviews] = useState<Array<{ id: string; user?: { name?: string }; rating: number; comment: string; replies?: Array<{ id: string; user?: { name?: string }; comment: string }> }>>([]);
+    const { data } = useQuery({
+        queryKey: ['business-reviews', business.id],
+        queryFn: () => getBusinessReviews(business.id, 'approved'),
+    });
+    const reviews = data?.reviews ?? [];
     const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
-
-    useEffect(() => {
-        getBusinessReviews(business.id, 'approved').then((d: unknown) => {
-            const r = (d as { data?: { reviews?: typeof reviews } })?.data?.reviews ?? [];
-            setReviews(r);
-        }).catch(() => setReviews([]));
-    }, [business.id]);
 
     const replyMutation = useMutation({
         mutationFn: ({ reviewId, comment }: { reviewId: string; comment: string }) => addBusinessReviewReply(reviewId, comment),
         onSuccess: () => {
             toast({ title: 'Reply posted' });
+            setReplyDrafts({});
             queryClient.invalidateQueries({ queryKey: ['business-reviews', business.id] });
         },
         onError: (error: Error) => toast({ title: 'Reply failed', description: error.message, variant: 'destructive' }),

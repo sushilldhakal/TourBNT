@@ -45,12 +45,8 @@ export function CommentItem({ comment: c, about, onAbout, reply, chosen, onChoos
       <Text kind="label" color="primary">{shown}</Text>
     </Pressable>
   );
-  return (
-    <Pressable
-      disabled={!onChoose}
-      accessibilityRole={onChoose ? 'checkbox' : undefined}
-      accessibilityState={onChoose ? { checked: !!chosen } : undefined}
-      onPress={onChoose}
+  const body = (
+    <View
       style={[
         { paddingVertical: space.m, borderBottomWidth: nested ? 0 : 1, borderColor: theme.line },
         nested && { borderLeftWidth: 3, paddingLeft: space.m, marginLeft: space.s, paddingVertical: space.xs, marginTop: space.s },
@@ -64,7 +60,7 @@ export function CommentItem({ comment: c, about, onAbout, reply, chosen, onChoos
           <Text kind="small" color="muted">{ago(c.createdAt)}{c.views ? ` · ${plural(c.views, 'view')}` : ''}</Text>
         </View>
         {!c.approve && <Pill tone="warn" label="Waiting" />}
-        {!onChoose && <More title={`the comment by ${name}`} actions={actions} />}
+        {!onChoose && <More title={`Comment by ${name}`} actions={actions} />}
       </View>
       <Text style={{ marginTop: space.xs }}>{c.text}</Text>
       {!!about && (
@@ -102,6 +98,8 @@ export function CommentItem({ comment: c, about, onAbout, reply, chosen, onChoos
         <Text color="muted">{c.text}</Text>
         <Field label="Your reply" value={text} onChangeText={setText} multiline maxLength={2000} autoFocus hint={reply ?? 'Readers see it at once.'} />
       </Sheet>
-    </Pressable>
+    </View>
   );
+  // A button around the buttons would hide them from screen readers, so only while choosing.
+  return onChoose ? <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: !!chosen }} accessibilityLabel={`${name}: ${c.text}`} onPress={onChoose}>{body}</Pressable> : body;
 }

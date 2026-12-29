@@ -7,12 +7,12 @@ import { setTargeting, updateBusiness } from '@/api/work/partners';
 import { MultiSelect, NumberField } from '@/components/form';
 import { ListRow } from '@/components/ListRow';
 import { Text } from '@/components/Text';
-import { Button, Field, Notice, Screen, SectionTitle } from '@/components/ui';
+import { Button, Field, Loading, Notice, Screen, SectionTitle } from '@/components/ui';
 import type { BusinessType } from '@/lib/access';
 import { isEmail, words } from '@/lib/format';
 import { appendFile, type LocalFile } from '@/lib/upload';
 import { space } from '@/theme';
-import { FormSheet, useSubmit } from './FormSheet';
+import { FormSheet, useFresh, useSubmit } from './FormSheet';
 import { PaperField, PhotoPick } from './FileFields';
 import { MINE, PARTNERS } from './keys';
 import { KINDS, splitList } from './logic';
@@ -36,7 +36,9 @@ const PLACES_HINT: Partial<Record<BusinessType, string>> = {
 };
 const asText = (value: unknown) => (Array.isArray(value) ? value.join(', ') : value == null ? '' : String(value));
 
-export const ProfileTab = ({ business, head }: TabProps) => <BusinessProfile business={business} head={head} />;
+export function ProfileTab({ business, head }: TabProps) {
+  return useFresh(MINE) ? <BusinessProfile business={business} head={head} /> : <Screen>{head}<Loading /></Screen>;
+}
 
 /** What travellers and operators see of a business, and its papers. */
 export function BusinessProfile({ business: b, head }: { business: BusinessPartner; head?: ReactElement }) {

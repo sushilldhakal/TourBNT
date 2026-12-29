@@ -16,7 +16,7 @@ import { appendFile, type LocalFile } from '@/lib/upload';
 import { useSession } from '@/store/session';
 import { radius, space, useTheme } from '@/theme';
 import { PaperField } from './FileFields';
-import { useSubmit } from './FormSheet';
+import { useFresh, useSubmit } from './FormSheet';
 import { PARTNERS } from './keys';
 
 const SELLER_TYPES = [
@@ -47,8 +47,9 @@ const ACCOUNT = [...PARTNERS, 'account'];
 export function ApplySeller() {
   const { ready, user, refresh } = useSession();
   const query = useQuery({ queryKey: ACCOUNT, queryFn: getAccount, enabled: !!user });
+  const fresh = useFresh(ACCOUNT);
   const title = <Stack.Screen options={{ title: 'Become a tour operator' }} />;
-  if (!ready) return <Screen>{title}<Loading /></Screen>;
+  if (!ready || (user && !fresh)) return <Screen>{title}<Loading /></Screen>;
   if (!user) return <Screen>{title}<SignInFirst icon={Building2} title="Sign in to apply" text="You need an account to sell tours." /></Screen>;
   const account = query.data;
   if (account && (!account.sellerStatus || account.sellerStatus === 'none' || account.sellerStatus === 'rejected') && account.roles !== 'seller' && account.roles !== 'admin') {
@@ -77,12 +78,15 @@ export function ApplySeller() {
 
 const textOf = (value: unknown) => (typeof value === 'string' ? value : '');
 
+/** Older applications have types that can't be chosen any more. */
+const known = (options: { value: string }[], value: unknown) => options.find((o) => o.value === value)?.value ?? '';
+
 function Form({ account, onSent }: { account: Account; onSent: () => Promise<void> }) {
   const theme = useTheme();
   const old = account.sellerInfo;
   const [form, setForm] = useState<Record<string, string>>({
-    companyName: textOf(old?.companyName), companyRegistrationNumber: textOf(old?.companyRegistrationNumber), companyType: textOf(old?.companyType),
-    registrationDate: textOf(old?.registrationDate).slice(0, 10), taxId: textOf(old?.taxId), sellerType: textOf(old?.sellerType), website: textOf(old?.website), businessDescription: textOf(old?.businessDescription),
+    companyName: textOf(old?.companyName), companyRegistrationNumber: textOf(old?.companyRegistrationNumber), companyType: known(COMPANY_TYPES, old?.companyType),
+    registrationDate: textOf(old?.registrationDate).slice(0, 10), taxId: textOf(old?.taxId), sellerType: known(SELLER_TYPES, old?.sellerType), website: textOf(old?.website), businessDescription: textOf(old?.businessDescription),
     contactPerson: textOf(old?.contactPerson) || account.name, phone: textOf(old?.phone) || (account.phone ?? ''), alternatePhone: textOf(old?.alternatePhone),
     address: old?.businessAddress?.address ?? '', city: old?.businessAddress?.city ?? '', state: old?.businessAddress?.state ?? '', postalCode: old?.businessAddress?.postalCode ?? '', country: old?.businessAddress?.country || 'Nepal',
     bankName: old?.bankDetails?.bankName ?? '', accountNumber: old?.bankDetails?.accountNumber ?? '', accountHolderName: old?.bankDetails?.accountHolderName ?? '', branchCode: old?.bankDetails?.branchCode ?? '',

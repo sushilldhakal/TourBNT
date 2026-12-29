@@ -166,7 +166,7 @@ export function TargetFields({ home, places, types, onPlaces, onTypes }: { home?
       <MultiSelect
         label="Places"
         options={choices.places.filter((p) => p.value !== home)}
-        value={places}
+        value={places.filter((id) => id !== home)}
         onChange={onPlaces}
         hint={`Tours that go there show your ad.${town ? ` ${town.label}, where you are, is always included.` : ''}`}
       />

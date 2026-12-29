@@ -1,8 +1,19 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { useIsFetching, useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useState } from 'react';
 import { Sheet } from '@/components/Sheet';
 import { Button, Notice } from '@/components/ui';
 import { tell } from '@/lib/dialog';
+
+/** False until this query has the newest answer. A form filled in from the copy saved on the phone would write old values back. */
+export function useFresh(queryKey: string[]) {
+  const loading = useIsFetching({ queryKey }) > 0;
+  const state = useQueryClient().getQueryState(queryKey);
+  const [opened] = useState(Date.now);
+  const [fresh, setFresh] = useState(false);
+  // Newer than the age at which the app reloads a query by itself. Stays true: a later reload must not throw away what is being typed.
+  if (!fresh && !loading && state && (state.dataUpdatedAt > opened - 60_000 || state.status === 'error')) setFresh(true);
+  return fresh;
+}
 
 /** Runs a change, remembers whether it is busy and what went wrong, and reloads the queries that start with these keys. */
 export function useSubmit(...keys: string[][]) {

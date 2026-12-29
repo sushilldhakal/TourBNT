@@ -57,7 +57,7 @@ function Campaign({ ad }: { ad: Advertisement }) {
         <SectionTitle title="Who sees it" action="Change" onAction={() => setEditing(true)} />
         <Card>
           <Lines rows={[
-            ['Extra places', ad.targets?.destinations.map((d) => d.name).join(', ') || 'None'],
+            ['Extra places', ad.targets?.destinations.filter((d) => d.id !== ad.business?.destinationId).map((d) => d.name).join(', ') || 'None'],
             ['Tour types', ad.targets?.categories.map((c) => c.name).join(', ') || 'Any'],
           ]} />
         </Card>

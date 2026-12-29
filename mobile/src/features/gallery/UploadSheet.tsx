@@ -61,7 +61,7 @@ export function UploadSheet({ kind, files, onDone }: { kind: MediaKind; files: L
     <Sheet
       open={files.length > 0}
       onClose={close}
-      title={`Upload ${plural(all.length, names.one, names.many)}`}
+      title={`Upload ${plural(good.length, names.one, names.many)}`}
       footer={<><Button title={busy ? `Uploading ${busy} of ${good.length}` : failed.length ? 'Try again' : 'Upload'} busy={busy > 0} disabled={!good.length} onPress={() => void upload()} />{busy > 0 && <Text center kind="small" color="muted">Uploading {busy} of {good.length}. Keep this open.</Text>}</>}
     >
       <Text kind="small" color="muted">{good.map((f) => f.name).join(', ')}</Text>

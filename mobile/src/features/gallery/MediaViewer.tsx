@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { ChevronLeft, ChevronRight, ExternalLink, FileText, Film, type LucideIcon, Pencil, Share2, Trash2, X } from 'lucide-react-native';
-import { useState } from 'react';
+import { type ComponentRef, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Share, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { deleteMedia, type Media, updateMedia } from '@/api/work/gallery';
@@ -28,11 +28,13 @@ function FullPicture({ url, name, onClose }: { url: string; name: string; onClos
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [large, setLarge] = useState(false);
+  const across = useRef<ComponentRef<typeof ScrollView>>(null);
+  const down = useRef<ComponentRef<typeof ScrollView>>(null);
   const scale = large ? ZOOM : 1;
   return (
     <View style={{ flex: 1, backgroundColor: '#000000' }}>
-      <ScrollView horizontal scrollEnabled={large} contentOffset={{ x: (width * (scale - 1)) / 2, y: 0 }} key={String(large)}>
-        <ScrollView scrollEnabled={large} contentOffset={{ x: 0, y: (height * (scale - 1)) / 2 }}>
+      <ScrollView ref={across} horizontal scrollEnabled={large} onContentSizeChange={() => across.current?.scrollTo({ x: (width * (scale - 1)) / 2, animated: false })}>
+        <ScrollView ref={down} style={{ height }} scrollEnabled={large} onContentSizeChange={() => down.current?.scrollTo({ y: (height * (scale - 1)) / 2, animated: false })}>
           <Pressable accessibilityRole="button" accessibilityLabel={large ? 'Show the whole picture' : 'Zoom in'} onPress={() => setLarge(!large)}>
             <Image source={url} accessibilityLabel={name} contentFit="contain" style={{ width: width * scale, height: height * scale }} />
           </Pressable>
@@ -127,7 +129,7 @@ export function MediaViewer({ items, id, onGo, onClose }: { items: Media[]; id: 
                 </View>
                 <View style={[styles.row, { flexWrap: 'wrap' }]}>
                   <Button kind="soft" icon={Pencil} title="Edit" onPress={() => setEditing(true)} />
-                  <Button kind="soft" icon={Share2} title="Share link" onPress={() => void Share.share({ message: mediaUrl(item) }).catch(() => {})} />
+                  <Button kind="soft" icon={Share2} title="Share" onPress={() => void Share.share({ message: mediaUrl(item) }).catch(() => {})} />
                   <Button kind="danger" icon={Trash2} title="Delete" onPress={() => void remove()} />
                 </View>
                 <Card>
@@ -139,7 +141,7 @@ export function MediaViewer({ items, id, onGo, onClose }: { items: Media[]; id: 
                     ['Dimensions', item.width && item.height ? `${item.width} × ${item.height}` : null],
                     ['Pages', item.pages],
                     ['Uploaded', moment(item.uploadedAt)],
-                    ['File ID', item.publicId],
+                    ['ID', item.publicId],
                     ['Link', mediaUrl(item)],
                   ]} />
                 </Card>

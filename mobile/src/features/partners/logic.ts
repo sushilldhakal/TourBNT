@@ -16,7 +16,7 @@ export const KINDS: Record<BusinessType, Kind> = {
   guesthouse: { label: 'Guesthouse', tab: 'Rooms', units: ROOMS },
   restaurant: { label: 'Restaurant', tab: 'Meals', units: { one: 'meal', many: 'Meals', total: 'Seats', example: 'Dinner', timed: true } },
   guide: { label: 'Guide', tab: 'Free time' },
-  transport: { label: 'Transport', tab: 'Vehicles', units: { one: 'vehicle type', many: 'Vehicle types', total: 'Seats', example: 'Toyota Hiace' } },
+  transport: { label: 'Transport', tab: 'Vehicles', units: { one: 'vehicle type', many: 'Vehicle types', total: 'How many you have', example: 'Toyota Hiace' } },
   advertiser: { label: 'Advertiser', tab: '' },
 };
 

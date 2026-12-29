@@ -4,8 +4,8 @@ import { setTargeting } from '@/api/work/partners';
 import { MultiSelect } from '@/components/form';
 import { QueryView } from '@/components/QueryView';
 import { Text } from '@/components/Text';
-import { Button, Notice, Screen } from '@/components/ui';
-import { useSubmit } from './FormSheet';
+import { Button, Loading, Notice, Screen } from '@/components/ui';
+import { useFresh, useSubmit } from './FormSheet';
 import { businessKey, MINE } from './keys';
 import { useChoices } from './PlaceSelect';
 import type { TabProps } from './Workspace';
@@ -14,11 +14,12 @@ import type { TabProps } from './Workspace';
 export function VisibilityTab({ business, head }: TabProps) {
   // The API only tells the current choice in answer to a change; an empty change changes nothing.
   const query = useQuery({ queryKey: businessKey(business.id, 'targeting'), queryFn: () => setTargeting(business.id, {}) });
+  const fresh = useFresh(businessKey(business.id, 'targeting'));
   return (
     <Screen onRefresh={query.refetch}>
       {head}
       <QueryView query={query}>
-        {(now) => <Form business={business.id} categories={now.categories.map((c) => c.id)} destinations={now.destinations.map((d) => d.id)} />}
+        {(now) => fresh ? <Form business={business.id} categories={now.categories.map((c) => c.id)} destinations={now.destinations.map((d) => d.id)} /> : <Loading />}
       </QueryView>
     </Screen>
   );
