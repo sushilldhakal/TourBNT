@@ -61,6 +61,11 @@ Buttons, inputs, dialogs and the like are in `frontend/components/ui/`.
 - The subscribe drawer is `components/layout/SubscriberBanner.tsx`: it stays fixed behind the footer, which lifts off it like a drawer.
 - The animated header search is `components/search/MenuBarSearch.tsx`; the header is `components/layout/MainHeader.tsx`.
 
+## Tour route map
+
+`components/tours/ItineraryMap.tsx` draws what `server-rs/src/route_map.rs` finds. Pins are numbered by day: 1, 2, 3, or
+1A and 1B when two itinerary entries have the same day label. A place is looked up by its destination name.
+
 ## Website dashboard
 
 - Page title: `DashboardCardHeader` (picks the page's icon from the menu). Numbers: `StatCard`. Status: `StatusBadge`,

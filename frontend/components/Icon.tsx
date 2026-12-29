@@ -19,10 +19,9 @@ const FallbackIcon = () => (
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            border: '1px dashed #ccc',
+            border: '1px dashed currentColor',
             borderRadius: '4px',
-            fontSize: '10px',
-            color: '#666'
+            fontSize: '10px'
         }}
     >
         icon

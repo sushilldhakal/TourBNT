@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { type BlockKind, closeDoc, type EditBlock, hasExtraFormatting, newBlock, openDoc, openLines, typed } from '@/lib/docEdit';
 import { pickPhotos, uploadToGallery } from '@/lib/upload';
-import { font, radius, space, useTheme } from '@/theme';
+import { font, radius, space, TOUCH, useTheme } from '@/theme';
 import { Sheet } from './Sheet';
 import { Text } from './Text';
 import { WritingHelp } from './WritingHelp';
@@ -106,7 +106,7 @@ export function DocEditor({ label, value, onChange, hint, placeholder = 'Write h
       accessibilityState={{ selected: on, disabled: off }}
       disabled={off}
       onPress={press}
-      style={{ width: 44, height: 44, borderRadius: radius.s, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? theme.primarySoft : 'transparent', opacity: off ? 0.3 : 1 }}
+      style={{ width: TOUCH, height: TOUCH, borderRadius: radius.s, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? theme.primarySoft : 'transparent', opacity: off ? 0.3 : 1 }}
     >
       <Icon size={20} color={on ? theme.primary : theme.ink} />
     </Pressable>
@@ -122,7 +122,7 @@ export function DocEditor({ label, value, onChange, hint, placeholder = 'Write h
           {tool('Italic', Italic, () => wrap('*'), false, !writable)}
           {tool('Link', Link, () => setLink({ words: writable ? current.text.slice(selection.start, selection.end) : '', href: 'https://' }), false, !writable)}
           {KINDS.map(([kind, name, Icon]) => tool(name, Icon, () => current && writable && replace(at, [{ ...current, kind }]), current?.kind === kind, !writable))}
-          {busy ? <ActivityIndicator color={theme.primary} style={{ width: 44 }} /> : tool('Add photos', ImagePlus, addPhotos)}
+          {busy ? <ActivityIndicator color={theme.primary} style={{ width: TOUCH }} /> : tool('Add photos', ImagePlus, addPhotos)}
           {tool('Writing help', Sparkles, () => setHelping(true), false, !writable)}
           {tool('Move up', ArrowUp, () => move(-1), false, at <= 0)}
           {tool('Move down', ArrowDown, () => move(1), false, at < 0 || at === blocks.length - 1)}

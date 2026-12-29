@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Star, MapPin } from 'lucide-react';
 import { useApprovedDestinations } from '@/lib/queries';
 import type { Itinerary } from '@/types/types';
-import { formatDate, formatTime } from '@/lib/tourUtils';
+import { formatDate, formatTime, itineraryLabels } from '@/lib/tourUtils';
 import { cn } from '@/lib/utils';
 import {
     Accordion,
@@ -78,6 +78,7 @@ export function ItineraryAccordion({ itinerary, outline, destinations }: Itinera
         );
     }
 
+    const labels = itineraryLabels(itinerary);
     const allOpen = activeDay.length === itinerary.length;
 
     return (
@@ -141,14 +142,14 @@ export function ItineraryAccordion({ itinerary, outline, destinations }: Itinera
                                     )}
                                     aria-hidden="true"
                                 >
-                                    <span className="font-bold text-sm">{index + 1}</span>
+                                    <span className="font-bold text-sm">{labels[index]}</span>
                                 </div>
 
                                 {/* Accordion content */}
                                 <div className="flex-1 min-w-0">
                                     <AccordionTrigger
                                         className="hover:no-underline py-2 sm:py-3"
-                                        aria-label={`Day ${index + 1}: ${day.title}`}
+                                        aria-label={`Day ${labels[index]}: ${day.title}`}
                                     >
                                         <div className="text-left">
                                             <h4 className="font-semibold text-base sm:text-lg">{day.title}</h4>

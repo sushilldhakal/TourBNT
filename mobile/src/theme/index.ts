@@ -13,7 +13,7 @@ const light = {
   line: '#C4DCE7',
   primary: '#0A72B0',
   onPrimary: '#FFFFFF',
-  primarySoft: '#DDEFF9',
+  primarySoft: '#E6F4FB',
   danger: '#B3261E',
   dangerSoft: '#FBE4E1',
   good: '#166534',

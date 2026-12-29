@@ -13,7 +13,7 @@ import { Button, Field, Notice, Screen, SectionTitle } from '@/components/ui';
 import { SITE_URL } from '@/lib/config';
 import { ago } from '@/lib/format';
 import { useSession } from '@/store/session';
-import { space, useTheme } from '@/theme';
+import { space, TOUCH, useTheme } from '@/theme';
 
 function Comment({ comment, depth = 0 }: { comment: PostComment; depth?: number }) {
   const theme = useTheme();
@@ -61,7 +61,7 @@ export default function Post() {
           <Stack.Screen
             options={{
               headerRight: () => (
-                <Pressable accessibilityRole="button" accessibilityLabel="Share this story" onPress={() => void Share.share({ message: `${post.title}\n${SITE_URL}/blog/${post.id}` }).catch(() => {})} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+                <Pressable accessibilityRole="button" accessibilityLabel="Share this story" onPress={() => void Share.share({ message: `${post.title}\n${SITE_URL}/blog/${post.id}` }).catch(() => {})} style={{ width: TOUCH, height: TOUCH, alignItems: 'center', justifyContent: 'center' }}>
                   <Share2 size={22} color={theme.ink} />
                 </Pressable>
               ),

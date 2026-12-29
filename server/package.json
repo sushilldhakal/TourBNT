@@ -1,14 +1,9 @@
 {
   "name": "server",
   "version": "1.0.0",
-  "description": "node server Rest API",
-  "main": "server.ts",
+  "description": "Database schema, migrations and admin scripts. The API is server-rs.",
   "scripts": {
-    "prebuild": "rm -rf dist",
-    "dev": "nodemon server.ts",
-    "build": "tsc --project tsconfig.build.json",
     "lint": "eslint .",
-    "start": "ts-node-dev server.ts",
     "create-admin": "ts-node src/scripts/createAdmin.ts",
     "diagnose:latency": "ts-node -T src/scripts/diagnoseLatency.ts",
     "seed:demo": "ts-node -T src/scripts/seedDemoData.ts",
@@ -20,7 +15,8 @@
     "db:migrate": "tsx src/db/migrate.ts",
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
-    "test": "tsx --test src/api/operations/epgProjection.test.ts src/api/operations/partnerEpg.test.ts src/api/tours/services/openSlotDates.test.ts src/api/tours/services/withdrawalEvidence.test.ts src/api/ai/aiRouter.test.ts src/api/bookings/services/travellerView.test.ts src/api/bookings/utils/pricingCalculator.test.ts src/utils/requestSafety.test.ts"
+    "test": "tsx --test src/api/bookings/utils/pricingCalculator.test.ts",
+    "typecheck": "tsc --noEmit"
   },
   "keywords": [
     "rest",
@@ -32,64 +28,26 @@
   "devDependencies": {
     "@eslint/js": "^9.39.0",
     "@types/bcrypt": "^5.0.2",
-    "@types/compression": "^1.8.1",
-    "@types/cookie-parser": "^1.4.10",
-    "@types/cors": "^2.8.17",
     "@types/express": "^4.17.21",
-    "@types/jsonwebtoken": "^9.0.6",
-    "@types/multer": "^1.4.13",
     "@types/node": "^20.14.9",
-    "@types/swagger-jsdoc": "^6.0.4",
-    "@types/swagger-ui-express": "^4.1.8",
     "drizzle-kit": "^0.31.11",
     "eslint": "^9.39.0",
-    "fast-check": "^4.4.0",
     "globals": "^15.7.0",
-    "nodemon": "^3.1.4",
     "ts-node": "^10.9.2",
-    "ts-node-dev": "^2.0.0",
     "tsx": "^4.19.2",
     "typescript": "^5.5.3",
     "typescript-eslint": "^8.46.0"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1141.0",
-    "@sentry/node": "^11.4.0",
-    "@simplewebauthn/server": "^13.3.3",
     "@tourbnt/shared": "*",
-    "@types/express-fileupload": "^1.5.0",
-    "@types/nodemailer": "^6.4.15",
     "bcrypt": "^5.1.1",
-    "compression": "^1.8.2",
-    "cookie-parser": "^1.4.7",
-    "cors": "^2.8.5",
     "dotenv": "^16.4.5",
     "drizzle-orm": "^0.45.3",
-    "express": "^4.19.2",
-    "express-rate-limit": "^7.4.0",
-    "express-validator": "^7.1.0",
-    "google-auth-library": "^11.1.0",
-    "googleapis": "^140.0.1",
-    "helmet": "^8.3.0",
     "http-errors": "^2.0.0",
     "ioredis": "^6.0.0",
-    "jsonwebtoken": "^9.0.2",
-    "multer": "^2.0.2",
-    "nodemailer": "^7.0.11",
-    "openai": "^4.55.0",
-    "postgres": "^3.4.5",
-    "rate-limit-redis": "^4.2.0",
-    "swagger-jsdoc": "^6.2.8",
-    "swagger-ui-express": "^5.0.1"
-  },
-  "overrides": {
-    "@types/express-serve-static-core": "^4.17.31"
+    "postgres": "^3.4.5"
   },
   "engines": {
     "node": ">=18.0.0"
-  },
-  "resolutions": {
-    "@types/express-serve-static-core": "4.17.31",
-    "@types/multer": "1.4.11"
   }
 }

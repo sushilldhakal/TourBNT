@@ -163,7 +163,7 @@ export function SectionTitle({ title, action, onAction, icon: Icon }: { title: s
       {Icon && <Icon size={22} color={theme.primary} />}
       <Text kind="heading" style={{ flex: 1 }}>{title}</Text>
       {action && onAction && (
-        <Pressable accessibilityRole="button" accessibilityLabel={`${action}: ${title}`} onPress={onAction} hitSlop={12}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`${action}: ${title}`} onPress={onAction} hitSlop={14}>
           <Text kind="label" color="primary">{action}</Text>
         </Pressable>
       )}

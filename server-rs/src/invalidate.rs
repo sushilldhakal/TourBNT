@@ -1,4 +1,4 @@
-//! Clears cached replies after a write, with the same rules as `server/src/services/cacheInvalidation.ts`.
+//! Clears cached replies after a write, and the scripts in `server/` use the same rules (`server/src/services/cacheInvalidation.ts`).
 //! A failure is only logged: the entries then run out by themselves.
 
 use crate::{app::App, catalog};

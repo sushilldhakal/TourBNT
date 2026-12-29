@@ -274,7 +274,7 @@ export function SearchField({ value, onChange, placeholder = 'Search' }: { value
         returnKeyType="search"
         style={{ flex: 1, minWidth: 0, height: TOUCH, fontFamily: font.regular, fontSize: 16, color: theme.ink, outlineWidth: 0 }}
       />
-      {!!value && <Pressable accessibilityRole="button" accessibilityLabel="Clear" hitSlop={12} onPress={() => onChange('')}><X size={18} color={theme.muted} /></Pressable>}
+      {!!value && <Pressable accessibilityRole="button" accessibilityLabel="Clear" hitSlop={15} onPress={() => onChange('')}><X size={18} color={theme.muted} /></Pressable>}
     </View>
   );
 }

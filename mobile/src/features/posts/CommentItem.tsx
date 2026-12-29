@@ -64,7 +64,7 @@ export function CommentItem({ comment: c, about, onAbout, reply, chosen, onChoos
       </View>
       <Text style={{ marginTop: space.xs }}>{c.text}</Text>
       {!!about && (
-        <Pressable accessibilityRole="link" disabled={!onAbout || !!onChoose} onPress={onAbout} style={{ minHeight: 32, justifyContent: 'center' }}>
+        <Pressable accessibilityRole="link" disabled={!onAbout || !!onChoose} hitSlop={8} onPress={onAbout} style={{ minHeight: 32, justifyContent: 'center' }}>
           <Text kind="small" color="muted" numberOfLines={1}>{c.parentId ? 'Reply on ' : 'On '}<Text kind="small" color="primary">{about}</Text></Text>
         </Pressable>
       )}

@@ -473,8 +473,12 @@ export interface TourRouteStop {
     place: string;
     lat: number;
     lng: number;
-    /** Meal / hotel with no stored location: drawn beside the day's town, not at its real address. */
+    /** The itinerary entry's title (day locations only). */
+    title?: string;
+    /** The place itself could not be found: this is the town or region it is in. */
     approximate?: boolean;
+    /** That day's restaurants and hotels with no address on file, so without a pin of their own. */
+    partners?: { kind: 'meal' | 'stay'; name: string }[];
 }
 
 export interface TourRouteDay {
