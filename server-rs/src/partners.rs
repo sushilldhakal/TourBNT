@@ -635,7 +635,7 @@ async fn tours(req: Req) -> Reply {
 
 // Capacity
 
-const NOT_NEGATIVE: &str = "Must be a non-negative number";
+const NOT_NEGATIVE: &str = "Must be a whole number of 0 or more";
 
 /// A number field that may be left out.
 fn amount(req: &Req, name: &'static str) -> Result<Option<Value>, ApiError> {

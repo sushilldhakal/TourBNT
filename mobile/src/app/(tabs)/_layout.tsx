@@ -1,11 +1,13 @@
 import { Tabs } from 'expo-router/js-tabs';
 import { Compass, Heart, House, LayoutDashboard, Luggage, UserRound } from 'lucide-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isStaff } from '@/lib/access';
 import { useSession } from '@/store/session';
 import { font, useTheme } from '@/theme';
 
 export default function TabsLayout() {
   const theme = useTheme();
+  const { bottom } = useSafeAreaInsets();
   // Businesses get their dashboard; a traveller's own two tabs make room for it.
   const staff = isStaff(useSession().user?.roles);
   return (
@@ -14,8 +16,9 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: theme.primary,
         tabBarInactiveTintColor: theme.muted,
-        tabBarStyle: { backgroundColor: theme.surface, borderTopColor: theme.line },
-        tabBarLabelStyle: { fontFamily: font.medium, fontSize: 12 },
+        // Mukta is a tall font: its labels don't fit the default 49.
+        tabBarStyle: { backgroundColor: theme.surface, borderTopColor: theme.line, height: 58 + bottom },
+        tabBarLabelStyle: { fontFamily: font.medium, fontSize: 12, lineHeight: 18 },
       }}
     >
       <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: ({ color, size }) => <House color={color} size={size} /> }} />
