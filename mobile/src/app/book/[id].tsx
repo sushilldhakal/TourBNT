@@ -226,6 +226,7 @@ function BookingForm({ tour }: { tour: Tour }) {
           {places.data && (places.data.available
             ? <Notice tone="good">{places.data.remainingCapacity < 20 ? `${plural(places.data.remainingCapacity, 'place')} left on this date.` : 'There are free places on this date.'}</Notice>
             : <Notice tone="warn">{places.data.reason === 'logistics_pending' ? 'The operator is still arranging this date. Pick another day, or ask them about it.' : 'This date is full. Pick another day.'}</Notice>)}
+          {places.data?.available === false && <Button kind="soft" title="Ask the operator" onPress={() => router.push({ pathname: '/contact', params: { tourId: tour.id, tourTitle: tour.title } })} />}
         </>
       )}
 

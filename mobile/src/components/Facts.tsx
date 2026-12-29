@@ -9,8 +9,8 @@ export function Facts({ rows, total, wideLabels }: { wideLabels?: boolean; rows:
     <View style={{ gap: space.s }}>
       {rows.filter(([, value]) => value).map(([label, value]) => (
         <View key={label} style={{ flexDirection: 'row', gap: space.l }}>
-          <Text color="muted" style={{ flex: wideLabels ? 3 : 2 }}>{label}</Text>
-          <Text style={{ flex: wideLabels ? 1 : 3, minWidth: 0, textAlign: 'right' }}>{value}</Text>
+          <Text color="muted" style={wideLabels ? { flex: 3 } : { maxWidth: '45%' }}>{label}</Text>
+          <Text style={{ flex: 1, minWidth: 0, textAlign: 'right' }}>{value}</Text>
         </View>
       ))}
       {total && (
