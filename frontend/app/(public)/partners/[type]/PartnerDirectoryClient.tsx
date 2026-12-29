@@ -13,7 +13,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { searchBusinessPartners, BusinessPartnerType } from '@/lib/api/businessPartners';
 import { notFound } from 'next/navigation';
 
-const TYPE_LABELS: Record<string, string> = {
+export const PARTNER_TYPE_LABELS: Record<string, string> = {
     guide: 'Tour Guides',
     hotel: 'Hotels',
     guesthouse: 'Guesthouses',
@@ -26,7 +26,7 @@ export function PartnerDirectoryClient() {
     const { type } = useParams<{ type: string }>();
     const [q, setQ] = useState('');
 
-    if (!TYPE_LABELS[type]) {
+    if (!PARTNER_TYPE_LABELS[type]) {
         notFound();
     }
 
@@ -40,9 +40,9 @@ export function PartnerDirectoryClient() {
     return (
         <>
             <PageBanner
-                title={TYPE_LABELS[type]}
-                subtitle={`Verified ${TYPE_LABELS[type].toLowerCase()} on TourBNT, reviewed by real travelers.`}
-                crumbs={[{ label: TYPE_LABELS[type] }]}
+                title={PARTNER_TYPE_LABELS[type]}
+                subtitle={`Verified ${PARTNER_TYPE_LABELS[type].toLowerCase()} on TourBNT, reviewed by real travelers.`}
+                crumbs={[{ label: PARTNER_TYPE_LABELS[type] }]}
             />
             <PageBody>
             <div className="relative mb-8 max-w-md">
@@ -52,7 +52,7 @@ export function PartnerDirectoryClient() {
 
             {isLoading && <p className="text-muted-foreground">Loading...</p>}
             {!isLoading && partners.length === 0 && (
-                <EmptyState icon={Search} title={`No ${TYPE_LABELS[type].toLowerCase()} found yet`} />
+                <EmptyState icon={Search} title={`No ${PARTNER_TYPE_LABELS[type].toLowerCase()} found yet`} />
             )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">

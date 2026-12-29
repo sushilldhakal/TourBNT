@@ -39,7 +39,7 @@ export function Price({ tour }: { tour: Parameters<typeof cardPrice>[0] & { pric
   return (
     <Text kind="small" color="muted">
       {was != null && <><Text kind="small" color="muted" style={{ textDecorationLine: 'line-through' }}>{money(was)}</Text>{'  '}</>}
-      <Text kind="heading" color={was != null ? 'good' : 'ink'}>{money(price)}</Text>
+      <Text kind="figure" color={was != null ? 'good' : 'ink'}>{money(price)}</Text>
       {tour.pricePerPerson === false ? ' per group' : ' per person'}
     </Text>
   );

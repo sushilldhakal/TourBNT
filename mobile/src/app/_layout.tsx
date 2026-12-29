@@ -1,10 +1,16 @@
-import { Mukta_400Regular, Mukta_500Medium, Mukta_700Bold, Mukta_800ExtraBold, useFonts } from '@expo-google-fonts/mukta';
+import { Fraunces_700Bold } from '@expo-google-fonts/fraunces/700Bold';
+import { NunitoSans_400Regular } from '@expo-google-fonts/nunito-sans/400Regular';
+import { NunitoSans_600SemiBold } from '@expo-google-fonts/nunito-sans/600SemiBold';
+import { NunitoSans_700Bold } from '@expo-google-fonts/nunito-sans/700Bold';
+import { NunitoSans_800ExtraBold } from '@expo-google-fonts/nunito-sans/800ExtraBold';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { DarkTheme, DefaultTheme, type ErrorBoundaryProps, SplashScreen, Stack, ThemeProvider } from 'expo-router';
+import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { TriangleAlert } from 'lucide-react-native';
 import { useEffect } from 'react';
 import { View } from 'react-native';
+import { PlainHeadings } from '@/components/Text';
 import { Empty } from '@/components/ui';
 import { persistOptions, queryClient } from '@/lib/query';
 import { SessionProvider } from '@/store/session';
@@ -26,7 +32,7 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
 
 export default function RootLayout() {
   const theme = useTheme();
-  const [loaded, error] = useFonts({ Mukta_400Regular, Mukta_500Medium, Mukta_700Bold, Mukta_800ExtraBold });
+  const [loaded, error] = useFonts({ Fraunces_700Bold, NunitoSans_400Regular, NunitoSans_600SemiBold, NunitoSans_700Bold, NunitoSans_800ExtraBold });
   const ready = loaded || !!error;
   useEffect(() => {
     if (ready) void SplashScreen.hideAsync();
@@ -40,6 +46,8 @@ export default function RootLayout() {
         <ThemeProvider value={{ ...base, colors: { ...base.colors, primary: theme.primary, background: theme.bg, card: theme.bg, text: theme.ink, border: theme.line } }}>
           <StatusBar style="auto" />
           <Stack
+            // The dashboard uses the plain font for headings, as on the website.
+            screenLayout={({ route, children }) => <PlainHeadings value={route.name.startsWith('work/')}>{children}</PlainHeadings>}
             screenOptions={{
               headerBackButtonDisplayMode: 'minimal',
               headerShadowVisible: false,

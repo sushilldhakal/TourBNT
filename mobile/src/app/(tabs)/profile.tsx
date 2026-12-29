@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { type Href, router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { Bell, Briefcase, Building2, FileText, Heart, Hotel, KeyRound, LayoutDashboard, LogOut, MessageCircle, Newspaper, PenLine, Star, Trash2, UserRound, LifeBuoy } from 'lucide-react-native';
+import { Bell, Briefcase, Building2, FileText, Handshake, Heart, Hotel, KeyRound, LayoutDashboard, LifeBuoy, LogOut, MessageCircle, Newspaper, PenLine, Star, Trash2, UserRound } from 'lucide-react-native';
 import { useState } from 'react';
 import { View } from 'react-native';
 import * as Api from '@/api';
@@ -78,7 +78,7 @@ export default function Profile() {
       )}
       {user && user.roles !== 'admin' && (
         <View>
-          <SectionTitle title="Work with TourBNT" />
+          <SectionTitle icon={Handshake} title="Work with TourBNT" />
           {user.roles !== 'seller' && <ListRow icon={Briefcase} title="Sell your tours" text="Apply as a tour operator" onPress={() => router.push('/apply-seller')} />}
           <ListRow icon={Hotel} title="List your business" text="Hotel, restaurant, guide, transport or advertising" onPress={() => router.push('/apply-partner')} />
         </View>

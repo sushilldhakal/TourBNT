@@ -156,9 +156,11 @@ export function Chip({ label, on, onPress, icon: Icon }: { label: string; on?: b
   );
 }
 
-export function SectionTitle({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
+export function SectionTitle({ title, action, onAction, icon: Icon }: { title: string; action?: string; onAction?: () => void; icon?: LucideIcon }) {
+  const theme = useTheme();
   return (
     <View style={styles.row}>
+      {Icon && <Icon size={22} color={theme.primary} />}
       <Text kind="heading" style={{ flex: 1 }}>{title}</Text>
       {action && onAction && (
         <Pressable accessibilityRole="button" accessibilityLabel={`${action}: ${title}`} onPress={onAction} hitSlop={12}>

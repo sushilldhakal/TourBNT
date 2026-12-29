@@ -16,7 +16,6 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: theme.primary,
         tabBarInactiveTintColor: theme.muted,
-        // Mukta is a tall font: its labels don't fit the default 49.
         tabBarStyle: { backgroundColor: theme.surface, borderTopColor: theme.line, height: 58 + bottom },
         tabBarLabelStyle: { fontFamily: font.medium, fontSize: 12, lineHeight: 18 },
       }}

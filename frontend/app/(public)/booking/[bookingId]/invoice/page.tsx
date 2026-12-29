@@ -7,7 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { ArrowLeft, Printer } from 'lucide-react';
 import { LoadingState } from '@/components/common/LoadingState';
-import { Badge } from '@/components/ui/badge';
+import { StatusPill } from '@/components/common/StatusPill';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -22,12 +22,10 @@ const PAYMENT_TERMS: Record<BookingInvoice['paymentType'], string> = {
     pay_on_arrival: 'Pay on arrival',
 };
 
-function paymentBadge(inv: BookingInvoice): { label: string; variant: 'default' | 'secondary' | 'destructive' | 'outline' } {
-    if (inv.status === 'cancelled') return { label: inv.paymentStatus === 'refunded' ? 'Cancelled · refunded' : 'Cancelled', variant: 'destructive' };
-    if (inv.paymentStatus === 'paid') return { label: 'Paid', variant: 'default' };
-    if (inv.paymentStatus === 'partial') return { label: 'Part paid', variant: 'outline' };
-    if (inv.paymentStatus === 'refunded') return { label: 'Refunded', variant: 'secondary' };
-    return { label: 'Unpaid', variant: 'secondary' };
+function paymentPill(inv: BookingInvoice): { status: string; label: string } {
+    if (inv.status === 'cancelled') return { status: 'cancelled', label: inv.paymentStatus === 'refunded' ? 'Cancelled, refunded' : 'Cancelled' };
+    const labels: Record<string, string> = { paid: 'Paid', partial: 'Part paid', refunded: 'Refunded' };
+    return { status: inv.paymentStatus, label: labels[inv.paymentStatus] ?? 'Unpaid' };
 }
 
 /** A booking's invoice for the traveller. Printable (Print / Save as PDF). */
@@ -45,7 +43,7 @@ export default function InvoicePage({ params }: { params: Promise<{ bookingId: s
             </div>
 
             {isLoading ? <LoadingState>Loading the invoice…</LoadingState> : error || !inv ? (
-                <p className="text-destructive">{(error as Error)?.message ?? 'Invoice not found.'}</p>
+                <p role="alert" className="rounded-xl border border-dashed bg-secondary/40 px-6 py-14 text-center text-destructive">{(error as Error)?.message ?? 'Invoice not found.'}</p>
             ) : (
                 <Card data-print-root className="rounded-xl shadow-none">
                     <CardContent className="p-6 sm:p-8 space-y-8">
@@ -58,7 +56,7 @@ export default function InvoicePage({ params }: { params: Promise<{ bookingId: s
                             <div className="text-sm sm:text-right space-y-0.5">
                                 <p><span className="text-muted-foreground">Issued:</span> {day(inv.issuedAt)}</p>
                                 <p><span className="text-muted-foreground">Booking:</span> <span className="font-mono">{inv.bookingReference}</span></p>
-                                <p><Badge variant={paymentBadge(inv).variant}>{paymentBadge(inv).label}</Badge></p>
+                                <p className="pt-1"><StatusPill {...paymentPill(inv)} /></p>
                             </div>
                         </div>
 
@@ -83,7 +81,7 @@ export default function InvoicePage({ params }: { params: Promise<{ bookingId: s
                             )}
                         </div>
 
-                        <div className="text-sm rounded-lg border border-border p-4 grid gap-3 sm:grid-cols-3">
+                        <div className="grid gap-4 rounded-xl bg-secondary/60 p-5 text-sm sm:grid-cols-3">
                             <div><p className="text-xs text-muted-foreground">Tour</p><p className="font-medium">{inv.tour.title}</p>{inv.tour.code && <p className="text-xs text-muted-foreground font-mono">{inv.tour.code}</p>}</div>
                             <div><p className="text-xs text-muted-foreground">Departure</p><p className="font-medium">{formatCalendarDay(inv.departureDate, 'd MMM yyyy')}</p></div>
                             <div><p className="text-xs text-muted-foreground">Payment terms</p><p className="font-medium">{PAYMENT_TERMS[inv.paymentType] ?? inv.paymentType}</p></div>
@@ -94,41 +92,44 @@ export default function InvoicePage({ params }: { params: Promise<{ bookingId: s
                                 <TableHeader>
                                     <TableRow>
                                         <TableHead>Description</TableHead>
-                                        <TableHead className="text-right">Qty</TableHead>
-                                        <TableHead className="text-right">Unit price</TableHead>
+                                        <TableHead className="hidden text-right sm:table-cell">Qty</TableHead>
+                                        <TableHead className="hidden text-right sm:table-cell">Unit price</TableHead>
                                         <TableHead className="text-right">Amount</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
                                     {inv.lines.map((l, i) => (
                                         <TableRow key={i}>
-                                            <TableCell>{l.description}</TableCell>
-                                            <TableCell className="text-right tabular-nums">{l.quantity}</TableCell>
-                                            <TableCell className="text-right tabular-nums">{money(l.unitPrice, inv.currency)}</TableCell>
+                                            <TableCell className="whitespace-normal">
+                                                {l.description}
+                                                <span className="block text-xs text-muted-foreground sm:hidden">{l.quantity} × {money(l.unitPrice, inv.currency)}</span>
+                                            </TableCell>
+                                            <TableCell className="hidden text-right tabular-nums sm:table-cell">{l.quantity}</TableCell>
+                                            <TableCell className="hidden text-right tabular-nums sm:table-cell">{money(l.unitPrice, inv.currency)}</TableCell>
                                             <TableCell className="text-right tabular-nums">{money(l.amount, inv.currency)}</TableCell>
                                         </TableRow>
                                     ))}
                                     {inv.promo && (
                                         <TableRow>
-                                            <TableCell colSpan={3}>Promo code <span className="font-mono">{inv.promo.code}</span></TableCell>
+                                            <TableCell className="whitespace-normal">Promo code <span className="font-mono">{inv.promo.code}</span></TableCell><TableCell colSpan={2} className="hidden sm:table-cell" />
                                             <TableCell className="text-right tabular-nums">−{money(inv.promo.amount, inv.currency)}</TableCell>
                                         </TableRow>
                                     )}
                                 </TableBody>
                                 <TableFooter>
                                     <TableRow>
-                                        <TableCell colSpan={3} className="font-semibold">Total</TableCell>
+                                        <TableCell className="font-semibold whitespace-normal">Total</TableCell><TableCell colSpan={2} className="hidden sm:table-cell" />
                                         <TableCell className="text-right text-base font-bold tabular-nums">{money(inv.total, inv.currency)}</TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell colSpan={3}>
+                                        <TableCell className="whitespace-normal">
                                             Paid{inv.paidAt ? ` on ${day(inv.paidAt)}` : ''}{inv.paymentMethod ? ` by ${inv.paymentMethod.replace(/_/g, ' ')}` : ''}
                                             {inv.transactionId && <span className="block text-xs text-muted-foreground font-normal">Transaction {inv.transactionId}</span>}
-                                        </TableCell>
+                                        </TableCell><TableCell colSpan={2} className="hidden sm:table-cell" />
                                         <TableCell className="text-right tabular-nums">{money(inv.amountPaid, inv.currency)}</TableCell>
                                     </TableRow>
                                     <TableRow>
-                                        <TableCell colSpan={3} className="font-semibold">Balance due</TableCell>
+                                        <TableCell className="font-semibold whitespace-normal">Balance due</TableCell><TableCell colSpan={2} className="hidden sm:table-cell" />
                                         <TableCell className="text-right font-semibold tabular-nums">{money(inv.balanceDue, inv.currency)}</TableCell>
                                     </TableRow>
                                 </TableFooter>

@@ -1,21 +1,21 @@
 import { localIsoDate, parseIsoDate } from '@tourbnt/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Building2, Luggage } from 'lucide-react-native';
+import { BookOpen, Building2, Compass, Luggage, MapPin, Mountain, Star } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 import * as Api from '@/api';
 import { HomeHero } from '@/components/HomeHero';
 import { ListRow } from '@/components/ListRow';
+import { PhotoTile } from '@/components/PhotoTile';
 import { QueryView } from '@/components/QueryView';
 import { Shelf } from '@/components/Shelf';
 import { Text } from '@/components/Text';
 import { TourCard } from '@/components/TourCard';
-import { Card, Chip, Rating, Screen, SectionTitle } from '@/components/ui';
+import { Card, Rating, Screen, SectionTitle } from '@/components/ui';
 import { ago, day } from '@/lib/format';
 import { useSession } from '@/store/session';
-import { radius, space } from '@/theme';
+import { space } from '@/theme';
 
 export default function Home() {
   const client = useQueryClient();
@@ -45,30 +45,24 @@ export default function Home() {
         {(feed) => (
           <View style={{ gap: space.xl + space.s }}>
             {feed.tours.length > 0 && (
-              <Shelf title="Tours to start with" action="See all" onAction={() => router.navigate('/explore')}>
+              <Shelf title="Tours to start with" icon={Compass} action="See all" onAction={() => router.navigate('/explore')}>
                 {feed.tours.map((tour) => <TourCard key={tour.id} tour={tour} />)}
               </Shelf>
             )}
             {feed.destinations.length > 0 && (
-              <Shelf title="Places">
+              <Shelf title="Places" icon={MapPin}>
                 {feed.destinations.map((place) => (
-                  <Pressable key={place.id} accessibilityRole="link" accessibilityLabel={place.name} onPress={() => router.push(`/destination/${place.id}`)} style={{ width: 150, gap: space.s }}>
-                    <Image source={place.coverImage} contentFit="cover" style={{ width: 150, height: 190, borderRadius: radius.m, backgroundColor: '#1E4A69' }} />
-                    <Text kind="strong" numberOfLines={2}>{place.name}</Text>
-                  </Pressable>
+                  <PhotoTile key={place.id} title={place.name} image={place.coverImage} width={150} height={190} onPress={() => router.push(`/destination/${place.id}`)} />
                 ))}
               </Shelf>
             )}
             {feed.categories.length > 0 && (
-              <View style={{ paddingHorizontal: space.l, gap: space.m }}>
-                <SectionTitle title="What do you feel like?" />
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-                  {feed.categories.map((c) => <Chip key={c.id} label={c.name} onPress={() => router.push(`/category/${c.id}`)} />)}
-                </View>
-              </View>
+              <Shelf title="What do you feel like?" icon={Mountain}>
+                {feed.categories.map((c) => <PhotoTile key={c.id} title={c.name} image={c.imageUrl} width={190} height={130} onPress={() => router.push(`/category/${c.id}`)} />)}
+              </Shelf>
             )}
             {feed.reviews.length > 0 && (
-              <Shelf title="From people who went">
+              <Shelf title="From people who went" icon={Star}>
                 {feed.reviews.map((r) => (
                   <Pressable key={r.id} accessibilityRole="link" disabled={!r.tourId} onPress={() => router.push(`/tour/${r.tourId!}`)}>
                     <Card style={{ width: 280, flex: 1 }}>
@@ -83,7 +77,7 @@ export default function Home() {
             <View style={{ paddingHorizontal: space.l, gap: space.s }}>
               {feed.posts.length > 0 && (
                 <>
-                  <SectionTitle title="Travel stories" action="See all" onAction={() => router.push('/stories')} />
+                  <SectionTitle icon={BookOpen} title="Travel stories" action="See all" onAction={() => router.push('/stories')} />
                   {feed.posts.slice(0, 4).map((p) => (
                     <ListRow key={p.id} image={p.image ?? null} title={p.title} text={ago(p.createdAt)} onPress={() => router.push(`/blog/${p.id}`)} />
                   ))}

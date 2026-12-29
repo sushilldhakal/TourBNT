@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { Share2 } from 'lucide-react-native';
+import { MessagesSquare, Share2 } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, Share, View } from 'react-native';
 import * as Api from '@/api';
@@ -35,7 +35,7 @@ function Comments({ postId }: { postId: string }) {
   const shown = comments.data?.filter((c) => c.approve) ?? [];
   return (
     <View style={{ gap: space.l }}>
-      <SectionTitle title="Comments" />
+      <SectionTitle icon={MessagesSquare} title="Comments" />
       {shown.map((c) => <Comment key={c.id} comment={c} />)}
       {comments.isSuccess && !shown.length && <Text color="muted">No comments yet.</Text>}
       {user ? (

@@ -2,7 +2,7 @@ import { localIsoDate } from '@tourbnt/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { Building2, Check, MessageCircle, Share2 } from 'lucide-react-native';
+import { Building2, CalendarDays, Check, CircleCheck, CircleHelp, CircleX, Info, MessageCircle, Route, Share2, Star } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, ScrollView, Share, useWindowDimensions, View } from 'react-native';
 import * as Api from '@/api';
@@ -20,7 +20,7 @@ import { ago, day, dayRange, factValue, money, placeName, plural, tourLength } f
 import { adultOptions } from '@/lib/pricing';
 import { toBlocks } from '@/lib/richText';
 import { useSession } from '@/store/session';
-import { radius, space, useTheme } from '@/theme';
+import { NIGHT_SKY, radius, space, useTheme } from '@/theme';
 
 function Gallery({ images, title }: { images: { src: string; caption?: string }[]; title: string }) {
   const theme = useTheme();
@@ -35,7 +35,7 @@ function Gallery({ images, title }: { images: { src: string; caption?: string }[
         ))}
       </ScrollView>
       {images.length > 1 && (
-        <View style={{ position: 'absolute', right: space.l, bottom: space.m, backgroundColor: '#0F2A40CC', borderRadius: radius.full, paddingHorizontal: space.m }}>
+        <View style={{ position: 'absolute', right: space.l, bottom: space.m, backgroundColor: `${NIGHT_SKY}CC`, borderRadius: radius.full, paddingHorizontal: space.m }}>
           <Text kind="label" style={{ color: '#FFFFFF' }}>{at + 1} of {images.length}</Text>
         </View>
       )}
@@ -58,7 +58,7 @@ function Reviews({ tourId }: { tourId: string }) {
   const allowed = useQuery({ queryKey: ['me', 'canReview', tourId], queryFn: () => Api.getReviewEligibility(tourId), enabled: !!user });
   return (
     <View style={{ gap: space.m }}>
-      <SectionTitle title="Reviews" />
+      <SectionTitle icon={Star} title="Reviews" />
       {allowed.data?.canReview && <Button kind="soft" title="Write a review" onPress={() => router.push(`/review/${tourId}`)} />}
       <QueryView query={reviews}>
         {({ items, totalPages }) => (
@@ -148,7 +148,7 @@ export default function TourScreen() {
 
                 {facts.length > 0 && (
                   <View style={{ gap: space.m }}>
-                    <SectionTitle title="Good to know" />
+                    <SectionTitle icon={Info} title="Good to know" />
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: space.m }}>
                       {facts.map(([label, value]) => (
                         <View key={label} style={{ width: '50%', paddingRight: space.m }}>
@@ -162,11 +162,11 @@ export default function TourScreen() {
 
                 {!!tour.itinerary?.length && (
                   <View style={{ gap: space.m }}>
-                    <SectionTitle title="Day by day" />
+                    <SectionTitle icon={Route} title="Day by day" />
                     <Trail
                       stops={tour.itinerary.map((stop, i) => ({
                         key: stop.id ?? String(i),
-                        when: stop.day?.trim() || `Day ${i + 1}`,
+                        when: String(stop.day ?? '').trim() || `Day ${i + 1}`,
                         title: stop.title || stop.destination || `Day ${i + 1}`,
                         body: <RichText content={stop.description} />,
                       }))}
@@ -174,11 +174,11 @@ export default function TourScreen() {
                   </View>
                 )}
 
-                {included.length > 0 && <View style={{ gap: space.m }}><SectionTitle title="Included" /><RichText content={tour.include} mark="✓" /></View>}
-                {excluded.length > 0 && <View style={{ gap: space.m }}><SectionTitle title="Not included" /><RichText content={tour.exclude} mark="–" /></View>}
+                {included.length > 0 && <View style={{ gap: space.m }}><SectionTitle icon={CircleCheck} title="Included" /><RichText content={tour.include} mark="✓" /></View>}
+                {excluded.length > 0 && <View style={{ gap: space.m }}><SectionTitle icon={CircleX} title="Not included" /><RichText content={tour.exclude} mark="–" /></View>}
 
                 <View style={{ gap: space.m }}>
-                  <SectionTitle title="Dates and prices" />
+                  <SectionTitle icon={CalendarDays} title="Dates and prices" />
                   {!bookable && <Notice>There are no dates to book right now. Ask the operator when the next trip leaves.</Notice>}
                   {schedule.kind === 'window' && <Text>Start on any day between {day(schedule.from)} and {day(schedule.to)}.</Text>}
                   {schedule.kind === 'departures' && schedule.trips.slice(0, 4).map((t) => (
@@ -199,7 +199,7 @@ export default function TourScreen() {
 
                 {!!tour.faqs?.length && (
                   <View>
-                    <SectionTitle title="Questions and answers" />
+                    <SectionTitle icon={CircleHelp} title="Questions and answers" />
                     {tour.faqs.map((f, i) => <Expandable key={f.id ?? i} title={f.question}><RichText content={f.answer} /></Expandable>)}
                   </View>
                 )}

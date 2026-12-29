@@ -46,7 +46,7 @@ function Stepper({ label, hint, value, min, max, onChange }: { label: string; hi
         {hint && <Text kind="small" color="muted">{hint}</Text>}
       </View>
       {button(-1)}
-      <Text kind="heading" center style={{ minWidth: 36 }} accessibilityLiveRegion="polite">{value}</Text>
+      <Text kind="figure" center style={{ minWidth: 36 }} accessibilityLiveRegion="polite">{value}</Text>
       {button(1)}
     </View>
   );
@@ -201,7 +201,7 @@ function BookingForm({ tour }: { tour: Tour }) {
           {step > 0 && quote.data && !quote.isError && (
             <View style={styles.row}>
               <Text style={{ flex: 1 }} color="muted">Total for {people({ adults, children })}</Text>
-              <Text kind="heading" style={{ opacity: quote.isPlaceholderData ? 0.4 : 1 }}>{money(quote.data.totalPrice, quote.data.currency)}</Text>
+              <Text kind="figure" style={{ opacity: quote.isPlaceholderData ? 0.4 : 1 }}>{money(quote.data.totalPrice, quote.data.currency)}</Text>
             </View>
           )}
           <View style={styles.row}>

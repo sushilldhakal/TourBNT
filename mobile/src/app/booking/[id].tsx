@@ -1,3 +1,4 @@
+import { Route } from 'lucide-react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -94,7 +95,7 @@ export default function BookingScreen() {
             <BookingSummary booking={b} />
             {b.status !== 'cancelled' && !!days.data?.length && (
               <View style={{ gap: space.m }}>
-                <SectionTitle title="Day by day" />
+                <SectionTitle icon={Route} title="Day by day" />
                 <Trail
                   stops={days.data.map((d) => ({
                     key: d.dayId ?? String(d.dayIndex),

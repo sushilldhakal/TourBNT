@@ -2,7 +2,7 @@ import { localIsoDate, parseIsoDate } from '@tourbnt/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { Luggage, Search } from 'lucide-react-native';
+import { CalendarDays, History, Luggage, Search } from 'lucide-react-native';
 import { useEffect } from 'react';
 import { Pressable, View } from 'react-native';
 import * as Api from '@/api';
@@ -67,9 +67,9 @@ export default function Trips() {
             if (!all.length) return <Empty icon={Luggage} title="No trips yet" text="Booked tours show up here, also without a connection." action="Explore tours" onAction={() => router.navigate('/explore')} />;
             return (
               <View style={{ gap: space.m }}>
-                {ahead.length > 0 && <SectionTitle title="Coming up" />}
+                {ahead.length > 0 && <SectionTitle icon={CalendarDays} title="Coming up" />}
                 {ahead.map((b) => <TripCard key={b.id} booking={b} />)}
-                {rest.length > 0 && <SectionTitle title="Earlier and cancelled" />}
+                {rest.length > 0 && <SectionTitle icon={History} title="Earlier and cancelled" />}
                 {rest.map((b) => <TripCard key={b.id} booking={b} />)}
               </View>
             );

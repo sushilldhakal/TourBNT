@@ -5,7 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { useMutation } from '@tanstack/react-query';
 import { CheckCircle2, Loader2, MailX, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { PageBody } from '@/components/layout/PageBanner';
 import { unsubscribeWithToken } from '@/lib/api/subscribers';
 
 /**
@@ -16,7 +16,7 @@ export default function UnsubscribeClient() {
     const token = useSearchParams().get('token') ?? '';
     const unsubscribe = useMutation({ mutationFn: () => unsubscribeWithToken(token) });
 
-    let icon = <MailX className="h-10 w-10 text-muted-foreground" aria-hidden="true" />;
+    let icon = <MailX className="h-10 w-10 text-primary" aria-hidden="true" />;
     let title = 'Unsubscribe from the TourBNT newsletter?';
     let text = 'You will stop getting our newsletter emails. Booking confirmations and other emails about your trips are not affected.';
 
@@ -35,12 +35,12 @@ export default function UnsubscribeClient() {
     }
 
     return (
-        <div className="container mx-auto px-4 py-16 flex justify-center">
-            <Card className="w-full max-w-md">
-                <CardContent className="flex flex-col items-center gap-4 py-10 text-center">
+        <PageBody>
+            <div className="mx-auto max-w-lg rounded-xl border bg-card px-6 py-12">
+                <div className="flex flex-col items-center gap-4 text-center">
                     {icon}
-                    <h1 className="text-xl font-semibold text-foreground">{title}</h1>
-                    <p className="text-sm text-muted-foreground" role={unsubscribe.isError ? 'alert' : undefined}>{text}</p>
+                    <h1 className="text-2xl font-bold sm:text-3xl">{title}</h1>
+                    <p className="text-muted-foreground" role={unsubscribe.isError ? 'alert' : undefined}>{text}</p>
                     <div className="flex flex-wrap justify-center gap-2 pt-2">
                         {token && !unsubscribe.isSuccess && (
                             <Button onClick={() => unsubscribe.mutate()} disabled={unsubscribe.isPending}>
@@ -52,8 +52,8 @@ export default function UnsubscribeClient() {
                             <Link href={unsubscribe.isError || !token ? '/contact' : '/'}>{unsubscribe.isError || !token ? 'Contact us' : 'Back to TourBNT'}</Link>
                         </Button>
                     </div>
-                </CardContent>
-            </Card>
-        </div>
+                </div>
+            </div>
+        </PageBody>
     );
 }
