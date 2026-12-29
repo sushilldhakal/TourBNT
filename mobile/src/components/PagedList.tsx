@@ -10,7 +10,8 @@ import { Button, Empty, Loading, MAX_WIDTH } from './ui';
 interface Props<T> {
   queryKey: QueryKey;
   load: (page: number, signal: AbortSignal) => Promise<Page<T>>;
-  render: (item: T) => ReactElement;
+  /** `previous` is the item above, for headings between groups. */
+  render: (item: T, previous?: T) => ReactElement;
   empty: ReactElement;
   header?: (total: number | undefined) => ReactElement;
   gap?: number;
@@ -33,7 +34,7 @@ export function PagedList<T extends { id: string }>({ queryKey, load, render, em
       style={{ flex: 1, backgroundColor: theme.bg }}
       data={items}
       keyExtractor={(item) => item.id}
-      renderItem={({ item }) => render(item)}
+      renderItem={({ item, index }) => render(item, items[index - 1])}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
       contentContainerStyle={{ width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center', padding: space.l, gap, paddingBottom: space.xxl }}

@@ -49,6 +49,7 @@ export default function RootLayout() {
             }}
           >
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            <Stack.Screen name="+not-found" options={{ title: '' }} />
             <Stack.Screen name="tour/[id]" options={{ title: '' }} />
             <Stack.Screen name="book/[id]" options={{ title: 'Book this tour' }} />
             <Stack.Screen name="booking/[id]" options={{ title: 'Your trip' }} />

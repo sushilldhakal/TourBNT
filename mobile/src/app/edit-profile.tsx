@@ -1,4 +1,4 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { UserRound } from 'lucide-react-native';
 import { useState } from 'react';
@@ -11,6 +11,7 @@ import { useSession } from '@/store/session';
 
 function Form({ user }: { user: SessionUser }) {
   const { refresh } = useSession();
+  const client = useQueryClient();
   const [name, setName] = useState(user.name);
   const [email, setEmail] = useState(user.email);
   const [phone, setPhone] = useState(user.phone ?? '');
@@ -18,6 +19,7 @@ function Form({ user }: { user: SessionUser }) {
     mutationFn: async () => {
       await Api.updateMe({ name: name.trim(), email: email.trim(), phone: phone.trim() });
       await refresh();
+      void client.invalidateQueries({ queryKey: ['me', 'work', 'profile'] });
     },
     onSuccess: () => router.back(),
   });
