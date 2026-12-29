@@ -39,6 +39,8 @@ jobs:
           env | grep ^NEXT_PUBLIC_ > frontend/.env.production.local
           rsync -az --delete --exclude=.git --exclude=node_modules --exclude=.next --exclude=/frontend/out ./ "$SERVER:tourbnt-website/"
           ssh "$SERVER" 'cd tourbnt-website && npm install --legacy-peer-deps --workspace=frontend --workspace=shared && nice npm run build --prefix frontend'
+          # Kept for a month: while Cloudflare moves to a new version, and in pages left open, other builds' files are asked for.
+          ssh "$SERVER" 'cp -r tourbnt-website/frontend/out/_next/static/. /var/www/tourbnt-static/_next/static/ && find /var/www/tourbnt-static -type f -mtime +30 -delete'
           rsync -az --delete "$SERVER:tourbnt-website/frontend/out/" frontend/out/
       - run: npx --yes wrangler@4.177.0 deploy
         working-directory: frontend

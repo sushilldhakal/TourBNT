@@ -9,6 +9,9 @@ environment variables. Nothing is passed on to Node. To go back, point the proxy
 2. Create a service of type **Docker Compose** from this repository; the file is `docker-compose.yml`.
 3. Deploy. Database migrations run first; if they fail, the log says `MIGRATIONS FAILED` and the API still starts.
 
+A push to `main` that changes `server-rs`, `server/drizzle`, `docker-compose.yml` or `Dockerfile` deploys it again,
+through a GitHub webhook.
+
 It listens on `127.0.0.1:8002`. nginx sends `tourbnt.com/api/` and `/api-docs` there, with the Node API on 8000
 as backup. The website is not here: `.github/workflows/website.yml` publishes it to Cloudflare as static files.
 
