@@ -259,7 +259,8 @@ fn discounted(subtotal: f64, discount: &Value) -> f64 {
     let day = |name: &str| promo::date(str(&discount["discountDateRange"][name]));
     if !is_truthy(&discount["discountEnabled"])
         || day("from").is_some_and(|from| now < from)
-        || day("to").is_some_and(|to| now > to)
+        // `to` is the start of the last day, and that day still counts.
+        || day("to").is_some_and(|to| now >= to + chrono::Duration::days(1))
     {
         return subtotal;
     }

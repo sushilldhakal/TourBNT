@@ -32,6 +32,8 @@ struct TourCard {
     price: Option<Float>,
     sale_enabled: bool,
     sale_price: Option<Float>,
+    discount: Option<Json>,
+    price_per_person: bool,
     pricing_options: Option<Json>,
     pricing_options_enabled: bool,
     average_rating: Float,
@@ -137,7 +139,7 @@ pub async fn home(State(app): State<AppState>, request: Request) -> Response {
 async fn load(db: &PgPool) -> Result<String, ApiError> {
     let tours = sqlx::query_as::<_, TourCard>(
         "select id, title, code, cover_image, created_at, updated_at, price, sale_enabled, sale_price, \
-         pricing_options, pricing_options_enabled, average_rating, review_count, approved_review_count, \
+         discount, price_per_person, pricing_options, pricing_options_enabled, average_rating, review_count, approved_review_count, \
          destination_id, excerpt, left(description, 800) as description \
          from tours where tour_status = 'Published' order by created_at desc limit 10",
     )

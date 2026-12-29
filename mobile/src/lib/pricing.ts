@@ -3,8 +3,9 @@ import type { PaymentType } from '@/api/types';
 
 function isRunning(discount: Discount | undefined, now: Date): discount is Discount {
   if (!discount?.discountEnabled) return false;
+  // `to` is the start of the last day, and that day still counts.
   const { from, to } = discount.discountDateRange ?? {};
-  return !(from && now < new Date(from)) && !(to && now > new Date(to));
+  return !(from && now < new Date(from)) && !(to && now.getTime() >= new Date(to).getTime() + 86_400_000);
 }
 
 function discounted(price: number, discount: Discount | undefined, now: Date): number {
@@ -25,10 +26,10 @@ export const defaultOption = (options: PricingOption[]) => options.find((o) => o
  * price, which wins over the tour's discount). What is charged always comes from POST /bookings/quote.
  */
 export function cardPrice(
-  tour: Pick<Tour, 'price' | 'saleEnabled' | 'salePrice' | 'discount' | 'pricingOptions' | 'pricingOptionsEnabled'>,
+  tour: Pick<Tour, 'price' | 'pricePerPerson' | 'saleEnabled' | 'salePrice' | 'discount' | 'pricingOptions' | 'pricingOptionsEnabled'>,
   now = new Date(),
 ): { price: number; was: number | null } {
-  const option = defaultOption(adultOptions(tour));
+  const option = tour.pricePerPerson === false ? undefined : defaultOption(adultOptions(tour));
   let full = tour.price ?? 0;
   let price: number;
   if (option) {

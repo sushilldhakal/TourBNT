@@ -58,7 +58,8 @@ function isDiscountActive(discount: DiscountConfig | undefined, now: Date): bool
   const from = discount.discountDateRange?.from ? new Date(discount.discountDateRange.from) : null;
   const to = discount.discountDateRange?.to ? new Date(discount.discountDateRange.to) : null;
   if (from && now < from) return false;
-  if (to && now > to) return false;
+  // `to` is the start of the last day, and that day still counts.
+  if (to && now.getTime() >= to.getTime() + 86_400_000) return false;
   return true;
 }
 

@@ -67,6 +67,7 @@ test('card price follows the rules the API charges by', () => {
   assert.deepEqual(cardPrice(options, now), { price: 390, was: null });
   const running = { discountEnabled: true, percentageOrPrice: false, discountPrice: 30, discountDateRange: { from: at('2027-01-01'), to: at('2027-02-01') } };
   assert.deepEqual(cardPrice({ ...base, discount: running }, now), { price: 270, was: 300 });
+  assert.deepEqual(cardPrice({ ...base, discount: running }, new Date('2027-02-01T20:00:00Z')), { price: 270, was: 300 }); // the last day counts
   assert.deepEqual(cardPrice({ ...base, discount: running }, new Date('2027-03-01')), { price: 300, was: null });
 });
 

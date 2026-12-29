@@ -2,7 +2,7 @@ import { db, conversations, conversationParticipants, conversationMessages, user
 import { eq, and, or, inArray, desc, count, sql, type SQLWrapper } from 'drizzle-orm';
 import createHttpError from 'http-errors';
 import { USER_ROLES, type UserRole } from '../../utils/roles';
-import { notifyEnquiryCreated } from '../../services/emailService';
+import { notifyEnquiryCreated, notifyGuestReply } from '../../services/emailService';
 
 /** Every role except the two that are never on the internal/support side of a conversation. */
 const INTERNAL_ROLES: UserRole[] = USER_ROLES.filter((r) => r !== 'user' && r !== 'subscriber');
@@ -517,6 +517,8 @@ export const ConversationService = {
       .update(conversations)
       .set({ status: role === 'support' ? 'replied' : 'open', lastMessageAt: new Date(), updatedAt: new Date() })
       .where(eq(conversations.id, conversationId));
+
+    if (role === 'support' && !conversation.fromUserId && conversation.guestEmail) void notifyGuestReply(conversationId, content);
 
     return ConversationService.getMessages(conversationId, requester).then((r) => r.messages);
   },

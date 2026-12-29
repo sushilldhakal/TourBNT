@@ -467,6 +467,7 @@ async fn send(user: User, req: Req) -> Reply {
         return Err(ApiError::bad("content is required"));
     }
     say(&req.app, id(&req), &user, content).await?;
+    email::answer_guest(&req.app, id(&req), content);
     created(said(&req.app, id(&req)).await?, "Reply sent")
 }
 

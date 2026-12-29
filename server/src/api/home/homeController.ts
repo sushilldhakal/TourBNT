@@ -20,6 +20,8 @@ const TOUR_CARD_COLUMNS = {
   price: tours.price,
   saleEnabled: tours.saleEnabled,
   salePrice: tours.salePrice,
+  discount: tours.discount,
+  pricePerPerson: tours.pricePerPerson,
   pricingOptions: tours.pricingOptions,
   pricingOptionsEnabled: tours.pricingOptionsEnabled,
   averageRating: tours.averageRating,

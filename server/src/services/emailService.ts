@@ -378,6 +378,24 @@ export async function notifyEnquiryCreated(conversationId: string): Promise<void
   }
 }
 
+/** A guest has no inbox on the site, so an answer to their message goes out by email. */
+export async function notifyGuestReply(conversationId: string, reply: string): Promise<void> {
+  try {
+    const [conv] = await db.select().from(conversations).where(eq(conversations.id, conversationId)).limit(1);
+    if (!conv?.guestEmail || conv.fromUserId) return;
+    const mail = render({
+      heading: 'You have an answer',
+      intro: `Hi ${esc(conv.guestName ?? 'there')}, here is the answer to your message:<br><br><span style="white-space:pre-wrap;">${esc(reply)}</span>`,
+      rows: [['Your subject', esc(conv.subject)]],
+      cta: conv.tourId ? { label: 'Back to the tour', url: `${siteUrl()}/tours/${conv.tourId}` } : { label: 'Write to us again', url: `${siteUrl()}/contact` },
+      outro: 'Answers to this email are not read. To write back, send a new message on our website.',
+    });
+    await sendEmail({ to: conv.guestEmail, subject: `Re: ${conv.subject}`, ...mail });
+  } catch (err) {
+    console.error('[email] notifyGuestReply failed:', (err as Error).message);
+  }
+}
+
 /** The email for one newsletter recipient: the admin's text as paragraphs, plus that subscriber's own unsubscribe link. */
 export function renderNewsletter(opts: { subject: string; body: string; unsubscribeToken: string }): OutgoingEmail {
   const paragraphs = opts.body.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);

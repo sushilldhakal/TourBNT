@@ -39,4 +39,14 @@ describe('calculateBookingPricing', () => {
     assert.equal(calculateBookingPricing(t, people, 'full_payment').totalPrice, 400);
     assert.throws(() => calculateBookingPricing(t, people, 'pay_on_arrival'), { status: 400 });
   });
+
+  it('keeps a discount through its last day', () => {
+    const ending = (hoursAgo: number) => tour({
+      price: 100,
+      discount: { discountEnabled: true, percentageOrPrice: true, discountPercentage: 10, discountDateRange: { to: new Date(Date.now() - hoursAgo * 3_600_000) } },
+    });
+    const one = { adults: 1, children: 0, infants: 0 };
+    assert.equal(calculateBookingPricing(ending(12), one, 'full_payment').totalPrice, 90);
+    assert.equal(calculateBookingPricing(ending(25), one, 'full_payment').totalPrice, 100);
+  });
 });
