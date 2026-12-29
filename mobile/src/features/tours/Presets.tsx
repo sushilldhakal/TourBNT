@@ -39,7 +39,7 @@ export function PresetSelect({ userId, kind, label, describe, onUse, hint, skip 
         options={list.map((p) => ({ value: p.id, label: p.name, text: describe(p) }))}
         value={list.some((p) => p.id === chosen) ? chosen : null}
         onChange={(id) => use(list.find((p) => p.id === id)!)}
-        placeholder={presets.isPending ? 'Loading' : list.length ? 'Choose a preset to fill this in' : 'No presets yet'}
+        placeholder={presets.isPending ? 'Loading' : list.length ? 'Choose a preset to fill this in' : skip.length ? 'All your presets are added' : 'No presets yet'}
         disabled={!list.length}
         hint={hint}
       />

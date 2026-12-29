@@ -68,7 +68,7 @@ export function TourEditor({ tourId, loaded, start = [] }: { tourId?: string; lo
     queryFn: async () => (await getDestinationName(form.destination).catch(async () => (await getDestinationChoices(admin)).find((p) => p.id === form.destination))) ?? null,
     enabled: !!form.destination,
   });
-  const categories = useQuery({ queryKey: [...KEY, 'choices', 'categories'], queryFn: getCategoryChoices });
+  const categories = useQuery({ queryKey: [...KEY, 'choices', 'categories', admin ? 'all' : 'own'], queryFn: () => getCategoryChoices(admin) });
 
   const refresh = () => {
     // The editor keeps its own copy; loading it again would only cost time.
@@ -114,13 +114,13 @@ export function TourEditor({ tourId, loaded, start = [] }: { tourId?: string; lo
   const [part, sub] = path;
   const current = PARTS.find((p) => p.name === part);
   const title = part === 'presets' ? 'Fill from a preset' : part === 'suppliers' ? 'Supplier requests' : current?.title;
-  const day = part === 'itinerary' && form.itinerary.find((d) => d.id === sub);
+  const inside = !sub ? null : part === 'itinerary' ? form.itinerary.find((d) => d.id === sub)?.day || 'Day' : part === 'dates' ? 'Departure' : 'Price option';
   const props: PartProps = { form, set, tourId, userId, admin, open: (id) => setPath([part, id]) };
   const saveTitle = tourId ? 'Save changes' : 'Create tour';
 
   return (
     <>
-      <Stack.Screen options={{ title: (day && (day.day || 'Day')) || title || (tourId ? saved.title || 'Edit tour' : 'New tour') }} />
+      <Stack.Screen options={{ title: inside || title || (tourId ? saved.title || 'Edit tour' : 'New tour') }} />
       <Screen
         key={path.join('/')}
         footer={(

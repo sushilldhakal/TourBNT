@@ -15,13 +15,13 @@ import { confirm } from '@/lib/dialog';
 import { words } from '@/lib/format';
 import { space, useTheme } from '@/theme';
 import { KEY, OrderTools, type PartProps, replaceAt } from './shared';
-import { type FormDay, type FormPartner, newDay } from './tourForm';
+import { type FormDay, type FormPartner, newDay, renumber } from './tourForm';
 
 const ROLES = [
-  { role: 'transport', label: 'Transport', any: 'any free transport provider', open: 'Open for any transport provider', quantity: 'Seats', example: 'ABC Travels, car to Pokhara' },
-  { role: 'accommodation', label: 'Hotel or guesthouse', any: 'any free hotel or guesthouse', open: 'Open for any hotel or guesthouse', quantity: 'Rooms', example: 'Hotel Everest View' },
-  { role: 'guide', label: 'Guide', any: 'any free guide', open: 'Open for any guide', quantity: null, example: 'Gandruk Trekking Guide' },
-  { role: 'meals', label: 'Restaurant', any: 'any free restaurant', open: 'Open for any restaurant', quantity: 'Covers', example: 'Local Kitchen Restaurant' },
+  { role: 'transport', label: 'Transport', any: 'any free transport provider', open: 'Open for any transport provider', quantity: 'Seats', kind: 'Private jeep', example: 'ABC Travels, car to Pokhara' },
+  { role: 'accommodation', label: 'Hotel or guesthouse', any: 'any free hotel or guesthouse', open: 'Open for any hotel or guesthouse', quantity: 'Rooms', kind: 'Deluxe room', example: 'Hotel Everest View' },
+  { role: 'guide', label: 'Guide', any: 'any free guide', open: 'Open for any guide', quantity: null, kind: '', example: 'Gandruk Trekking Guide' },
+  { role: 'meals', label: 'Restaurant', any: 'any free restaurant', open: 'Open for any restaurant', quantity: 'Covers', kind: 'Set dinner', example: 'Local Kitchen Restaurant' },
 ] as const;
 type RoleInfo = (typeof ROLES)[number];
 
@@ -84,7 +84,7 @@ function Partner({ partner, info, onChange, onSwap, onRemove }: { partner: FormP
             onChange({ ...partner, unitTypeId: id, unitType: unit.name, time: info.role === 'meals' && unit.defaultTime && !partner.time ? unit.defaultTime : partner.time });
           }}
         />
-      ) : <Field label="Kind (optional)" value={partner.unitType ?? ''} onChangeText={(unitType) => onChange({ ...partner, unitType: unitType || undefined, unitTypeId: undefined })} placeholder="Deluxe room" />)}
+      ) : <Field label="Kind (optional)" value={partner.unitType ?? ''} onChangeText={(unitType) => onChange({ ...partner, unitType: unitType || undefined, unitTypeId: undefined })} placeholder={info.kind} />)}
       <View style={[styles.row, { flexWrap: 'wrap' }]}>
         <Button kind="soft" title="Change" onPress={onSwap} />
         <Button kind="plain" title="Remove" onPress={onRemove} />
@@ -161,7 +161,7 @@ export function Days({ form, set, open, sub, close }: PartProps & { sub?: string
         onRemove={async () => {
           if (!(await confirm(`Remove ${days[index].day || `day ${index + 1}`}?`, 'Its suppliers and their requests go with it once you save.', 'Remove'))) return;
           close();
-          set('itinerary', (now) => now.filter((d) => d.id !== sub));
+          set('itinerary', (now) => renumber(now, now.filter((d) => d.id !== sub)));
         }}
       />
     );
@@ -175,7 +175,7 @@ export function Days({ form, set, open, sub, close }: PartProps & { sub?: string
             key={d.id}
             title={`${d.day || `Day ${i + 1}`}${d.title ? `: ${d.title}` : ''}`}
             text={[d.destination, d.partners.map((p) => p.name).join(', ')].filter(Boolean).join(' · ') || 'No place or suppliers yet'}
-            action={<OrderTools list={days} index={i} name={d.day || `day ${i + 1}`} onChange={(list) => set('itinerary', list)} ask="Its suppliers and their requests go with it once you save." />}
+            action={<OrderTools list={days} index={i} name={d.day || `day ${i + 1}`} onChange={(list) => set('itinerary', renumber(days, list))} ask="Its suppliers and their requests go with it once you save." />}
             onPress={() => open(d.id)}
           />
         ))}

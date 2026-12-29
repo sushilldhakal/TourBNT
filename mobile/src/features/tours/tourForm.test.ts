@@ -2,7 +2,7 @@ import type { Tour } from '@tourbnt/shared';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  addDays, changedParts, dayOf, emptyTour, formToFields, newDay, partLine, presetDates, presetDays, presetDiscount, presetOption, presetText, problems, span, takeSuppliers, tourToForm,
+  addDays, changedParts, dayOf, emptyTour, formToFields, newDay, partLine, presetDates, presetDays, presetDiscount, presetOption, presetText, problems, renumber, span, takeSuppliers, tourToForm,
 } from './tourForm';
 
 const doc = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Walk to base camp' }] }] };
@@ -105,4 +105,11 @@ test('the overview says what each part holds', () => {
   assert.equal(partLine('dates', form), '1 departure');
   assert.equal(partLine('itinerary', form), '1 day · 2 suppliers');
   assert.equal(partLine('texts', emptyTour()), 'Not written yet');
+});
+
+test('day labels follow the order, but own labels stay', () => {
+  const [a, b] = [newDay(0), newDay(1)];
+  assert.deepEqual(renumber([a, b], [b, a]).map((d) => [d.id, d.day]), [[b.id, 'Day 1'], [a.id, 'Day 2']]);
+  const own = { ...a, day: 'Arrival' };
+  assert.deepEqual(renumber([own, b], [b]), [b]);
 });

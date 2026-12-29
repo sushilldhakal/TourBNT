@@ -9,7 +9,7 @@ import { PagedList } from '@/components/PagedList';
 import { Text } from '@/components/Text';
 import { Card, Empty, styles } from '@/components/ui';
 import { HeaderAdd, More, StatusPill, useAct, workScreen } from '@/components/work';
-import { ago, money, plural } from '@/lib/format';
+import { day, money, plural } from '@/lib/format';
 import { useSession } from '@/store/session';
 import { radius, space, useTheme } from '@/theme';
 
@@ -28,7 +28,8 @@ function TourRow({ tour, admin }: { tour: MyTour; admin: boolean }) {
             <Text kind="strong" numberOfLines={2}>{tour.title}</Text>
             <Text kind="small" color="muted">{[tour.code, money(tour.price)].filter(Boolean).join(' · ')}</Text>
             {admin && !!tour.sellers && <Text kind="small" color="muted" numberOfLines={1}>By {tour.sellers}</Text>}
-            <Text kind="small" color="muted">Changed {ago(tour.updatedAt)}, made {ago(tour.createdAt)}</Text>
+            <Text kind="small" color="muted">Added {day(tour.createdAt)}</Text>
+            <Text kind="small" color="muted">Changed {day(tour.updatedAt)}</Text>
             <View style={{ alignSelf: 'flex-start', marginTop: space.xs }}><StatusPill status={tour.tourStatus} /></View>
           </View>
         </Pressable>

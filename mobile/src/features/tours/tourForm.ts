@@ -142,6 +142,10 @@ export const newId = () => `${Date.now()}_${Math.random().toString(36).slice(2, 
 
 export const newDay = (count: number): FormDay => ({ id: `day_${newId()}`, day: `Day ${count + 1}`, title: '', description: '', destination: '', partners: [] });
 export const newOption = (): FormOption => ({ id: newId(), name: '', category: 'adult', customCategory: '', price: 0, paxRange: { min: 1, max: 10 }, discount: noDiscount() });
+/** After moving or removing days: "Day 1", "Day 2" follow the new order, unless someone wrote labels of their own. */
+export const renumber = (before: FormDay[], after: FormDay[]): FormDay[] =>
+  before.every((d, i) => d.day === `Day ${i + 1}`) ? after.map((d, i) => ({ ...d, day: `Day ${i + 1}` })) : after;
+
 export const newDeparture = (today: string): FormDeparture => ({ id: newId(), label: 'New Departure', dateRange: { from: today, to: addDays(today, 7) }, isRecurring: false, pricingCategory: [] });
 
 /* The API's tour as a form. */
@@ -159,8 +163,9 @@ const discountOf = (d?: Discount | null, enabled = d?.discountEnabled): FormDisc
   discountCode: d?.discountCode,
   description: d?.description,
 });
-/** Long texts come as a document, the JSON text of one, or plain text. */
-const textOf = (value: unknown): string => (typeof value === 'string' ? value : value ? JSON.stringify(value) : '');
+/** Long texts come as a document, the JSON text of one, plain text, or in old tours a list of lines (empty when never written). */
+const textOf = (value: unknown): string =>
+  typeof value === 'string' ? value : Array.isArray(value) ? value.filter((line) => typeof line === 'string').join('\n') : value ? JSON.stringify(value) : '';
 const oneOf = <T extends string>(list: readonly T[], value: unknown, otherwise: T): T => (list.includes(value as T) ? (value as T) : otherwise);
 
 export function tourToForm(tour: Tour): TourForm {
@@ -385,7 +390,7 @@ export const REPEATS: [RecurrencePattern, string][] = [['daily', 'Daily'], ['wee
 export type PartName = 'basics' | 'texts' | 'media' | 'pricing' | 'dates' | 'itinerary' | 'included' | 'facts' | 'faqs' | 'suppliers';
 
 const many = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
-const dollars = (n: number | null) => `$${(n ?? 0).toLocaleString('en-US')}`;
+const dollars = (n: number | null) => `$${(n ?? 0).toLocaleString('en-US', { minimumFractionDigits: (n ?? 0) % 1 ? 2 : 0 })}`;
 export function noPayment({ paymentOptions: p }: FormPricing) {
   return !p.fullPaymentEnabled && !p.depositEnabled && !p.payOnArrivalEnabled;
 }

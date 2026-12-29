@@ -6,7 +6,7 @@ import { Button, Card, Empty, Field, SectionTitle } from '@/components/ui';
 import { confirm } from '@/lib/dialog';
 import { dayRange, money, plural, today } from '@/lib/format';
 import { type PartProps, replaceAt } from './shared';
-import { addDays, type DayRange, type FormDates, type FormDeparture, newDeparture, REPEATS, type ScheduleType, span } from './tourForm';
+import { addDays, type DayRange, type FormDates, type FormDeparture, type FormOption, newDeparture, REPEATS, type ScheduleType, span } from './tourForm';
 
 const TYPES: { value: ScheduleType; label: string; text: string }[] = [
   { value: 'flexible', label: 'Any day', text: 'Travellers choose their own start' },
@@ -24,9 +24,26 @@ function RangeFields({ value, onChange }: { value?: DayRange; onChange: (range: 
   );
 }
 
+function PriceToggles({ options, value, onChange }: { options: FormOption[]; value: string[]; onChange: (ids: string[]) => void }) {
+  if (!options.length) return null;
+  return (
+    <>
+      <SectionTitle title="Prices for these dates" />
+      <Card>
+        {options.map((o, i) => (
+          <Toggle key={o.id} label={o.name || `Price option ${i + 1}`} text={money(o.price)} value={value.includes(o.id)} onChange={(on) => onChange(on ? [...value, o.id] : value.filter((id) => id !== o.id))} />
+        ))}
+        <Text kind="small" color="muted">With none switched on, all of them count.</Text>
+      </Card>
+    </>
+  );
+}
+
 export function Dates({ form, set, open, sub, close }: PartProps & { sub?: string; close: () => void }) {
   const d = form.dates;
   const patch = (next: Partial<FormDates>) => set('dates', (now) => ({ ...now, ...next }));
+
+  const options = form.pricing.pricingOptionsEnabled ? form.pricing.pricingOptions : [];
 
   const index = d.departures.findIndex((x) => x.id === sub);
   if (index >= 0) {
@@ -37,6 +54,8 @@ export function Dates({ form, set, open, sub, close }: PartProps & { sub?: strin
         <Field label="Name" value={departure.label} onChangeText={(label) => change({ label })} placeholder="Spring departure" />
         <RangeFields value={departure.dateRange} onChange={(dateRange) => change({ dateRange })} />
         <NumberField whole label="Places" value={departure.capacity} onChange={(capacity) => change({ capacity })} hint="Leave empty to use the largest group size." />
+        {/* The API reads these from each departure, not from the tour, once there are several. */}
+        <PriceToggles options={options} value={departure.pricingCategory} onChange={(pricingCategory) => change({ pricingCategory })} />
         <Button
           kind="danger"
           title="Remove this departure"
@@ -49,7 +68,6 @@ export function Dates({ form, set, open, sub, close }: PartProps & { sub?: strin
       </>
     );
   }
-  const options = form.pricing.pricingOptionsEnabled ? form.pricing.pricingOptions : [];
   return (
     <>
       <Select label="When it runs" options={TYPES} value={d.scheduleType} onChange={(scheduleType) => patch({ scheduleType })} hint={TYPES.find((t) => t.value === d.scheduleType)?.text} />
@@ -83,22 +101,7 @@ export function Dates({ form, set, open, sub, close }: PartProps & { sub?: strin
         </Card>
       )}
 
-      {!!options.length && (
-        <>
-          <SectionTitle title="Prices for these dates" />
-          <Card>
-            {options.map((o, i) => (
-              <Toggle
-                key={o.id}
-                label={o.name || `Price option ${i + 1}`}
-                text={money(o.price)}
-                value={d.pricingCategory.includes(o.id)}
-                onChange={(on) => patch({ pricingCategory: on ? [...d.pricingCategory, o.id] : d.pricingCategory.filter((id) => id !== o.id) })}
-              />
-            ))}
-          </Card>
-        </>
-      )}
+      {d.scheduleType !== 'multiple' && <PriceToggles options={options} value={d.pricingCategory} onChange={(pricingCategory) => patch({ pricingCategory })} />}
 
       <SectionTitle title="Repeats" />
       <Card>

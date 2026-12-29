@@ -16,13 +16,13 @@ const asFact = (f: FactChoice): FormFact => ({ factId: f.id, title: f.name, icon
 
 function FactValue({ fact, choices, onChange }: { fact: FormFact; choices: FactChoice[]; onChange: (value: FormFact['value']) => void }) {
   const chosen = wordsOf(fact.value);
-  if (fact.field_type === 'Plain Text') return <Field label={fact.title || 'Text'} value={chosen[0] ?? ''} onChangeText={onChange} />;
+  if (fact.field_type === 'Plain Text') return <Field label="Details" value={chosen[0] ?? ''} onChangeText={onChange} />;
   const master = choices.find((f) => f.id === fact.factId) ?? choices.find((f) => f.name.trim() === fact.title.trim());
   // A value whose option was taken away can still be seen and switched off.
   const options = [...new Set([...wordsOf(master?.value), ...chosen])].map((v) => ({ value: v, label: v }));
   return fact.field_type === 'Single Select'
-    ? <Select label={fact.title} options={options} value={chosen[0]} onChange={(v) => onChange([v])} />
-    : <MultiSelect label={fact.title} options={options} value={chosen} onChange={onChange} />;
+    ? <Select label="Details" options={options} value={chosen[0]} onChange={(v) => onChange([v])} />
+    : <MultiSelect label="Details" options={options} value={chosen} onChange={onChange} />;
 }
 
 export function Facts({ form, set, userId }: PartProps) {
@@ -50,7 +50,7 @@ export function Facts({ form, set, userId }: PartProps) {
         placeholder={choices.query.isPending ? 'Loading' : left.length ? 'Choose from your facts' : 'All your facts are on this tour'}
         disabled={!left.length}
       />
-      <Button kind="soft" title="Make a new fact" onPress={() => choices.add('/work/tours/facts')} />
+      <Button kind="soft" title="Make a new fact" onPress={() => choices.add('/work/tours/facts/new')} />
     </>
   );
 }
@@ -80,7 +80,7 @@ export function Faqs({ form, set, userId }: PartProps) {
         placeholder={choices.query.isPending ? 'Loading' : left.length ? 'Choose from your questions' : 'All your questions are on this tour'}
         disabled={!left.length}
       />
-      <Button kind="soft" title="Make a new question" onPress={() => choices.add('/work/tours/faq')} />
+      <Button kind="soft" title="Make a new question" onPress={() => choices.add('/work/tours/faq/new')} />
     </>
   );
 }

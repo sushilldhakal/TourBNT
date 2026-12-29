@@ -18,7 +18,7 @@ const STATUSES: { value: TourForm['tourStatus']; label: string; text: string }[]
 export function Basics({ form, set, tourId, admin }: PartProps) {
   const addCategory = useCallback((c: Named) => set('category', (now) => [...now, { id: c.id, name: c.name }]), [set]);
   const addPlace = useCallback((p: Named) => set('destination', p.id), [set]);
-  const categories = useChoices(['categories'], getCategoryChoices, addCategory);
+  const categories = useChoices(['categories', admin ? 'all' : 'own'], () => getCategoryChoices(admin), addCategory);
   const places = useChoices(['destinations', admin ? 'all' : 'own'], () => getDestinationChoices(admin), addPlace);
   const listed = places.items.some((p) => p.id === form.destination);
   const other = useQuery({ queryKey: [...KEY, 'choices', 'destination', form.destination], queryFn: () => getDestinationName(form.destination), enabled: !!form.destination && places.query.isSuccess && !listed });
@@ -60,7 +60,7 @@ export function Basics({ form, set, tourId, admin }: PartProps) {
           valueLabel={other.data?.name ?? 'Loading'}
           onChange={(v) => set('destination', v)}
           placeholder={places.query.isPending ? 'Loading' : 'Choose a destination'}
-          hint={places.query.isSuccess && !places.items.length ? 'You have no destinations yet. Add one to choose it here.' : undefined}
+          hint={places.query.isSuccess && !places.items.length && !form.destination ? 'You have no destinations yet. Add one to choose it here.' : undefined}
         />
         <Button kind="soft" title="Add a destination" onPress={() => places.add('/work/tours/destination')} />
       </Card>

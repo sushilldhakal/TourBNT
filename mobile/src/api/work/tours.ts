@@ -55,10 +55,12 @@ export interface Named {
 }
 export type PlaceChoice = Named & { country?: string | null };
 /** A seller's own list carries `_id`, an admin's list `id`. */
-type ChoiceRow = { id?: string; _id?: string; name: string; country?: string | null; isActive?: boolean };
+type ChoiceRow = { id?: string; _id?: string; name: string; country?: string | null; isActive?: boolean; isApproved?: boolean };
 const toChoice = (r: ChoiceRow): PlaceChoice => ({ id: (r.id ?? r._id)!, name: r.name, country: r.country, isActive: r.isActive !== false });
 
-export const getCategoryChoices = async (): Promise<Named[]> => (await get<ChoiceRow[]>('/global/categories/user-categories')).map(toChoice);
+/** An admin chooses from all of them, as with destinations; a seller from their own list. */
+export const getCategoryChoices = async (admin: boolean): Promise<Named[]> =>
+  (await get<ChoiceRow[]>(admin ? '/global/categories/admin/all' : '/global/categories/user-categories')).filter((r) => !admin || r.isApproved !== false).map(toChoice);
 export const getDestinationChoices = async (admin: boolean) =>
   (await get<ChoiceRow[]>(admin ? '/global/destinations/admin/all' : '/global/destinations/user-destinations')).map(toChoice);
 export const getDestinationName = async (id: string) => toChoice(await get<ChoiceRow>(`/global/destinations/public/${id}`));
