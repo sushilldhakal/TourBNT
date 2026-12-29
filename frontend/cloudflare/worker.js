@@ -2,6 +2,8 @@
  * Cloudflare serves the built files itself; this runs only for addresses that have no file:
  *  - pages of records newer than the build, or private ones: the page built with SHELL_ID gets the real id;
  *  - /api, which goes to the API server;
+ *  - files of the previous website, which pages saved in visitors' browsers still ask for; it runs on that server too.
+ *    shortcut: works while the previous website runs there, drop _next/static when it is removed;
  *  - anything else is a 404.
  */
 const SHELL_ID = '__id__'; // same as lib/staticPages.ts
@@ -16,7 +18,7 @@ const RECORD_PAGE = new RegExp(
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (/^\/(api|api-docs)(\/|$)/.test(url.pathname)) {
+    if (/^\/(api|api-docs|_next\/static)(\/|$)/.test(url.pathname)) {
       return fetch(new Request(env.API_ORIGIN + url.pathname + url.search, request));
     }
     if (request.method !== 'GET' && request.method !== 'HEAD') {
