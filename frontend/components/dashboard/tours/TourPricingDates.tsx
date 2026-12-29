@@ -1050,7 +1050,10 @@ export function TourPricingDates() {
                                 checked={dates.isRecurring || false}
                                 onCheckedChange={(checked) => {
                                     setValue('dates.isRecurring', checked);
-                                    if (!checked) {
+                                    // The pattern list opens on "Daily", so that is what an untouched one means.
+                                    if (checked) {
+                                        setValue('dates.recurrencePattern', dates.recurrencePattern ?? 'daily');
+                                    } else {
                                         setValue('dates.recurrencePattern', undefined);
                                         setValue('dates.recurrenceInterval', undefined);
                                         setValue('dates.recurrenceEndDate', undefined);

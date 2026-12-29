@@ -14,7 +14,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { loginUser } from "@/lib/api/users";
 import { api, apiErrorMessage, extractResponseData } from "@/lib/api/apiClient";
 import useUserStore, { type User } from "@/lib/store/useUserStore";
-import { canAccessDashboard, signedInHome } from "@tourbnt/shared";
+import { afterSignIn } from "@/lib/signInRedirect";
+import { useQueryClient } from "@tanstack/react-query";
 import { Mail, Lock, UserIcon, Phone, CheckCircle2, Loader2, EyeIcon, EyeOffIcon } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import { cn } from "@/lib/utils";
@@ -28,6 +29,7 @@ function LoginPageContent() {
     const searchParams = useSearchParams();
     const { toast } = useToast();
     const { user, setUser } = useUserStore();
+    const queryClient = useQueryClient();
 
     // Redirect already-logged-in users: dashboard access → /dashboard, else → /
     const [checkingAuth, setCheckingAuth] = useState(true);
@@ -35,20 +37,13 @@ function LoginPageContent() {
 
     useEffect(() => {
         let cancelled = false;
-        const redirectParam = searchParams.get('redirect');
-        const targetFromRedirect = redirectParam ? decodeURIComponent(redirectParam) : null;
 
         const redirectIfLoggedIn = (roles: string) => {
             if (hasRedirectedRef.current) return;
             hasRedirectedRef.current = true;
-            if (canAccessDashboard(roles)) {
-                const path = targetFromRedirect && targetFromRedirect.startsWith('/dashboard') ? targetFromRedirect : '/dashboard';
-                router.replace(path);
-            } else if (targetFromRedirect && (targetFromRedirect.startsWith('/account') || targetFromRedirect.startsWith('/dashboard'))) {
-                router.replace('/account');
-            } else {
-                router.replace('/');
-            }
+            // Anything loaded while signed out (or as someone else) may not be true for this person.
+            queryClient.removeQueries({ type: 'inactive' });
+            router.replace(afterSignIn(roles, searchParams.get('redirect')));
         };
 
         if (user.id && user.roles) {
@@ -90,7 +85,7 @@ function LoginPageContent() {
 
         checkExistingAuth();
         return () => { cancelled = true; };
-    }, [router, setUser, user.id, user.roles, searchParams]);
+    }, [router, setUser, user.id, user.roles, searchParams, queryClient]);
 
     // Separate show/hide states for different password fields
     const [showLoginPassword, setShowLoginPassword] = useState(false);
@@ -164,6 +159,7 @@ function LoginPageContent() {
             return;
         }
 
+        setErrors({});
         setIsLoggingIn(true);
         try {
             // Login - server sets httpOnly cookie and returns user data
@@ -173,9 +169,7 @@ function LoginPageContent() {
                 title: 'Login Successful',
                 description: 'Welcome back!',
             });
-
-            // Client-side navigation: store is already updated by loginUser(), no reload needed
-            router.replace(signedInHome(useUserStore.getState().user.roles));
+            // loginUser() updated the store, so the effect above now takes them to their page.
         } catch (error: unknown) {
             const msg = error instanceof Error ? error.message : 'Invalid credentials';
             toast({
@@ -210,6 +204,7 @@ function LoginPageContent() {
             return;
         }
 
+        setErrors({});
         setIsRegistering(true);
         try {
             await api.post('/auth/register', { name, email, password, phone });
@@ -241,6 +236,7 @@ function LoginPageContent() {
             return;
         }
 
+        setErrors({});
         setIsSendingReset(true);
         try {
             await api.post('/auth/forgot-password', { email });
@@ -271,6 +267,7 @@ function LoginPageContent() {
             return;
         }
 
+        setErrors({});
         setIsResettingPassword(true);
         try {
             await api.post('/auth/reset-password', { token, password });
@@ -278,6 +275,7 @@ function LoginPageContent() {
                 title: 'Password Reset',
                 description: 'Your password has been reset successfully.',
             });
+            setShowForm('login');
             router.push('/auth/login');
         } catch (error: unknown) {
             const msg = error && typeof error === 'object' && 'response' in error
@@ -323,17 +321,17 @@ function LoginPageContent() {
                             <div className="space-y-3">
                                 <GoogleSignInButton
                                     keepMeSignedIn={keepMeSignedIn}
-                                    onSuccess={() => { toast({ title: 'Signed in', description: 'Welcome!' }); router.replace(signedInHome(useUserStore.getState().user.roles)); }}
+                                    onSuccess={() => { toast({ title: 'Signed in', description: 'Welcome!' }); }}
                                     onError={(description) => toast({ title: 'Google sign-in failed', description, variant: 'destructive' })}
                                 />
                                 <FacebookSignInButton
                                     keepMeSignedIn={keepMeSignedIn}
-                                    onSuccess={() => { toast({ title: 'Signed in', description: 'Welcome!' }); router.replace(signedInHome(useUserStore.getState().user.roles)); }}
+                                    onSuccess={() => { toast({ title: 'Signed in', description: 'Welcome!' }); }}
                                     onError={(description) => toast({ title: 'Facebook sign-in failed', description, variant: 'destructive' })}
                                 />
                                 <PasskeySignInButton
                                     keepMeSignedIn={keepMeSignedIn}
-                                    onSuccess={() => { toast({ title: 'Signed in', description: 'Welcome!' }); router.replace(signedInHome(useUserStore.getState().user.roles)); }}
+                                    onSuccess={() => { toast({ title: 'Signed in', description: 'Welcome!' }); }}
                                     onError={(description) => toast({ title: 'Passkey sign-in failed', description, variant: 'destructive' })}
                                 />
                                 <div className="relative text-center text-xs text-muted-foreground">

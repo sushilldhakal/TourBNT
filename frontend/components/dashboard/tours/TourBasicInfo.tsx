@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import { useUserCategories, useApprovedCategories } from '@/lib/queries';
-import { useDestinationsRoleBased } from '@/lib/queries/useDestinations';
+import { useDestinationById, useDestinationsRoleBased } from '@/lib/queries/useDestinations';
 import { DestinationTypes } from '@/types/types';
 import { Paperclip, Trash2, Eye, HelpCircle, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import { Controller } from 'react-hook-form';
+import { Controller, useWatch } from 'react-hook-form';
 import {
     Select,
     SelectContent,
@@ -154,6 +154,10 @@ export function TourBasicInfo() {
         return new Map(list.map((c) => [String(c.id ?? c._id), c.name ?? '']));
     }, [approvedCategoriesData]);
     const { data: destinations = [], isLoading: destinationsLoading } = useDestinationsRoleBased();
+    // The tour can already have a destination that isn't in the seller's own list; without an option for it the field looks empty.
+    const tourDestinationId = String(useWatch({ control, name: 'destination' }) || '');
+    const destinationListed = Array.isArray(destinations) && (destinations as DestinationTypes[]).some((d) => String(d._id) === tourDestinationId);
+    const { destination: unlistedDestination } = useDestinationById(!destinationsLoading && !destinationListed ? tourDestinationId : '');
 
     type CategoryOption = { label: string; value: string; disable: boolean };
 
@@ -396,7 +400,7 @@ export function TourBasicInfo() {
                             render={({ field }) => {
                                 const valueStr = field.value != null && field.value !== '' ? String(field.value) : undefined;
                                 // Re-mount Select when destinations load so value matches an option and displays correctly
-                                const destKey = `destination-${(destinations?.length ?? 0)}-${valueStr ?? 'empty'}`;
+                                const destKey = `destination-${(destinations?.length ?? 0)}-${valueStr ?? 'empty'}-${unlistedDestination?.name ?? ''}`;
                                 return (
                                     <Select
                                         key={destKey}
@@ -430,6 +434,9 @@ export function TourBasicInfo() {
                                                     );
                                                 })
                                             ) : null}
+                                            {!destinationListed && valueStr && unlistedDestination && (
+                                                <SelectItem value={valueStr}>{unlistedDestination.name}</SelectItem>
+                                            )}
                                             {!destinationsLoading && (
                                                 <SelectItem value={ADD_DESTINATION}>
                                                     Add destination

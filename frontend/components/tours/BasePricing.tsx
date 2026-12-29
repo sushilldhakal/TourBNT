@@ -3,6 +3,7 @@
 import { Badge } from '@/components/ui/badge';
 import { AlertCircle, CircleDollarSign } from 'lucide-react';
 import { SectionHeading } from '@/components/common/SectionHeading';
+import { formatCalendarDay } from '@/lib/calendarDay';
 import { Price } from '@/components/common/Price';
 
 interface BasePricingProps {
@@ -64,11 +65,7 @@ export function BasePricing({
                                 Price Lock Available
                             </p>
                             <p className="text-blue-700 dark:text-blue-300 mt-1">
-                                Lock in this price until {new Date(priceLockDate).toLocaleDateString('en-US', {
-                                    month: 'long',
-                                    day: 'numeric',
-                                    year: 'numeric',
-                                })}
+                                Lock in this price until {formatCalendarDay(priceLockDate, 'MMMM d, yyyy')}
                             </p>
                         </div>
                     </div>

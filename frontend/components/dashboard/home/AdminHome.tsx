@@ -1,5 +1,6 @@
 'use client';
 
+import { formatCalendarDay } from '@/lib/calendarDay';
 import { format } from 'date-fns';
 import { ClipboardCheck, Users, MapPin, CalendarCheck, DollarSign, Star, Megaphone, AlertTriangle } from 'lucide-react';
 import type { AdminHomeSummary } from '@/lib/api/adminLists';
@@ -46,7 +47,7 @@ export function AdminHome({ data }: { data: AdminHomeSummary }) {
                         <ul className="divide-y">
                             {data.recentBookings.map((b) => (
                                 <li key={b.id} className="flex items-center justify-between gap-3 py-2 text-sm">
-                                    <div className="min-w-0"><div className="font-medium truncate">{b.tourTitle}</div><div className="text-xs text-muted-foreground truncate">{b.contactName} · {money(b.total)} · {format(new Date(b.departureDate), 'MMM dd, yyyy')}</div></div>
+                                    <div className="min-w-0"><div className="font-medium truncate">{b.tourTitle}</div><div className="text-xs text-muted-foreground truncate">{b.contactName} · {money(b.total)} · {formatCalendarDay(b.departureDate, 'MMM dd, yyyy')}</div></div>
                                     <StatusBadge status={b.status} />
                                 </li>
                             ))}

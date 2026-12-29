@@ -14,7 +14,7 @@ export default function SubscribersPage() {
                     description="Send newsletters, see past sends, and manage the subscriber list"
                 />
 
-                <div className="grid min-w-0 gap-6">
+                <div className="grid min-w-0 grid-cols-1 gap-6">
                     <NewsletterComposer />
                     <NewsletterHistory />
                     <AddSubscriber />

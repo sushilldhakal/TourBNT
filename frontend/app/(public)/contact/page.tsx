@@ -58,8 +58,9 @@ export default function ContactPage() {
 
             toast({
                 title: 'Message sent',
-                description:
-                    "We've received your message. We'll reply in your enquiries page as soon as possible.",
+                description: isLoggedIn
+                    ? "We've received your message. We'll reply in your enquiries page as soon as possible."
+                    : `We've received your message. Our team will get back to you at ${formData.email}.`,
             });
             setFormData({
                 name: '',
@@ -199,10 +200,10 @@ export default function ContactPage() {
                                             className="min-h-11 w-full rounded-lg border border-input bg-background px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                         >
                                             <option value="">Select a subject</option>
-                                            <option value="general">General Inquiry</option>
-                                            <option value="booking">Booking Question</option>
-                                            <option value="support">Customer Support</option>
-                                            <option value="feedback">Feedback</option>
+                                            <option value="General Inquiry">General Inquiry</option>
+                                            <option value="Booking Question">Booking Question</option>
+                                            <option value="Customer Support">Customer Support</option>
+                                            <option value="Feedback">Feedback</option>
                                         </select>
                                     </div>
                                 </div>

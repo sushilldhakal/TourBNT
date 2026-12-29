@@ -1,14 +1,6 @@
-"use client";
+import { redirect } from "next/navigation";
 
-import { useRouter } from "next/navigation";
-
+/** The login page holds the forgotten-password form. */
 export default function ForgotPasswordPage() {
-    const router = useRouter();
-
-    // Redirect to login page with forgot form
-    if (typeof window !== 'undefined') {
-        router.push('/auth/login?form=forgot');
-    }
-
-    return null;
+    redirect('/auth/login?form=forgot');
 }

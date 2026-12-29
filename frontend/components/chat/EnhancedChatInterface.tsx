@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { Send, Plus, Search, MessageCircle, ChevronDown, Check, CheckCheck, Paperclip, Mic, Smile, MoreVertical, ArrowLeft, Archive, Trash2, X, Users, LayoutGrid } from "lucide-react";
+import { Send, Plus, Search, MessageCircle, ChevronDown, Check, CheckCheck, MoreVertical, ArrowLeft, Archive, Trash2, X, Users } from "lucide-react";
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -165,7 +165,6 @@ export function EnhancedChatInterface({
   const [listFilter, setListFilter] = React.useState<"all" | "unread" | "groups" | "archive">("all")
   const [hiddenConversationIds, setHiddenConversationIds] = React.useState<string[]>([])
   const [showMobileList, setShowMobileList] = React.useState(true)
-  const [isRecording, setIsRecording] = React.useState(false)
   const messagesEndRef = React.useRef<HTMLDivElement>(null)
   const inputRef = React.useRef<HTMLTextAreaElement>(null)
 
@@ -487,9 +486,6 @@ export function EnhancedChatInterface({
               </p>
             </div>
           </div>
-          <Button size="icon" variant="ghost" className="text-primary-foreground hover:bg-primary-foreground/10">
-            <MoreVertical className="h-5 w-5" />
-          </Button>
         </div>
 
         <div
@@ -574,22 +570,6 @@ export function EnhancedChatInterface({
 
         <div className="border-t bg-background p-3">
           <form onSubmit={handleSubmit} className="flex items-end gap-2">
-            <Button
-              type="button"
-              size="icon"
-              variant="ghost"
-              className="size-10 shrink-0 text-muted-foreground"
-            >
-              <Smile className="size-5" />
-            </Button>
-            <Button
-              type="button"
-              size="icon"
-              variant="ghost"
-              className="size-10 shrink-0 text-muted-foreground"
-            >
-              <Paperclip className="size-5" />
-            </Button>
             <textarea
               ref={inputRef}
               value={input}
@@ -604,25 +584,13 @@ export function EnhancedChatInterface({
                 }
               }}
             />
-            {input.trim() ? (
-              <Button
-                type="submit"
-                size="icon"
-                className="size-10 shrink-0 rounded-full bg-primary hover:bg-primary/90"
-              >
-                <Send className="size-4" />
-              </Button>
-            ) : (
-              <Button
-                type="button"
-                size="icon"
-                variant="ghost"
-                className="size-10 shrink-0 text-muted-foreground"
-                onClick={() => setIsRecording(!isRecording)}
-              >
-                <Mic className={cn("size-5", isRecording && "text-red-500 animate-pulse")} />
-              </Button>
-            )}
+            <Button
+              type="submit" aria-label="Send message" disabled={!input.trim()}
+              size="icon"
+              className="size-10 shrink-0 rounded-full bg-primary hover:bg-primary/90"
+            >
+              <Send className="size-4" />
+            </Button>
           </form>
         </div>
       </div>
@@ -640,19 +608,17 @@ export function EnhancedChatInterface({
       )}
     >
       {/* Mobile: list vs chat */}
-      <div className="flex-1 md:hidden">
+      <div className="min-w-0 flex-1 md:hidden">
         {showMobileList || !selectedContact ? (
           <div className="flex h-full min-h-0 flex-col">
             <div className="flex shrink-0 items-center justify-between gap-3 border-b bg-primary px-4 py-4 text-primary-foreground">
               <h2 className="text-lg font-semibold">{title}</h2>
               <div className="flex items-center gap-2">
-                <Button size="icon" variant="ghost" className="text-primary-foreground hover:bg-primary-foreground/10 size-9">
-                  <Search className="h-5 w-5" />
-                </Button>
                 {isAdmin && (
                   <Button
                     size="icon"
                     variant="ghost"
+                    aria-label="New message"
                     className="text-primary-foreground hover:bg-primary-foreground/10 size-9"
                     onClick={() => {
                       setPanelMode("broadcast")
@@ -662,9 +628,6 @@ export function EnhancedChatInterface({
                     <Plus className="h-5 w-5" />
                   </Button>
                 )}
-                <Button size="icon" variant="ghost" className="text-primary-foreground hover:bg-primary-foreground/10 size-9">
-                  <MoreVertical className="h-5 w-5" />
-                </Button>
               </div>
             </div>
             <div className="shrink-0 border-b bg-background px-3 py-2">
@@ -1154,12 +1117,6 @@ function ChatView({
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="flex items-end gap-2">
-            <Button type="button" size="icon" variant="ghost" className="size-10 shrink-0 text-muted-foreground hover:text-foreground">
-              <Smile className="size-5" />
-            </Button>
-            <Button type="button" size="icon" variant="ghost" className="size-10 shrink-0 text-muted-foreground hover:text-foreground">
-              <Paperclip className="size-5" />
-            </Button>
             <textarea
               ref={inputRef}
               value={input}
@@ -1174,15 +1131,9 @@ function ChatView({
                 }
               }}
             />
-            {input.trim() ? (
-              <Button type="submit" size="icon" className="size-10 shrink-0 rounded-full bg-primary hover:bg-primary/90">
-                <Send className="size-4" />
-              </Button>
-            ) : (
-              <Button type="button" size="icon" variant="ghost" className="size-10 shrink-0 text-muted-foreground hover:text-foreground">
-                <Mic className="size-5" />
-              </Button>
-            )}
+            <Button type="submit" aria-label="Send message" disabled={!input.trim()} size="icon" className="size-10 shrink-0 rounded-full bg-primary hover:bg-primary/90">
+              <Send className="size-4" />
+            </Button>
           </form>
         )}
       </div>
@@ -1368,6 +1319,7 @@ function ChatList(props: ChatListProps) {
             <Button
               size="icon"
               variant="ghost"
+              aria-label="New message"
               className="text-primary-foreground hover:bg-primary-foreground/10 size-9"
               onClick={() => {
                 props.setPanelMode("broadcast")
@@ -1377,9 +1329,6 @@ function ChatList(props: ChatListProps) {
               <Plus className="h-5 w-5" />
             </Button>
           )}
-          <Button size="icon" variant="ghost" className="text-primary-foreground hover:bg-primary-foreground/10 size-9">
-            <MoreVertical className="h-5 w-5" />
-          </Button>
         </div>
       </div>
 
@@ -1559,9 +1508,6 @@ function NewMessageDrawer(props: NewMessageDrawerProps) {
           <h2 className="flex-1 text-lg font-semibold">
             {drawerView === "new-group" ? "New group" : "New chat"}
           </h2>
-          <Button size="icon" variant="ghost" className="text-muted-foreground" aria-label="More options">
-            <LayoutGrid className="h-5 w-5" />
-          </Button>
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto">

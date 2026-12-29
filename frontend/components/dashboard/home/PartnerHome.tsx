@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { format, formatDistanceToNowStrict } from 'date-fns';
+import { formatCalendarDay } from '@/lib/calendarDay';
+import { formatDistanceToNowStrict } from 'date-fns';
 import { Bed, Utensils, Compass, Truck, Megaphone, Star, CheckCircle2, Inbox, PauseCircle, MousePointerClick, BarChart3, Percent, Clock } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { PartnerSummary } from '@/lib/api/adminLists';
@@ -77,7 +78,7 @@ function Listing({ p }: { p: PartnerSummary }) {
                                         <div className="min-w-0">
                                             <div className="font-medium truncate">{r.tourTitle}</div>
                                             <div className="text-xs text-muted-foreground">
-                                                {format(new Date(r.serviceDate), 'EEE, MMM dd')}{r.serviceTime ? ` · ${r.serviceTime}` : ''}{r.unitsRequested ? ` · ${r.unitsRequested} ${cfg.inventory?.label.toLowerCase() ?? 'requested'}` : ''}
+                                                {formatCalendarDay(r.serviceDate, 'EEE, MMM dd')}{r.serviceTime ? ` · ${r.serviceTime}` : ''}{r.unitsRequested ? ` · ${r.unitsRequested} ${cfg.inventory?.label.toLowerCase() ?? 'requested'}` : ''}
                                                 {r.status === 'pending' && r.respondByAt ? ` · respond within ${formatDistanceToNowStrict(new Date(r.respondByAt))}` : ''}
                                                 {r.status === 'held' && r.holdExpiresAt ? ` · hold expires in ${formatDistanceToNowStrict(new Date(r.holdExpiresAt))}` : ''}
                                             </div>

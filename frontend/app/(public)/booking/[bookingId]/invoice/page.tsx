@@ -1,5 +1,6 @@
 'use client';
 
+import { formatCalendarDay } from '@/lib/calendarDay';
 import { use } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
@@ -84,7 +85,7 @@ export default function InvoicePage({ params }: { params: Promise<{ bookingId: s
 
                         <div className="text-sm rounded-lg border border-border p-4 grid gap-3 sm:grid-cols-3">
                             <div><p className="text-xs text-muted-foreground">Tour</p><p className="font-medium">{inv.tour.title}</p>{inv.tour.code && <p className="text-xs text-muted-foreground font-mono">{inv.tour.code}</p>}</div>
-                            <div><p className="text-xs text-muted-foreground">Departure</p><p className="font-medium">{day(inv.departureDate)}</p></div>
+                            <div><p className="text-xs text-muted-foreground">Departure</p><p className="font-medium">{formatCalendarDay(inv.departureDate, 'd MMM yyyy')}</p></div>
                             <div><p className="text-xs text-muted-foreground">Payment terms</p><p className="font-medium">{PAYMENT_TERMS[inv.paymentType] ?? inv.paymentType}</p></div>
                         </div>
 

@@ -182,7 +182,7 @@ export function AttentionBoard() {
         return [...map.entries()];
     }, [data?.items]);
 
-    const selectClass = 'h-9 rounded-md border border-border bg-background px-2 text-sm';
+    const selectClass = 'h-9 max-w-full rounded-md border border-border bg-background px-2 text-sm';
 
     return (
         <div className="space-y-4">

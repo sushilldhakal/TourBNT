@@ -4,6 +4,7 @@ import { PricingOption } from '@/types/types';
 import { Badge } from '@/components/ui/badge';
 import { SectionHeading } from '@/components/common/SectionHeading';
 import { Users, Calendar, Tags } from 'lucide-react';
+import { dayEnd, formatCalendarDay } from '@/lib/calendarDay';
 import { Price } from '@/components/common/Price';
 
 interface PricingOptionsProps {
@@ -36,7 +37,8 @@ interface PricingOptionCardProps {
 
 function PricingOptionCard({ option }: PricingOptionCardProps) {
     // Calculate discount if enabled and within date range
-    const hasActiveDiscount = option.discountEnabled && option.discount;
+    // The server keeps the flag inside `discount`; older tours have it on the option itself.
+    const hasActiveDiscount = (option.discountEnabled ?? option.discount?.discountEnabled) && option.discount;
     let displayPrice = option.price;
     let discountPercentage = 0;
 
@@ -46,12 +48,12 @@ function PricingOptionCard({ option }: PricingOptionCardProps) {
             ? new Date(option.discount.discountDateRange.from)
             : null;
         const discountEnd = option.discount?.discountDateRange?.to
-            ? new Date(option.discount.discountDateRange.to)
+            ? dayEnd(option.discount.discountDateRange.to)
             : null;
 
         const isWithinDateRange =
             (!discountStart || now >= discountStart) &&
-            (!discountEnd || now <= discountEnd);
+            (!discountEnd || now < discountEnd);
 
         if (isWithinDateRange && option.discount) {
             if (option.discount.percentageOrPrice) {
@@ -108,13 +110,7 @@ function PricingOptionCard({ option }: PricingOptionCardProps) {
                             <Calendar className="h-3 w-3 sm:h-4 sm:w-4" aria-hidden="true" />
                             <span className="text-xs">
                                 Valid until{' '}
-                                {new Date(option.discount.discountDateRange.to).toLocaleDateString(
-                                    'en-US',
-                                    {
-                                        month: 'short',
-                                        day: 'numeric',
-                                    }
-                                )}
+                                {formatCalendarDay(option.discount.discountDateRange.to, 'MMM d')}
                             </span>
                         </div>
                     )}

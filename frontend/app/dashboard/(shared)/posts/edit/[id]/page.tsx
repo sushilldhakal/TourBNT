@@ -299,7 +299,7 @@ export default function EditPostPage() {
                         onClick: () => router.push('/dashboard/posts')
                     }}
                     actions={
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                             <Button size="sm" variant="outline" disabled={deletePostMutation.isPending} asChild>
                                 <Link href={`/blog/${postId}`} target="_blank">
                                     <ExternalLink className="h-4 w-4 mr-2" />

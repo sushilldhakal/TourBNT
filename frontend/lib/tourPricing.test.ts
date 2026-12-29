@@ -19,6 +19,7 @@ describe('getTourPricing', () => {
     it('applies an option discount only while its dates are running', () => {
         const option = (from: number, to: number) => tour({
             price: 150,
+            pricingOptionsEnabled: true,
             pricingOptions: [{
                 price: 150,
                 discount: {
@@ -28,6 +29,17 @@ describe('getTourPricing', () => {
             }],
         });
         expect(getTourPricing(option(-1, 1))).toMatchObject({ displayPrice: 135, discountPercentage: 10 });
+        expect(getTourPricing(option(-3, -0.5)).hasDiscount).toBe(true); // the last day itself
         expect(getTourPricing(option(-3, -1)).hasDiscount).toBe(false);
+    });
+
+    it('takes a fixed discount off the price, and runs it always when it has no dates', () => {
+        const discount = { discountEnabled: true, percentageOrPrice: false, discountPrice: 40 };
+        const options = [{ category: 'child', price: 100 }, { category: 'adult', price: 480, discount }];
+        expect(getTourPricing(tour({ price: 500, pricingOptionsEnabled: true, pricingOptions: options }))).toMatchObject({ originalPrice: 480, displayPrice: 440 });
+        // Options that are switched off don't price the tour.
+        expect(getTourPricing(tour({ price: 500, pricingOptionsEnabled: false, pricingOptions: options })).displayPrice).toBe(500);
+        // The tour's own discount counts too: it is what a traveller is charged.
+        expect(getTourPricing(tour({ price: 500, discount }))).toMatchObject({ originalPrice: 500, displayPrice: 460 });
     });
 });

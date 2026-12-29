@@ -1,5 +1,6 @@
 'use client';
 
+import { formatCalendarDay } from '@/lib/calendarDay';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { format } from 'date-fns';
@@ -147,7 +148,7 @@ export default function TourBookingsPage() {
                                                     <div className="max-w-48 truncate text-xs text-muted-foreground" title={b.contactEmail}>{b.contactEmail}</div>
                                                 </TableCell>
                                                 <TableCell className="whitespace-nowrap text-sm">
-                                                    {format(new Date(b.departureDate), 'MMM dd, yyyy')}
+                                                    {formatCalendarDay(b.departureDate, 'MMM dd, yyyy')}
                                                     <div className="text-xs text-muted-foreground" title={`${b.participants.adults} adults, ${b.participants.children} children, ${b.participants.infants} infants`}>{pax} traveller{pax === 1 ? '' : 's'}</div>
                                                 </TableCell>
                                                 <TableCell className="text-right text-sm whitespace-nowrap">{money(b.pricing.totalPrice, b.pricing.currency)}<div className="text-xs text-muted-foreground">{money(b.paidAmount, b.pricing.currency)} paid</div></TableCell>

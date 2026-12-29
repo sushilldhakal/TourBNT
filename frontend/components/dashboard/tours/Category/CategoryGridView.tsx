@@ -267,11 +267,13 @@ const CategoryGridView = ({ categories, isLoading, onRefresh }: CategoryGridView
                                     </div>
                                 )}
 
-                                <div className="flex items-center justify-between">
-                                    <Badge variant={category.isActive ? "default" : "secondary"}>
-                                        {category.isActive ? 'Active' : 'Inactive'}
-                                    </Badge>
-                                </div>
+                                {category.isActive !== undefined && (
+                                    <div className="flex items-center justify-between">
+                                        <Badge variant={category.isActive ? "default" : "secondary"}>
+                                            {category.isActive ? 'Active' : 'Inactive'}
+                                        </Badge>
+                                    </div>
+                                )}
                             </CardContent>
 
                             {/* Actions Footer */}

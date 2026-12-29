@@ -207,7 +207,7 @@ const TourFacts = () => {
                                     ))}
                                 </div>
                             ) : (
-                                <div className="rounded-lg border">
+                                <div className="overflow-x-auto rounded-lg border">
                                     <table className="w-full" role="table" aria-label="Facts table">
                                         <thead>
                                             <tr className="border-b bg-muted/50">

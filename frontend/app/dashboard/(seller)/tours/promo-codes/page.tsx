@@ -142,7 +142,7 @@ function NewCodeDialog({ open, onOpenChange, onCreated }: { open: boolean; onOpe
             maxDiscountAmount: f.maxDiscountAmount ? Number(f.maxDiscountAmount) : null,
             minBookingAmount: f.minBookingAmount ? Number(f.minBookingAmount) : null,
             maxUses: f.maxUses ? Number(f.maxUses) : null,
-            startsAt: f.startsAt ? new Date(f.startsAt).toISOString() : null,
+            startsAt: f.startsAt ? new Date(`${f.startsAt}T00:00:00`).toISOString() : null,
             expiresAt: f.expiresAt ? new Date(`${f.expiresAt}T23:59:59`).toISOString() : null,
             tourIds: tourIds.length ? tourIds : null,
         }),

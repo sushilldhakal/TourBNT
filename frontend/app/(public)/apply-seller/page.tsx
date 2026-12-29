@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
+import { cloneElement, useId, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Building2, Check, CheckCircle2, FileText, Landmark, Loader2, Upload, X } from 'lucide-react';
 import { PageBanner, PageBody } from '@/components/layout/PageBanner';
@@ -70,11 +70,13 @@ const REQUIRED_BY_STEP: Array<Array<[string, string]>> = [
     [],
 ];
 
-function Field({ label, required, children, hint }: { label: string; required?: boolean; children: React.ReactNode; hint?: string }) {
+/** Ties the label to its control: `htmlFor` when the control sets its own id, otherwise the id is given to the child. */
+function Field({ label, required, children, hint, htmlFor }: { label: string; required?: boolean; children: React.ReactElement<{ id?: string }>; hint?: string; htmlFor?: string }) {
+    const ownId = useId();
     return (
         <div className="space-y-2">
-            <Label>{label}{required && <span className="text-destructive"> *</span>}</Label>
-            {children}
+            <Label htmlFor={htmlFor ?? ownId}>{label}{required && <span className="text-destructive"> *</span>}</Label>
+            {htmlFor ? children : cloneElement(children, { id: ownId })}
             {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
         </div>
     );
@@ -108,7 +110,7 @@ function DocPicker({ doc, files, onChange }: { doc: (typeof DOCUMENTS)[number]; 
                     <p className="text-sm font-medium">{doc.label}{doc.required && <span className="text-destructive"> *</span>}</p>
                     <p className="text-xs text-muted-foreground">{doc.hint}</p>
                 </div>
-                <Button type="button" variant="outline" size="sm" onClick={() => inputRef.current?.click()}>
+                <Button type="button" variant="outline" size="sm" aria-label={`Upload ${doc.label}`} onClick={() => inputRef.current?.click()}>
                     <Upload className="mr-2 h-4 w-4" />Upload
                 </Button>
                 <input ref={inputRef} type="file" accept=".jpg,.jpeg,.png,.pdf" multiple className="hidden" onChange={(e) => add(e.target.files)} />
@@ -204,7 +206,7 @@ export default function ApplySellerPage() {
             <Card><CardContent className="space-y-4 py-10 text-center">
                 <p>You need an account to apply as a seller.</p>
                 <div className="flex justify-center gap-3">
-                    <Button asChild><Link href="/auth/login">Log in</Link></Button>
+                    <Button asChild><Link href="/auth/login?redirect=/apply-seller">Log in</Link></Button>
                     <Button asChild variant="outline"><Link href="/auth/login?form=signup&redirect=/apply-seller">Create account</Link></Button>
                 </div>
             </CardContent></Card>
@@ -246,9 +248,9 @@ export default function ApplySellerPage() {
                     <CardContent className="grid gap-5 md:grid-cols-2">
                         <Field label="Company name" required><Input value={form.companyName} onChange={set('companyName')} /></Field>
                         <Field label="Registration number" required><Input value={form.companyRegistrationNumber} onChange={set('companyRegistrationNumber')} /></Field>
-                        <Field label="Company type" required>
+                        <Field label="Company type" required htmlFor="companyType">
                             <Select value={form.companyType} onValueChange={setValue('companyType')}>
-                                <SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
+                                <SelectTrigger id="companyType"><SelectValue placeholder="Select type" /></SelectTrigger>
                                 <SelectContent>{COMPANY_TYPES.map((t) => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}</SelectContent>
                             </Select>
                         </Field>
@@ -261,9 +263,9 @@ export default function ApplySellerPage() {
                             />
                         </Field>
                         <Field label="Tax ID (PAN / VAT)" required><Input value={form.taxId} onChange={set('taxId')} /></Field>
-                        <Field label="Seller type" required>
+                        <Field label="Seller type" required htmlFor="sellerType">
                             <Select value={form.sellerType} onValueChange={setValue('sellerType')}>
-                                <SelectTrigger><SelectValue placeholder="What do you do?" /></SelectTrigger>
+                                <SelectTrigger id="sellerType"><SelectValue placeholder="What do you do?" /></SelectTrigger>
                                 <SelectContent>{SELLER_TYPES.map((t) => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}</SelectContent>
                             </Select>
                         </Field>

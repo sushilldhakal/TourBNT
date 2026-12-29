@@ -1,5 +1,6 @@
 'use client';
 
+import { formatCalendarDay } from '@/lib/calendarDay';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
@@ -181,7 +182,7 @@ function RequestsTab() {
                 head={<><TableHead>Service date</TableHead><TableHead>Trip</TableHead><TableHead>Supplier</TableHead><TableHead>Service</TableHead><TableHead>Units</TableHead><TableHead>Status</TableHead><TableHead>Deadline / notes</TableHead></>}
                 row={(r) => (
                     <TableRow key={r.id}>
-                        <TableCell className="whitespace-nowrap text-sm">{format(new Date(r.serviceDate), 'MMM dd, yyyy')}{r.serviceTime ? <span className="text-muted-foreground"> · {r.serviceTime}</span> : null}</TableCell>
+                        <TableCell className="whitespace-nowrap text-sm">{formatCalendarDay(r.serviceDate, 'MMM dd, yyyy')}{r.serviceTime ? <span className="text-muted-foreground"> · {r.serviceTime}</span> : null}</TableCell>
                         <TableCell><Link href={`/dashboard/tours`} className="font-medium hover:underline">{r.tourTitle}</Link><div className="text-xs text-muted-foreground">{r.tourCode}</div></TableCell>
                         <TableCell><div className="font-medium">{r.partnerName}</div><div className="text-xs text-muted-foreground capitalize">{r.partnerType}</div></TableCell>
                         <TableCell className="text-sm">{ROLE_LABEL[r.role] ?? r.role}</TableCell>
@@ -221,7 +222,7 @@ function TripsTab() {
                     const pct = t.requestsTotal ? Math.round((t.requestsConfirmed / t.requestsTotal) * 100) : 0;
                     return (
                         <TableRow key={`${t.tourId}-${t.departure}`}>
-                            <TableCell className="whitespace-nowrap text-sm font-medium">{format(new Date(t.departure), 'EEE, MMM dd yyyy')}</TableCell>
+                            <TableCell className="whitespace-nowrap text-sm font-medium">{formatCalendarDay(t.departure, 'EEE, MMM dd yyyy')}</TableCell>
                             <TableCell><div className="font-medium">{t.title}</div><div className="text-xs text-muted-foreground">{t.code}</div></TableCell>
                             <TableCell className="text-sm">{t.destination ?? '—'}</TableCell>
                             <TableCell className="text-right text-sm">{t.bookings} <span className="text-xs text-muted-foreground">({t.confirmedBookings} confirmed)</span></TableCell>

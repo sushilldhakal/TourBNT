@@ -11,7 +11,8 @@ export const queryClientConfig = {
             staleTime: 5 * 60 * 1000, // 5 minutes
             gcTime: 10 * 60 * 1000, // 10 minutes
             refetchOnWindowFocus: false,
-            refetchOnMount: false,
+            // On: only stale data is fetched again. Off, a list marked stale by a save elsewhere never updated.
+            refetchOnMount: true,
             refetchOnReconnect: false,
             retry: 1,
             retryDelay: (attemptIndex: number) => Math.min(1000 * 2 ** attemptIndex, 30000),
@@ -19,8 +20,8 @@ export const queryClientConfig = {
             networkMode: 'online' as const,
         },
         mutations: {
-            retry: 1,
-            retryDelay: 1000,
+            // Never repeat a write by itself: a booking whose answer was slow would be made twice.
+            retry: false,
             networkMode: 'online' as const,
         },
     },
