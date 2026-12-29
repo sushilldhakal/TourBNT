@@ -1,1 +1,2 @@
 /booking/confirmation/:id /booking/:id 301
+/auth/verify /auth/login 302
