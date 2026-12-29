@@ -6,7 +6,7 @@ import { longDate } from '@tourbnt/shared';
 import { monthGrid, shiftMonth } from '@/lib/departures';
 import { day, monthName, today } from '@/lib/format';
 import { pickPhotos, uploadToGallery } from '@/lib/upload';
-import { radius, space, TOUCH, useTheme } from '@/theme';
+import { font, radius, space, TOUCH, useTheme } from '@/theme';
 import { Sheet } from './Sheet';
 import { Text } from './Text';
 import { Button, Chip, Field, Notice, styles } from './ui';
@@ -272,7 +272,7 @@ export function SearchField({ value, onChange, placeholder = 'Search' }: { value
         autoCapitalize="none"
         autoCorrect={false}
         returnKeyType="search"
-        style={{ flex: 1, minWidth: 0, height: TOUCH, fontFamily: 'Mukta_400Regular', fontSize: 16, color: theme.ink, outlineWidth: 0 }}
+        style={{ flex: 1, minWidth: 0, height: TOUCH, fontFamily: font.regular, fontSize: 16, color: theme.ink, outlineWidth: 0 }}
       />
       {!!value && <Pressable accessibilityRole="button" accessibilityLabel="Clear" hitSlop={12} onPress={() => onChange('')}><X size={18} color={theme.muted} /></Pressable>}
     </View>

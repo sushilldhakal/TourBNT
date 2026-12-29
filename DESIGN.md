@@ -18,11 +18,11 @@ https://tourbnt.com. Read this, open the live site, then read the files named he
 | --- | --- | --- |
 | Home page | Done (PR #15) | `frontend/components/home/` |
 | Tours list, single tour, destinations, categories, blog, agencies, partners, about, contact, help, legal, apply pages | Done (PR #16) | `frontend/app/(public)/`, `frontend/components/tours/` |
-| Cart, checkout, confirmation, bookings, account, enquiry, profile, sign-in | Done (PR #17) | `frontend/components/{cart,checkout,confirmation,account}/`, `frontend/app/auth/` |
-| Mobile app, including its dashboard | Built separately, with its own theme | `mobile/` |
-| Website dashboard (`/dashboard`) | Done in PR #18, branch `dashboard-redesign`; not on `main` until that is merged | `frontend/app/dashboard/`, `frontend/components/dashboard/`, `frontend/app/dashboard.css` |
+| Cart, checkout, confirmation, bookings, account, enquiry, profile, sign-in, invoice, partner profile, unsubscribe, error pages | Done (PR #17 and #20) | `frontend/components/{cart,checkout,confirmation,account}/`, `frontend/app/auth/` |
+| Mobile app, including its dashboard | Done, in the website's colours and fonts | `mobile/` |
+| Website dashboard (`/dashboard`) | Done (PR #18) | `frontend/app/dashboard/`, `frontend/components/dashboard/`, `frontend/app/dashboard.css` |
 
-`gh pr view 15`, `16`, `17` and `18` show what changed and why.
+`gh pr view 15` to `18` and `20` show what changed and why.
 
 ## Website: colour and type
 
@@ -70,9 +70,12 @@ Buttons, inputs, dialogs and the like are in `frontend/components/ui/`.
 
 ## Mobile app
 
-- Theme: `mobile/src/theme/index.ts`. Primary `#1567A3` (light) and `#7CC0F0` (dark), the five prayer-flag
-  colours, Mukta font, touch targets of at least 48px. Use `useTheme()`, `space`, `radius` and `font`.
-- Shared parts: `mobile/src/components/`. Dashboard screens: `mobile/src/app/work/`.
+- Theme: `mobile/src/theme/index.ts`. Its colours are the website's; change both together. Use `useTheme()`, `space`,
+  `radius` and `font`. Touch targets are at least 48px.
+- Text: always `components/Text.tsx`. Headings are Fraunces and the rest Nunito Sans; `kind="figure"` is for prices.
+  Dashboard screens (`src/app/work/`) use Nunito Sans for headings too, as on the website.
+- `SectionTitle` with an icon, `PhotoTile` for places and categories, `TourCard`, `Pill` for status, `Empty`.
+- The prayer flags and the mountain drawing belong to the app. Keep them.
 
 ## Before you write website code
 

@@ -6,7 +6,7 @@ import { motion } from 'motion/react';
 
 export function NotFoundContent() {
     return (
-        <div className="not-found-page w-full max-w-7xl mx-auto px-4 py-16 transition-all duration-300">
+        <div className="not-found-page public-site w-full max-w-7xl mx-auto px-4 py-16 transition-all duration-300">
             <div className="flex flex-col items-center justify-center min-h-[70vh]">
                 <motion.div
                     className="w-full max-w-2xl mb-8"

@@ -8,7 +8,7 @@ import { ListRow } from '@/components/ListRow';
 import { PrayerFlags } from '@/components/PrayerFlags';
 import { Sheet } from '@/components/Sheet';
 import { SignInFirst } from '@/components/SignInFirst';
-import { Text } from '@/components/Text';
+import { PlainHeadings, Text } from '@/components/Text';
 import { Button, Loading, Screen, SectionTitle, styles } from '@/components/ui';
 import { WorkHome } from '@/features/home/WorkHome';
 import { isStaff, workMenu } from '@/lib/access';
@@ -40,6 +40,7 @@ export default function Dashboard() {
     </View>
   ));
   return (
+    <PlainHeadings value>
     <Screen top onRefresh={() => Promise.all([businesses.refetch(), summary.refetch()])}>
       <PrayerFlags count={10} height={30} />
       <View style={styles.row}>
@@ -53,5 +54,6 @@ export default function Dashboard() {
       <WorkHome query={summary} />
       {menu()}
     </Screen>
+    </PlainHeadings>
   );
 }

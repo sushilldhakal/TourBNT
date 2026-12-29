@@ -6,6 +6,7 @@ import { Star, ThumbsUp, MessageCircle, Send } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { SectionHeading } from '@/components/common/SectionHeading';
 import { Card, CardContent } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/components/ui/use-toast';
@@ -29,8 +30,8 @@ export function BusinessReviewSystem({ businessPartnerId }: BusinessReviewSystem
     const reviews = data?.reviews ?? [];
 
     return (
-        <section className="bg-card border rounded-lg p-4 sm:p-6 space-y-4 sm:space-y-6" aria-labelledby="business-reviews-heading">
-            <h2 id="business-reviews-heading" className="text-xl sm:text-2xl font-bold">Reviews</h2>
+        <section className="space-y-5 rounded-xl border bg-card p-5 sm:p-6" aria-labelledby="business-reviews-heading">
+            <SectionHeading id="business-reviews-heading" icon={Star}>Reviews</SectionHeading>
 
             {isAuthenticated ? (
                 <ReviewForm businessPartnerId={businessPartnerId} onSuccess={refetch} />
@@ -140,7 +141,7 @@ function ReviewCard({ review, onUpdate }: { review: BusinessReview; onUpdate: ()
                             <Star key={star} className={cn('h-3 w-3 sm:h-4 sm:w-4', star <= review.rating ? 'fill-yellow-400 text-yellow-400' : 'text-gray-300')} />
                         ))}
                     </div>
-                    <p className="text-xs sm:text-sm break-words">{review.comment}</p>
+                    <p className="break-words">{review.comment}</p>
                     <div className="flex items-center gap-2 sm:gap-4 flex-wrap">
                         <Button variant="ghost" size="sm" onClick={() => likeMutation.mutate()} disabled={likeMutation.isPending} className="gap-1 h-8 sm:h-9 px-2 sm:px-3">
                             <ThumbsUp className={cn('h-3 w-3 sm:h-4 sm:w-4', review.isLiked && 'fill-current')} />

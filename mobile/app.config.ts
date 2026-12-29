@@ -13,7 +13,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   android: {
     package: 'com.tourbnt.app',
     adaptiveIcon: {
-      backgroundColor: '#0F2A40',
+      backgroundColor: '#0B2F45',
       foregroundImage: './assets/images/android-icon-foreground.png',
       monochromeImage: './assets/images/android-icon-monochrome.png',
     },
@@ -25,7 +25,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-image',
     'expo-web-browser',
     ['expo-image-picker', { photosPermission: 'TourBNT uses the photos you choose for your tours, stories and profile.', cameraPermission: false, microphonePermission: false }],
-    ['expo-splash-screen', { backgroundColor: '#0F2A40', image: './assets/images/splash-icon.png', imageWidth: 160 }],
+    ['expo-splash-screen', { backgroundColor: '#0B2F45', image: './assets/images/splash-icon.png', imageWidth: 160 }],
   ],
   experiments: { typedRoutes: true, reactCompiler: true },
 });

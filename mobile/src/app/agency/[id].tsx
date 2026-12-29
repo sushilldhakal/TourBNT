@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { Globe, MapPin, Phone } from 'lucide-react-native';
+import { Globe, Map as MapIcon, MapPin, Phone } from 'lucide-react-native';
 import { Linking, View } from 'react-native';
 import * as Api from '@/api';
 import { ListRow } from '@/components/ListRow';
@@ -34,7 +34,7 @@ export default function AgencyScreen() {
               {!!website && <ListRow icon={Globe} title={agency.website!} text="Website" onPress={() => open(website)} />}
               {!!agency.location && <ListRow icon={MapPin} title={agency.location} text="Open in maps" onPress={() => open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(agency.location!)}`)} />}
             </View>
-            {tours.length > 0 && <SectionTitle title="Their tours" />}
+            {tours.length > 0 && <SectionTitle icon={MapIcon} title="Their tours" />}
             {tours.map((t) => <TourCard key={t.id} tour={t} wide />)}
           </Screen>
         );
