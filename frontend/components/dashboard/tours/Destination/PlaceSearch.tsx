@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { MapPin } from 'lucide-react';
 import { Input } from '@/components/ui/input';
-import type { PlaceHit } from '@/lib/places';
+import { searchPlaces, type PlaceHit } from '@/lib/places';
 
 export function PlaceSearch({ onSelect }: { onSelect: (place: PlaceHit) => void }) {
     const [query, setQuery] = useState('');
@@ -18,10 +18,9 @@ export function PlaceSearch({ onSelect }: { onSelect: (place: PlaceHit) => void 
                 setOpen(false);
                 return;
             }
-            fetch(`/api/places/search?q=${encodeURIComponent(q)}`)
-                .then((response) => (response.ok ? response.json() : []))
-                .then((places: PlaceHit[]) => {
-                    setResults(Array.isArray(places) ? places : []);
+            searchPlaces(q)
+                .then((places) => {
+                    setResults(places);
                     setOpen(true);
                 })
                 .catch(() => setResults([]));

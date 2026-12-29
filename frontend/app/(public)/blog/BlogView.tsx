@@ -1,0 +1,91 @@
+'use client';
+
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
+import Image from 'next/image';
+import { getPosts } from '@/lib/api/posts';
+import { listFrom } from '@/lib/api/apiClient';
+import type { PostListItem } from '@/types/post';
+
+/** /blog?tag=food lists only the posts with that tag (the tag links on each post lead here). */
+export function TaggedBlogView() {
+    return <BlogView tag={(useSearchParams().get('tag') ?? '').trim().slice(0, 50)} />;
+}
+
+export function BlogView({ tag = '' }: { tag?: string }) {
+    const { data, isPending } = useQuery({ queryKey: ['public-blog', tag], queryFn: () => getPosts({ limit: 24, tag: tag || undefined }) });
+    const posts = listFrom<PostListItem>(data, 'data', 'items', 'posts');
+
+    return (
+        <div className="w-full mx-auto px-4 py-16 transition-all duration-300">
+            <div className="mb-8">
+                <h1 className="text-4xl font-bold mb-4">{tag ? <>Posts about <span className="text-primary capitalize">{tag}</span></> : 'Travel Blog'}</h1>
+                {tag ? (
+                    <p className="text-muted-foreground">
+                        {!isPending && <>{posts.length} post{posts.length === 1 ? '' : 's'} tagged “{tag}”.{' '}</>}
+                        <Link href="/blog" className="text-primary hover:text-primary/80">See all posts</Link>
+                    </p>
+                ) : (
+                    <p className="text-xl text-muted-foreground">
+                        Travel tips, destination guides, and inspiring stories
+                    </p>
+                )}
+            </div>
+
+            {isPending ? (
+                <p className="py-16 text-center text-muted-foreground" role="status">Loading posts…</p>
+            ) : posts.length === 0 ? (
+                <div className="text-center py-16">
+                    <p className="text-xl text-muted-foreground mb-4">{tag ? `No posts are tagged “${tag}” yet` : 'No blog posts available at the moment'}</p>
+                    <Link href={tag ? '/blog' : '/'} className="text-primary hover:text-primary/80">
+                        {tag ? 'See all posts' : 'Return to Home'}
+                    </Link>
+                </div>
+            ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {posts.map((post) => (
+                        <Link
+                            key={post.id}
+                            href={`/blog/${post.id}`}
+                            className="group bg-card border border-border rounded-lg overflow-hidden hover:shadow-md transition"
+                        >
+                            <div className="aspect-video bg-muted relative">
+                                {post.image ? (
+                                    <Image
+                                        src={post.image}
+                                        alt={post.title}
+                                        fill
+                                        className="object-cover group-hover:scale-105 transition"
+                                        sizes="(max-width: 768px) 100vw, 33vw"
+                                    />
+                                ) : (
+                                    <span className="absolute inset-0 flex items-center justify-center text-muted-foreground">
+                                        No image
+                                    </span>
+                                )}
+                            </div>
+                            <div className="p-4">
+                                <h2 className="font-semibold text-lg line-clamp-2 group-hover:text-primary">
+                                    {post.title}
+                                </h2>
+                                {post.author && (
+                                    <p className="text-sm text-muted-foreground mt-1">
+                                        {Array.isArray(post.author)
+                                            ? post.author.map((a) => a?.name).filter(Boolean).join(', ')
+                                            : (post.author as { name?: string })?.name}
+                                    </p>
+                                )}
+                                {post.createdAt && (
+                                    <p className="text-sm text-muted-foreground">
+                                        {new Date(post.createdAt).toLocaleDateString()}
+                                    </p>
+                                )}
+                            </div>
+                        </Link>
+                    ))}
+                </div>
+            )}
+        </div>
+    );
+}

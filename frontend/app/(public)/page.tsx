@@ -1,4 +1,5 @@
-import { HydrationBoundary, QueryClient, dehydrate } from '@tanstack/react-query';
+import { LivePage } from '@/components/LivePage';
+import { pageData } from '@/lib/staticPages';
 import { HomePageContent } from '@/components/home/HomePageContent';
 import { queryKeys } from '@/lib/queries/queryKeys';
 import type { HomeFeed } from '@/lib/api/home';
@@ -13,30 +14,17 @@ export const metadata: Metadata = {
     alternates: { canonical: '/' },
 };
 
-async function loadHomeFeed(): Promise<HomeFeed | null> {
-    const base = SERVER_BACKEND_URL;
-    try {
-        const response = await fetch(`${base}/api/v1/home`, {
-            next: { revalidate: 60 },
-            signal: AbortSignal.timeout(8000),
-        });
-        if (!response.ok) return null;
-        const json = await response.json();
-        return (json?.data ?? null) as HomeFeed | null;
-    } catch {
-        return null;
-    }
+async function loadHomeFeed(): Promise<HomeFeed> {
+    const response = await fetch(`${SERVER_BACKEND_URL}/api/v1/home`);
+    if (!response.ok) throw new Error(`/home answered ${response.status}`);
+    return (await response.json()).data;
 }
 
 export default async function HomePage() {
-    const queryClient = new QueryClient();
-    const feed = await loadHomeFeed();
-    if (feed) {
-        queryClient.setQueryData(queryKeys.home.feed(), feed);
-    }
+    const state = await pageData((client) => client.fetchQuery({ queryKey: queryKeys.home.feed(), queryFn: loadHomeFeed }));
 
     return (
-        <HydrationBoundary state={dehydrate(queryClient)}>
+        <LivePage state={state}>
             <script
                 type="application/ld+json"
                 dangerouslySetInnerHTML={{
@@ -47,6 +35,6 @@ export default async function HomePage() {
                 }}
             />
             <HomePageContent />
-        </HydrationBoundary>
+        </LivePage>
     );
 }

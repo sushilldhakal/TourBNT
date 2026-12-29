@@ -1,4 +1,5 @@
 import { QueryClient } from '@tanstack/react-query';
+import { apiErrorStatus } from '@/lib/api/apiClient';
 
 /**
  * Shared QueryClient config.
@@ -13,7 +14,8 @@ export const queryClientConfig = {
             refetchOnWindowFocus: false,
             refetchOnMount: false,
             refetchOnReconnect: false,
-            retry: 1,
+            // One more try, but not for a record that does not exist.
+            retry: (failures: number, error: unknown) => failures < 1 && apiErrorStatus(error) !== 404,
             retryDelay: (attemptIndex: number) => Math.min(1000 * 2 ** attemptIndex, 30000),
             structuralSharing: true,
             networkMode: 'online' as const,

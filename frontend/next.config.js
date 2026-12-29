@@ -1,6 +1,15 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  /* config options here */
+  // The website is static files on Cloudflare (cloudflare/worker.js, wrangler.jsonc).
+  // Not in development, where pages are rendered on request and /api goes to the local API.
+  ...(process.env.NODE_ENV === "production"
+    ? { output: "export" }
+    : {
+        async rewrites() {
+          const api = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8000";
+          return [{ source: "/api/:path*", destination: `${api}/api/:path*` }];
+        },
+      }),
 
   experimental: {
     // reactCompiler: true, // Uncomment if you want to use React Compiler
@@ -15,20 +24,8 @@ const nextConfig = {
   },
 
 
-  images: {
-    remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "images.unsplash.com",
-      },
-      {
-        protocol: "https",
-        hostname: "**",
-      },
-    ],
-    // Enable modern image formats
-    formats: ["image/avif", "image/webp"],
-  },
+  // There is no server to resize images; image hosts that can resize are asked for the right size.
+  images: { loader: "custom", loaderFile: "./lib/imageLoader.ts" },
 
   // Turbopack configuration for canvas stub
   turbopack: {
@@ -149,29 +146,6 @@ const nextConfig = {
 
     return config;
   },
-
-  // Security headers on every page. (A strict Content-Security-Policy is deliberately not set yet: the app
-  // relies on inline scripts and several third-party origins, and an untested CSP would break pages.)
-  async headers() {
-    return [
-      {
-        source: "/:path*",
-        headers: [
-          // HTTPS only for a year. Not includeSubDomains/preload: nothing here controls other subdomains.
-          { key: "Strict-Transport-Security", value: "max-age=31536000" },
-          { key: "X-Content-Type-Options", value: "nosniff" },
-          // Pages may be framed only by the same site (clickjacking protection).
-          { key: "X-Frame-Options", value: "SAMEORIGIN" },
-          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-          // geolocation is used by the "businesses near me" button; the rest are never needed.
-          { key: "Permissions-Policy", value: "geolocation=(self), camera=(), microphone=(), payment=(self)" },
-        ],
-      },
-    ];
-  },
-
-  // API proxy: use app/api/[...path] route (forwards cookies). No rewrites.
-  // Rewrites don't forward cookies; the API route does.
 };
 
 module.exports = nextConfig;

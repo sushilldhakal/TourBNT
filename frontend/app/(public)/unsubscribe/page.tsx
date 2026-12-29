@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import UnsubscribeClient from '@/components/newsletter/UnsubscribeClient';
 
 export const metadata: Metadata = {
@@ -7,7 +8,6 @@ export const metadata: Metadata = {
     robots: { index: false, follow: false },
 };
 
-export default async function UnsubscribePage({ searchParams }: { searchParams: Promise<{ token?: string | string[] }> }) {
-    const { token } = await searchParams;
-    return <UnsubscribeClient token={typeof token === 'string' ? token : ''} />;
+export default function UnsubscribePage() {
+    return <Suspense><UnsubscribeClient /></Suspense>;
 }

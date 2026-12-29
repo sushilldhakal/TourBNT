@@ -1,6 +1,7 @@
 import { api, handleApiError, extractResponseData, extractList } from './apiClient';
 
-export type BusinessPartnerType = 'guide' | 'hotel' | 'guesthouse' | 'restaurant' | 'transport' | 'advertiser';
+export const PARTNER_TYPES = ['guide', 'hotel', 'guesthouse', 'restaurant', 'transport', 'advertiser'] as const;
+export type BusinessPartnerType = (typeof PARTNER_TYPES)[number];
 
 export interface BusinessPartner {
     id: string;

@@ -1,0 +1,8 @@
+{
+  "name": "tourbnt-website",
+  "account_id": "e7881e30da6c0f1721b16be130313702",
+  "main": "cloudflare/worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./out", "binding": "ASSETS" },
+  "vars": { "API_ORIGIN": "https://tourbnt.com" }
+}

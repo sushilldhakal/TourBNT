@@ -1,0 +1,37 @@
+name: Publish the website to Cloudflare
+
+# The website is static files. Pages fetch current data when opened, but search engines read what was
+# built, so it is also rebuilt every 6 hours. A failed build changes nothing.
+on:
+  push:
+    branches: [main, static-frontend]
+    paths: [frontend/**, shared/**, package-lock.json, .github/workflows/website.yml]
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch: {}
+
+concurrency: website
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions: { contents: read }
+    env:
+      # Public values: they are part of the pages every visitor downloads.
+      NEXT_PUBLIC_BACKEND_URL: https://tourbnt.com
+      NEXT_PUBLIC_SITE_URL: https://tourbnt.com
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: 0x4AAAAAAFMfnoUUR0oUFgJ-
+      NEXT_PUBLIC_GOOGLE_CLIENT_ID: 387002692632-mds2co83ojeacr1ehiprvfjkiiu16ipa.apps.googleusercontent.com
+      NEXT_PUBLIC_SENTRY_DSN: https://f7191ce731c8a4c4739368d452d7af78@o4512190691934208.ingest.de.sentry.io/4512190710087760
+      NEXT_PUBLIC_GA_ID: G-R4SHRDBKH0
+      NEXT_PUBLIC_FACEBOOK_APP_ID: "989287830870013"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm install --legacy-peer-deps --workspace=frontend --workspace=shared
+      - run: npm run build --prefix frontend
+      - run: npx --yes wrangler@4.177.0 deploy
+        working-directory: frontend
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

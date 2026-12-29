@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useMutation } from '@tanstack/react-query';
 import { CheckCircle2, Loader2, MailX, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -11,7 +12,8 @@ import { unsubscribeWithToken } from '@/lib/api/subscribers';
  * Confirm-then-unsubscribe, rather than unsubscribing on page load: mail scanners open links in emails, and that
  * would quietly unsubscribe people. (Mail apps' own "Unsubscribe" button posts to the API directly.)
  */
-export default function UnsubscribeClient({ token }: { token: string }) {
+export default function UnsubscribeClient() {
+    const token = useSearchParams().get('token') ?? '';
     const unsubscribe = useMutation({ mutationFn: () => unsubscribeWithToken(token) });
 
     let icon = <MailX className="h-10 w-10 text-muted-foreground" aria-hidden="true" />;

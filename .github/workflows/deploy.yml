@@ -1,5 +1,6 @@
 name: Deploy to Oracle Cloud
 
+# Only the backup Node API. Dokploy runs the Rust API and the migrations; website.yml publishes the website.
 # Fully automatic: every push to main syncs the source to the production
 # Oracle Cloud server and builds it there directly with Node/npm, then
 # reloads it under PM2. There is no manual approval step — a broken commit
@@ -31,11 +32,12 @@ jobs:
       # node_modules/build output, which the server rebuilds itself) and,
       # since rsync --delete mirrors deletions too, they keep it from
       # wiping the server-only .env files and PM2 logs that never exist in
-      # this checkout to begin with.
+      # this checkout to begin with. /frontend there is the previous website, kept to switch back to.
       - name: Sync source to the server
         run: |
           rsync -az --delete \
             --exclude='.git' \
+            --exclude='/frontend' \
             --exclude='node_modules' \
             --exclude='**/node_modules' \
             --exclude='.next' \
@@ -71,31 +73,13 @@ jobs:
             echo "📦 Installing dependencies (all workspaces)..."
             npm install --legacy-peer-deps
 
-            # Apply pending SQL migrations (server/drizzle) using server/.env's DATABASE_URL.
-            # Drizzle runs them in one transaction, so a failure changes nothing; it is reported
-            # loudly but doesn't block the deploy (run `npm run db:migrate` by hand to retry).
-            echo "🗄️  Applying database migrations..."
-            if (cd server && DOTENV_CONFIG_PATH=.env npx tsx src/db/migrate.ts); then
-              echo "✅ Migrations applied"
-            else
-              echo "⚠️  MIGRATIONS FAILED — new features that need them will error until fixed"
-            fi
-
             echo "🔨 Building server..."
             npm run build --prefix server
-
-            echo "🔨 Building frontend..."
-            # NEXT_PUBLIC_* vars are inlined at build time, so this can't
-            # come from a runtime env file the way server/.env does — it
-            # has to be exported right here.
-            export NEXT_PUBLIC_BACKEND_URL=https://tourbnt.com
-            npm run build --prefix frontend
 
             echo "♻️  Reloading PM2 processes (zero-downtime)..."
             pm2 startOrReload server/ecosystem.config.js --update-env
             # A reload keeps the running worker count, so apply the one in ecosystem.config.js.
             pm2 scale tourbnt-server "$(node -p "require('./server/ecosystem.config.js').apps[0].instances")" || true
-            pm2 startOrReload frontend/ecosystem.config.js --update-env
             pm2 save
 
             echo "⏳ Settling..."

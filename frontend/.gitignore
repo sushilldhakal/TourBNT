@@ -60,3 +60,4 @@ config.local.*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+.wrangler/

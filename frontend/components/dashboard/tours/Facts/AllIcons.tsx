@@ -1,40 +1,27 @@
 "use client"
 
-import { useState, useMemo, type ComponentType } from "react"
+import { useEffect, useState, useMemo, type ComponentType } from "react"
 import { Input } from "@/components/ui/input"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { loadLibrary, type IconLibrary } from "@/lib/iconLibraries"
 
-// Import specific icon sets
-import * as FaIcons from "react-icons/fa"
-import * as AiIcons from "react-icons/ai"
-import * as FiIcons from "react-icons/fi"
-import * as MdIcons from "react-icons/md"
-import * as IoIcons from "react-icons/io"
-import * as Io5Icons from "react-icons/io5"
-import * as RiIcons from "react-icons/ri"
-import * as TiIcons from "react-icons/ti"
-import * as GiIcons from "react-icons/gi"
-import * as HiIcons from "react-icons/hi"
-import * as BiIcons from "react-icons/bi"
-import * as LuIcons from "react-icons/lu"
-
-// Define icon sets with their names and import paths
+// The sets offered, in tab order; path is the library's name in lib/iconLibraries
 const iconSets = [
-    { prefix: "Fa", name: "Font Awesome", icons: FaIcons, path: "fa" },
-    { prefix: "Ai", name: "Ant Design Icons", icons: AiIcons, path: "ai" },
-    { prefix: "Fi", name: "Feather Icons", icons: FiIcons, path: "fi" },
-    { prefix: "Md", name: "Material Design Icons", icons: MdIcons, path: "md" },
-    { prefix: "Io", name: "Ionicons 4", icons: IoIcons, path: "io" },
-    { prefix: "Io5", name: "Ionicons 5", icons: Io5Icons, path: "io5" },
-    { prefix: "Ri", name: "Remix Icons", icons: RiIcons, path: "ri" },
-    { prefix: "Ti", name: "Typicons", icons: TiIcons, path: "ti" },
-    { prefix: "Gi", name: "Game Icons", icons: GiIcons, path: "gi" },
-    { prefix: "Hi", name: "Heroicons", icons: HiIcons, path: "hi" },
-    { prefix: "Bi", name: "BoxIcons", icons: BiIcons, path: "bi" },
-    { prefix: "Lu", name: "Lucide Icons", icons: LuIcons, path: "lu" },
+    { prefix: "Fa", name: "Font Awesome", path: "fa" },
+    { prefix: "Ai", name: "Ant Design Icons", path: "ai" },
+    { prefix: "Fi", name: "Feather Icons", path: "fi" },
+    { prefix: "Md", name: "Material Design Icons", path: "md" },
+    { prefix: "Io", name: "Ionicons 4", path: "io" },
+    { prefix: "Io5", name: "Ionicons 5", path: "io5" },
+    { prefix: "Ri", name: "Remix Icons", path: "ri" },
+    { prefix: "Ti", name: "Typicons", path: "ti" },
+    { prefix: "Gi", name: "Game Icons", path: "gi" },
+    { prefix: "Hi", name: "Heroicons", path: "hi" },
+    { prefix: "Bi", name: "BoxIcons", path: "bi" },
+    { prefix: "Lu", name: "Lucide Icons", path: "lu" },
 ]
 
 type IconComponentType = ComponentType<{ size?: number }>
@@ -54,13 +41,26 @@ interface AllIconsProps {
 export default function AllIcons({ onSelectIcon }: AllIconsProps) {
     const [searchTerm, setSearchTerm] = useState("")
     const [viewMode, setViewMode] = useState<"all" | "bySet">("all")
+    // Filled as each set finishes downloading
+    const [libraries, setLibraries] = useState<Record<string, IconLibrary>>({})
+    useEffect(() => {
+        let current = true
+        iconSets.forEach(({ path }) => {
+            loadLibrary(path)
+                .then((library) => {
+                    if (current && library) setLibraries((previous) => ({ ...previous, [path]: library }))
+                })
+                .catch(() => {}) // this set stays empty; the others still work
+        })
+        return () => { current = false }
+    }, [])
 
     // Process icons for all sets or current set
     const getAllFilteredIcons = useMemo(() => {
         const allIcons: Array<{ iconName: string; fullIconName: string; IconComponent: IconComponentType; setName: string; setPath: string }> = []
 
         iconSets.forEach((set) => {
-            iconsMatching(set.icons, searchTerm).forEach(([iconName, IconComponent]) => {
+            iconsMatching(libraries[set.path] ?? {}, searchTerm).forEach(([iconName, IconComponent]) => {
                 allIcons.push({
                     iconName,
                     fullIconName: `${set.path}/${iconName}`,
@@ -73,13 +73,13 @@ export default function AllIcons({ onSelectIcon }: AllIconsProps) {
 
         // Limit results for performance
         return allIcons.slice(0, 500)
-    }, [searchTerm])
+    }, [searchTerm, libraries])
 
     const getFilteredIconsBySet = (setPrefix: string) => {
         const selectedIconSet = iconSets.find((set) => set.prefix === setPrefix)
         if (!selectedIconSet) return []
 
-        return iconsMatching(selectedIconSet.icons, searchTerm).map(([iconName, IconComponent]) => ({
+        return iconsMatching(libraries[selectedIconSet.path] ?? {}, searchTerm).map(([iconName, IconComponent]) => ({
             iconName,
             fullIconName: `${selectedIconSet.path}/${iconName}`,
             IconComponent,
@@ -122,7 +122,7 @@ export default function AllIcons({ onSelectIcon }: AllIconsProps) {
                             </div>
                             {getAllFilteredIcons.length === 0 && (
                                 <div className="text-center py-8 text-muted-foreground">
-                                    No icons found matching &quot;{searchTerm}&quot;
+                                    {Object.keys(libraries).length < iconSets.length ? "Loading icons…" : <>No icons found matching &quot;{searchTerm}&quot;</>}
                                 </div>
                             )}
                         </ScrollArea>

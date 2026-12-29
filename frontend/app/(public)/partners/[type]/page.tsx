@@ -1,27 +1,18 @@
-import { HydrationBoundary, QueryClient, dehydrate } from '@tanstack/react-query';
-import { searchBusinessPartners, BusinessPartnerType } from '@/lib/api/businessPartners';
+import { PARTNER_TYPES, searchBusinessPartners, type BusinessPartnerType } from '@/lib/api/businessPartners';
+import { LivePage } from '@/components/LivePage';
+import { pageData } from '@/lib/staticPages';
 import { PartnerDirectoryClient } from './PartnerDirectoryClient';
 
-// Serve cached HTML and refresh it in the background at most once a minute (ISR).
-export const revalidate = 60;
-// No pages are built ahead of time; each one is rendered on its first visit and then cached.
-export async function generateStaticParams() {
-    return [];
+export function generateStaticParams() {
+    return PARTNER_TYPES.map((type) => ({ type }));
 }
 
-// Prefetch the unfiltered directory on the server so it renders with the HTML; the search box
-// stays client-side. Key/args must match PartnerDirectoryClient's query.
+// Key and arguments must match PartnerDirectoryClient's query.
 export default async function PartnerDirectoryPage({ params }: { params: Promise<{ type: string }> }) {
     const { type } = await params;
-    const queryClient = new QueryClient();
-    await queryClient.prefetchQuery({
+    const state = await pageData((client) => client.fetchQuery({
         queryKey: ['partners-directory', type, ''],
         queryFn: () => searchBusinessPartners({ type: type as BusinessPartnerType, q: undefined, limit: 24 }),
-    });
-
-    return (
-        <HydrationBoundary state={dehydrate(queryClient)}>
-            <PartnerDirectoryClient />
-        </HydrationBoundary>
-    );
+    }));
+    return <LivePage state={state}><PartnerDirectoryClient /></LivePage>;
 }

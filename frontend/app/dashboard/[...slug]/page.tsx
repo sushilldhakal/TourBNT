@@ -1,11 +1,8 @@
-import { notFound } from 'next/navigation';
+import DashboardNotFound from '../not-found';
 
-/**
- * Catch-all for unmatched /dashboard/* paths.
- * Next.js only uses segment not-found.tsx when notFound() is called;
- * unmatched URLs otherwise hit the root not-found. This route ensures
- * /dashboard/anything-invalid shows the dashboard 404 page.
- */
+/** The worker answers every unknown /dashboard address with this page, so it keeps the dashboard around it. */
+export const generateStaticParams = () => [{ slug: ['not-found'] }];
+
 export default function DashboardCatchAll() {
-    notFound();
+    return <DashboardNotFound />;
 }

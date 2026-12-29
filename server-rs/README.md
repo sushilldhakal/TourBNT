@@ -5,12 +5,12 @@ environment variables. Nothing is passed on to Node. To go back, point the proxy
 
 ## Run it in Dokploy
 
-1. Create a service of type **Docker Compose** from this repository; the file is `docker-compose.yml`.
-2. In **Environment**, put what production's `server/.env` has, and the website's `NEXT_PUBLIC_*` values.
-3. In **Domains**, add `tourbnt.com` twice: path `/` to `web`, port 3000, and path `/api` to `api`, port 8001.
-4. Deploy. Database migrations run first; if they fail, the log says `MIGRATIONS FAILED` and the site still starts.
+1. Copy production's `server/.env` to `/etc/dokploy/tourbnt-api.env` on the server (owner root, mode 600).
+2. Create a service of type **Docker Compose** from this repository; the file is `docker-compose.yml`.
+3. Deploy. Database migrations run first; if they fail, the log says `MIGRATIONS FAILED` and the API still starts.
 
-Redis runs in the same compose file, so `REDIS_URL` from the environment is not used.
+It listens on `127.0.0.1:8002`. nginx sends `tourbnt.com/api/` and `/api-docs` there, with the Node API on 8000
+as backup. The website is not here: `.github/workflows/website.yml` publishes it to Cloudflare as static files.
 
 Don't publish the API's port. It believes the visitor address that the proxy sends, and a request without
 one counts as the website's own server and has no rate limit.
