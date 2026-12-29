@@ -292,10 +292,10 @@ export function TourFacts() {
 
     return (
         <Card className="shadow-xs pt-0">
-            <CardHeader className="bg-secondary border-b pt-4 rounded-t-sm">
+            <CardHeader className="border-b">
                 <div className="flex items-center gap-2">
                     <FileText className="h-5 w-5 text-primary" />
-                    <CardTitle className="text-xl font-semibold">Tour Facts</CardTitle>
+                    <CardTitle className="text-lg font-bold">Tour Facts</CardTitle>
                 </div>
                 <CardDescription>
                     Add important details and specifications about the tour
@@ -338,11 +338,11 @@ export function TourFacts() {
                                         <Accordion type="single" collapsible className="w-full">
                                             <AccordionItem value={`item-${index}`} className="border-none">
                                                 <AccordionTrigger className="px-4 py-3 hover:no-underline hover:bg-secondary/70">
-                                                    <div className="flex items-center space-x-3 w-full">
+                                                    <div className="flex w-full min-w-0 items-center space-x-3">
                                                         <Badge variant="default" className="rounded-md h-7 w-7 p-0 flex items-center justify-center">
                                                             <Icon name={currentFact?.icon || ''} size={16} />
                                                         </Badge>
-                                                        <div className="flex-1 font-medium text-base truncate">
+                                                        <div className="min-w-0 flex-1 truncate text-sm font-medium sm:text-base">
                                                             {currentFact?.name || `Fact ${index + 1}`}
                                                         </div>
                                                         <div
@@ -358,7 +358,7 @@ export function TourFacts() {
                                                                     factsRemove(index);
                                                                 }
                                                             }}
-                                                            className="ml-auto h-8 w-8 p-0 flex items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer"
+                                                            className="ml-auto h-8 w-8 shrink-0 p-0 flex items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer"
                                                         >
                                                             <Trash2 className="h-4 w-4" />
                                                             <span className="sr-only">Remove</span>

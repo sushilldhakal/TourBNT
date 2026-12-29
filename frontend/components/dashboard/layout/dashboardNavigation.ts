@@ -135,3 +135,14 @@ export function activeHref(sections: NavigationSection[], pathname: string): str
         .filter((href) => pathname === href || pathname.startsWith(`${href}/`))
         .sort((a, b) => b.length - a.length)[0];
 }
+
+const PAGES = flattenNavigation([...SECTIONS, { items: Object.values(WORKSPACES) }]);
+
+/** The menu entry a page belongs to: the longest link that contains its path. */
+const pageOf = (pathname: string) =>
+    PAGES.filter((page) => pathname === page.href || pathname.startsWith(`${page.href}/`)).sort((a, b) => b.href.length - a.href.length)[0];
+
+export const pageIcon = (pathname: string) => pageOf(pathname)?.icon ?? Home;
+
+/** What the menu calls exactly this page, so breadcrumbs use the same words. */
+export const pageLabel = (pathname: string) => PAGES.find((page) => page.href === pathname)?.label;

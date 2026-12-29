@@ -105,10 +105,10 @@ const Destination = () => {
     return (
         <div className="container mx-auto py-8 px-4 max-w-6xl space-y-6">
             <DashboardCardHeader
-                title="Tour Destinations"
-                description="Manage destinations for your tours"
+                title="Destinations"
+                description="Places your tours go to."
                 actions={
-                    <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
+                    <div className="flex flex-wrap items-center gap-3">
                         <ViewToggle view={view} onViewChange={handleViewChange} />
                         <Button
                             onClick={() => setIsAddingDestination(!isAddingDestination)}
@@ -117,7 +117,7 @@ const Destination = () => {
                             {isAddingDestination ? (
                                 <><X className="h-4 w-4" />Cancel</>
                             ) : (
-                                <><Plus className="h-4 w-4" />Add Destination</>
+                                <><Plus className="h-4 w-4" />Add destination</>
                             )}
                         </Button>
                     </div>
@@ -131,61 +131,59 @@ const Destination = () => {
                 </>
             )}
 
-            <Separator className="my-4" />
-
             {/* Destinations list */}
-            <div className="container mx-auto p-6 space-y-6">
+            <div className="space-y-6">
                 {isAdmin ? (
                     // Admin View: Show both pending and approved destinations
                     <>
                         {/* Pending Destinations Section */}
                         {pendingDestinations && pendingDestinations.length >= 1 && (
                             <>
-                                <div className="flex items-center gap-2 mb-6">
-                                    <AlertTriangle className="h-5 w-5 text-orange-500" />
-                                    <h2 className="text-xl font-semibold">Pending Destinations for Approval</h2>
-                                    <Badge variant="outline" className="ml-2 bg-orange-100 text-orange-700 border-orange-300">
+                                <div className="flex items-center gap-2.5">
+                                    <AlertTriangle className="h-5 w-5 shrink-0 text-warning" aria-hidden="true" />
+                                    <h2 className="text-lg font-bold">Waiting for approval</h2>
+                                    <Badge variant="outline" className="status-pill status-pill--pending">
                                         {pendingDestinations?.length || 0} pending
                                     </Badge>
                                 </div>
 
                                 <div className="space-y-6 mb-8">
                                     {pendingDestinations.map((destination) => (
-                                        <Card key={destination._id} className="overflow-hidden py-0 border-orange-200  from-orange-50 to-amber-50 hover:shadow-lg transition-all duration-200">
+                                        <Card key={destination._id} className="overflow-hidden py-0 ">
                                             <div className="flex flex-col lg:flex-row">
                                                 {/* Image Section */}
-                                                <div className="lg:w-80 h-48 lg:h-auto min-h-[192px] relative overflow-hidden bg-muted">
+                                                <div className="h-44 lg:h-auto lg:w-60 lg:shrink-0 relative overflow-hidden bg-muted">
                                                     {destination.coverImage ? (
                                                         <Image
                                                             src={destination.coverImage}
                                                             alt={destination.name}
                                                             fill
                                                             className="object-cover"
-                                                            sizes="(max-width: 1024px) 100vw, 320px"
+                                                            sizes="(max-width: 1024px) 100vw, 240px"
                                                         />
                                                     ) : (
                                                         <div className="w-full h-full bg-gradient-to-br from-muted to-muted/80 flex items-center justify-center">
                                                             <MapPin className="h-12 w-12 text-muted-foreground" />
                                                         </div>
                                                     )}
-                                                    <Badge className="absolute top-3 right-3 bg-orange-500 hover:bg-orange-600 text-white shadow-md">
+                                                    <Badge className="absolute right-3 top-3 bg-amber-600 text-white shadow-md">
                                                         Pending
                                                     </Badge>
                                                 </div>
 
                                                 {/* Content Section */}
-                                                <div className="flex-1 p-6">
+                                                <div className="min-w-0 flex-1 p-4 sm:p-6">
                                                     <div className="flex flex-col h-full">
                                                         {/* Header */}
                                                         <div className="flex items-start justify-between mb-4">
                                                             <div className="flex-1">
                                                                 <div className="flex items-center gap-2 mb-3">
-                                                                    <MapPin className="h-5 w-5 text-orange-600" />
+                                                                    <MapPin className="h-5 w-5 text-primary" />
                                                                     <h3 className="font-bold text-xl text-foreground">{destination.name}</h3>
                                                                 </div>
 
                                                                 {/* Location Details Grid */}
-                                                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+                                                                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                                                                     {destination.country && (
                                                                         <div className="flex flex-col">
                                                                             <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Country</span>
@@ -219,11 +217,11 @@ const Destination = () => {
                                                             </div>
                                                         </div>
 
-                                                        {/* Reason for Adding - always show */}
+                                                        {/* Reason for adding - always show */}
                                                         <div className="mb-4 p-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-md">
                                                             <h4 className="text-sm font-semibold text-amber-900 dark:text-amber-100 mb-2 flex items-center gap-2">
                                                                 <span className="w-1.5 h-1.5 bg-amber-500 rounded-full"></span>
-                                                                Reason for Adding
+                                                                Reason for adding
                                                             </h4>
                                                             <p className="text-sm text-amber-800 dark:text-amber-200 leading-relaxed">
                                                                 {destination.reason && destination.reason.trim() ? destination.reason : 'No reason provided'}
@@ -231,7 +229,7 @@ const Destination = () => {
                                                         </div>
 
                                                         {/* Footer */}
-                                                        <div className="flex items-center justify-between pt-4 border-t border-border">
+                                                        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
                                                             {/* Metadata */}
                                                             <div className="flex items-center gap-4 text-xs text-muted-foreground">
                                                                 <span className="flex items-center gap-1">
@@ -274,7 +272,7 @@ const Destination = () => {
                                                                 </Button>
                                                                 <Button
                                                                     size="sm"
-                                                                    className="bg-green-600 hover:bg-green-700 text-white shadow-sm transition-colors"
+                                                                   
                                                                     onClick={() => approveMutation.mutate(destination._id || '')}
                                                                     disabled={approveMutation.isPending}
                                                                 >
@@ -322,7 +320,7 @@ const Destination = () => {
                                 <div className="flex items-center gap-2 mb-6 mt-8">
                                     <AlertTriangle className="h-5 w-5 text-blue-500" />
                                     <h2 className="text-xl font-semibold">Pending Change Requests</h2>
-                                    <Badge variant="outline" className="ml-2 bg-blue-100 text-blue-700 border-blue-300">
+                                    <Badge variant="outline" className="status-pill status-pill--info">
                                         {changeRequests.length} requests
                                     </Badge>
                                 </div>
@@ -342,27 +340,27 @@ const Destination = () => {
                                             <Card key={String(request._id || request.id)} className="overflow-hidden py-0 border-blue-200 hover:shadow-lg transition-all duration-200">
                                                 <div className="flex flex-col lg:flex-row">
                                                     {/* Image Section */}
-                                                    <div className="lg:w-80 h-48 lg:h-auto min-h-[192px] relative overflow-hidden bg-muted">
+                                                    <div className="h-44 lg:h-auto lg:w-60 lg:shrink-0 relative overflow-hidden bg-muted">
                                                         {destinationCoverImage ? (
                                                             <Image
                                                                 src={destinationCoverImage}
                                                                 alt={destinationName}
                                                                 fill
                                                                 className="object-cover"
-                                                                sizes="(max-width: 1024px) 100vw, 320px"
+                                                                sizes="(max-width: 1024px) 100vw, 240px"
                                                             />
                                                         ) : (
                                                             <div className="w-full h-full bg-gradient-to-br from-muted to-muted/80 flex items-center justify-center">
                                                                 <MapPin className="h-12 w-12 text-muted-foreground" />
                                                             </div>
                                                         )}
-                                                        <Badge className="absolute top-3 right-3 bg-blue-500 hover:bg-blue-600 text-white shadow-md">
+                                                        <Badge className="absolute top-3 right-3 bg-primary hover:bg-primary/90 text-white shadow-md">
                                                             Change Request
                                                         </Badge>
                                                     </div>
 
                                                     {/* Content Section */}
-                                                    <div className="flex-1 p-6">
+                                                    <div className="min-w-0 flex-1 p-4 sm:p-6">
                                                         <div className="flex flex-col h-full">
                                                             {/* Header */}
                                                             <div className="flex items-start justify-between mb-4">
@@ -472,8 +470,8 @@ const Destination = () => {
 
                         {/* Approved Destinations Section */}
                         <div className="flex items-center gap-2 mb-4">
-                            <MapPin className="h-5 w-5 text-muted-foreground" />
-                            <h2 className="text-xl font-semibold">All Destinations</h2>
+                            <MapPin className="h-5 w-5 text-primary" aria-hidden="true" />
+                            <h2 className="text-lg font-bold">All destinations</h2>
                             <Badge variant="outline" className="ml-2">
                                 {destinations?.length || 0} total
                             </Badge>
@@ -529,7 +527,7 @@ const Destination = () => {
                                             onClick={() => setIsAddingDestination(true)}
                                             className="mt-2"
                                         >
-                                            Add Destination
+                                            Add destination
                                         </Button>
                                     </div>
                                 </CardContent>
@@ -591,7 +589,7 @@ const Destination = () => {
                                             onClick={() => setIsAddingDestination(true)}
                                             className="mt-2"
                                         >
-                                            Add Destination
+                                            Add destination
                                         </Button>
                                     </div>
                                 </CardContent>

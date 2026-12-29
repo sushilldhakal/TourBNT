@@ -191,7 +191,7 @@ export function ItineraryPresets() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h2 className="text-xl sm:text-2xl font-bold">Itinerary Presets</h2>
+          <h2 className="text-lg font-bold">Itinerary Presets</h2>
           <p className="text-xs sm:text-sm text-muted-foreground">
             Reusable day-by-day itinerary templates for tours
           </p>

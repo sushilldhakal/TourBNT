@@ -12,7 +12,7 @@ export function SellerHome({ data }: { data: SellerHomeSummary }) {
         <div className="space-y-6">
             <div>
                 <h3 className="text-lg font-semibold mb-3">Needs your attention {needs === 0 && <span className="text-sm font-normal text-muted-foreground">— all clear</span>}</h3>
-                <div className="grid gap-4 md:grid-cols-3">
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 [&>:last-child]:col-span-2 md:[&>:last-child]:col-span-1">
                     <StatCard icon={Clock} label="Bookings to confirm" value={data.bookings.pending} href="/dashboard/tours/bookings" tone={data.bookings.pending ? 'warn' : undefined} />
                     <StatCard icon={Star} label="Reviews to moderate" value={data.reviews.pending} href="/dashboard/tours/reviews" tone={data.reviews.pending ? 'warn' : undefined} />
                     <StatCard icon={MessageSquare} label="Open enquiries" value={data.openEnquiries} href="/dashboard/message" tone={data.openEnquiries ? 'warn' : undefined} />

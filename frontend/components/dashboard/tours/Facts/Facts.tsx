@@ -16,6 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useFacts } from '@/lib/hooks/tours';
 import { ViewToggle } from "../ViewToggle";
 import { getViewPreference, setViewPreference } from "@/lib/utils/viewPreferences";
+import { Table } from '@/components/ui/table';
 import { Checkbox } from "@/components/ui/checkbox";
 import {
     Dialog,
@@ -113,20 +114,10 @@ const TourFacts = () => {
         <div className="container mx-auto px-4 md:px-6 lg:px-8 py-8 max-w-6xl">
             <div className="flex flex-col space-y-6">
                 <DashboardCardHeader
-                    title="Tour Facts"
-                    description="Manage important facts about your tours"
+                    title="Facts"
+                    description="Details you can add to any tour, such as difficulty or best season."
                     actions={
-                        <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
-                            <div className="relative flex-1 sm:flex-initial">
-                                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-                                <Input
-                                    placeholder="Search facts..."
-                                    className="pl-9 w-full sm:w-[300px]"
-                                    value={searchQuery}
-                                    onChange={(e) => setSearchQuery(e.target.value)}
-                                    aria-label="Search facts"
-                                />
-                            </div>
+                        <div className="flex flex-wrap items-center gap-3">
                             <ViewToggle view={view} onViewChange={handleViewChange} />
                             {selectedFacts.size > 0 && view === 'list' && (
                                 <Button
@@ -144,8 +135,8 @@ const TourFacts = () => {
                                 className="flex items-center gap-2"
                                 aria-label={isAddFactOpen ? "Close add fact form" : "Add new fact"}
                             >
-                                {isAddFactOpen ? "Close Form" : "Add New Fact"}
-                                <Plus className="h-4 w-4" aria-hidden="true" />
+                                {!isAddFactOpen && <Plus className="h-4 w-4" aria-hidden="true" />}
+                                {isAddFactOpen ? "Cancel" : "Add fact"}
                             </Button>
                         </div>
                     }
@@ -166,8 +157,17 @@ const TourFacts = () => {
                 )}
 
                 {/* Facts List */}
-                <Card>
-                    <CardContent className="p-6">
+                    <div className="relative w-full sm:max-w-sm">
+                        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                        <Input
+                            placeholder="Search facts"
+                            className="pl-9"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            aria-label="Search facts"
+                        />
+                    </div>
+                <div>
                         {isLoading ? (
                             view === 'grid' ? (
                                 <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -207,8 +207,8 @@ const TourFacts = () => {
                                     ))}
                                 </div>
                             ) : (
-                                <div className="overflow-x-auto rounded-lg border">
-                                    <table className="w-full" role="table" aria-label="Facts table">
+                                <div className="overflow-hidden rounded-lg border bg-card">
+                                    <Table aria-label="Facts table">
                                         <thead>
                                             <tr className="border-b bg-muted/50">
                                                 <th className="px-4 py-3 w-12" scope="col">
@@ -238,7 +238,7 @@ const TourFacts = () => {
                                                 );
                                             })}
                                         </tbody>
-                                    </table>
+                                    </Table>
                                 </div>
                             )
                         ) : facts?.data?.length ? (
@@ -266,8 +266,7 @@ const TourFacts = () => {
                                 </Button>
                             </div>
                         )}
-                    </CardContent>
-                </Card>
+                </div>
             </div>
 
             {/* Bulk Delete Confirmation Dialog */}

@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { StatusBadge } from '@/components/dashboard/home/HomeShared';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -33,6 +34,7 @@ import {
 } from '@/lib/api/businessPartners';
 import { AdCampaignsPanel } from '@/components/dashboard/ads/AdCampaignsPanel';
 import { OpenDatesTab, WithdrawalNotice } from '@/components/dashboard/business/OpenDatesAndWithdrawal';
+import { formatCalendarDay } from '@/lib/calendarDay';
 import { getApprovedCategories, getApprovedDestinations } from '@/lib/api/globalApi';
 import {
     createUnitType,
@@ -51,11 +53,7 @@ import { addIsoDays, localIsoDate } from '@tourbnt/shared';
 
 const ADD_DESTINATION = '__add_destination__';
 
-const STATUS_LABEL: Record<string, { label: string; variant: 'default' | 'destructive' | 'secondary' }> = {
-    pending: { label: 'Pending Review', variant: 'secondary' },
-    approved: { label: 'Approved', variant: 'default' },
-    rejected: { label: 'Rejected', variant: 'destructive' },
-};
+const STATUS_LABEL: Record<string, string> = { pending: 'Pending review', approved: 'Approved', rejected: 'Rejected' };
 
 const DETAILS_FIELDS: Record<BusinessPartnerType, Array<{ key: string; label: string; kind: 'text' | 'number' | 'list' | 'textarea' }>> = {
     hotel: [
@@ -112,8 +110,6 @@ export function BusinessTypeDashboard({ types, title, description, showLogistics
         );
     }
 
-    const status = STATUS_LABEL[business.approvalStatus];
-
     return (
         <div className="container mx-auto py-8 px-4 max-w-6xl space-y-6">
             <DashboardCardHeader
@@ -123,12 +119,12 @@ export function BusinessTypeDashboard({ types, title, description, showLogistics
                     <div className="flex flex-wrap gap-2 items-center">
                         {mine.length > 1 && (
                             <select aria-label="Business" className="h-8 max-w-56 rounded-md border bg-card px-2 text-sm" value={business.id} onChange={(e) => setChosenId(e.target.value)}>
-                                {mine.map((b) => <option key={b.id} value={b.id}>{b.name} ({STATUS_LABEL[b.approvalStatus].label})</option>)}
+                                {mine.map((b) => <option key={b.id} value={b.id}>{b.name} ({STATUS_LABEL[b.approvalStatus]})</option>)}
                             </select>
                         )}
                         <Button asChild variant="outline" size="sm"><Link href="/dashboard/profile">Edit business profile</Link></Button>
                         <Badge variant="secondary" className="capitalize">{business.type}</Badge>
-                        <Badge variant={status.variant}>{status.label}</Badge>
+                        <StatusBadge status={business.approvalStatus} label={STATUS_LABEL[business.approvalStatus]} />
                     </div>
                 }
             />
@@ -213,7 +209,7 @@ export function BusinessProfileSection() {
         <div className="space-y-4">
             {businesses.map((b) => (
                 <div key={b.id} className="space-y-2">
-                    <h2 className="text-lg font-semibold">Business profile — {b.name}</h2>
+                    <h2 className="text-lg font-semibold">{b.name}</h2>
                     <ProfileTab business={b} />
                 </div>
             ))}
@@ -890,7 +886,7 @@ function RequestsTab({ businessPartnerId }: { businessPartnerId: string }) {
 
     return (
         <div className="space-y-4">
-            <div className="flex gap-2 flex-wrap">
+            <div className="flex gap-2 overflow-x-auto [scrollbar-width:none] sm:flex-wrap">
                 {(['pending', 'held', 'countered', 'confirmed', 'declined', 'expired'] as const).map((s) => (
                     <Button key={s} size="sm" variant={statusFilter === s ? 'default' : 'outline'} onClick={() => setStatusFilter(s)} className="capitalize">
                         {s}
@@ -914,7 +910,7 @@ function RequestsTab({ businessPartnerId }: { businessPartnerId: string }) {
                                     <div>
                                         <p className="font-medium">{r.tour.title}</p>
                                         <p className="text-sm text-muted-foreground">
-                                            {r.serviceDate}{r.serviceTime && ` · ${r.serviceTime}${r.serviceEndTime ? `–${r.serviceEndTime}` : ''}`} · {askLabel}
+                                            {formatCalendarDay(r.serviceDate, 'EEE d MMM yyyy')}{r.serviceTime && ` · ${r.serviceTime}${r.serviceEndTime ? `–${r.serviceEndTime}` : ''}`} · {askLabel}
                                         </p>
                                     </div>
                                     <Badge variant="outline" className={`gap-1.5 shrink-0 ${meta.className}`}>

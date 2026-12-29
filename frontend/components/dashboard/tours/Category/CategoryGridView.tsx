@@ -4,6 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { FolderOpen, Edit, Trash2, Power, X, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from '@/components/dashboard/home/HomeShared';
 import type { CategoryGridViewProps } from "@/types/category";
 import { useCacheManager, useTourTitlesByIds } from '@/lib/queries';
 import { useAuth } from "@/lib/hooks/useAuth";
@@ -129,7 +130,7 @@ const CategoryGridView = ({ categories, isLoading, onRefresh }: CategoryGridView
 
     if (isLoading) {
         return (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 p-6" role="status" aria-label="Loading categories">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-6" role="status" aria-label="Loading categories">
                 {Array.from({ length: 6 }).map((_, index) => (
                     <Card key={index} className="overflow-hidden">
                         <Skeleton className="h-48 w-full" />
@@ -164,7 +165,7 @@ const CategoryGridView = ({ categories, isLoading, onRefresh }: CategoryGridView
 
     return (
         <>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 p-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-6">
                 {categories.map((category) => {
                     // Use _id for the card key and edit/delete operations (UserCategory ID)
                     const userCategoryId = category._id;
@@ -184,7 +185,7 @@ const CategoryGridView = ({ categories, isLoading, onRefresh }: CategoryGridView
                     return (
                         <Card
                             key={userCategoryId}
-                            className="group overflow-hidden flex flex-col h-full border shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"
+                            className="group overflow-hidden flex h-full flex-col gap-0 border py-0 shadow-sm transition-shadow duration-200 hover:shadow-lg"
                         >
                             {/* Image Section */}
                             <div className="relative h-48 w-full overflow-hidden bg-muted flex-shrink-0">
@@ -201,24 +202,9 @@ const CategoryGridView = ({ categories, isLoading, onRefresh }: CategoryGridView
                                         <FolderOpen className="h-12 w-12 text-muted-foreground" aria-hidden="true" />
                                     </div>
                                 )}
-                                {/* Status Badge */}
-                                <div className="absolute top-2 right-2">
-                                    <Badge
-                                        variant="outline"
-                                        className={`status-pill shadow-sm ${category.approvalStatus === 'approved'
-                                            ? 'status-pill--approved'
-                                            : category.approvalStatus === 'pending'
-                                                ? 'status-pill--pending'
-                                                : 'status-pill--rejected'
-                                            }`}
-                                    >
-                                        {category.approvalStatus === 'approved' ? 'Approved' :
-                                            category.approvalStatus === 'pending' ? 'Pending' : 'Rejected'}
-                                    </Badge>
-                                </div>
                             </div>
 
-                            <CardContent className="p-6 space-y-4 flex-1 flex flex-col">
+                            <CardContent className="flex flex-1 flex-col gap-3 py-4!">
                                 <div>
                                     <h3 className="font-semibold text-lg truncate" title={category.name}>{category.name}</h3>
                                 </div>
@@ -268,17 +254,16 @@ const CategoryGridView = ({ categories, isLoading, onRefresh }: CategoryGridView
                                 )}
 
                                 {category.isActive !== undefined && (
-                                    <div className="flex items-center justify-between">
-                                        <Badge variant={category.isActive ? "default" : "secondary"}>
-                                            {category.isActive ? 'Active' : 'Inactive'}
-                                        </Badge>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <StatusBadge status={category.approvalStatus ?? 'pending'} />
+                                        {category.approvalStatus === 'approved' && <StatusBadge status={category.isActive ? 'active' : 'inactive'} />}
                                     </div>
                                 )}
                             </CardContent>
 
                             {/* Actions Footer */}
-                            <CardFooter className="p-6 pt-4 border-t bg-muted/15 flex flex-col gap-3 flex-shrink-0">
-                                <div className="flex gap-3">
+                            <CardFooter className="flex shrink-0 flex-col gap-2 border-t py-4! [&>*]:w-full">
+                                <div className="flex gap-2">
                                     <Button
                                         variant="outline"
                                         size="sm"

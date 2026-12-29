@@ -25,7 +25,7 @@ export const tourEditorTabs: TourTab[] = [
     },
     {
         id: 'pricing',
-        title: 'Price & Dates',
+        title: 'Prices and dates',
         icon: CreditCard,
         description: 'Pricing configuration and tour dates',
     },
@@ -37,7 +37,7 @@ export const tourEditorTabs: TourTab[] = [
     },
     {
         id: 'inc-exc',
-        title: 'Inc+/Exc-',
+        title: "What's included",
         icon: ClipboardCheck,
         description: 'What\'s included and excluded in the tour',
     },
@@ -55,7 +55,7 @@ export const tourEditorTabs: TourTab[] = [
     },
     {
         id: 'faqs',
-        title: 'FAQs',
+        title: 'FAQ',
         icon: HelpCircle,
         description: 'Frequently asked questions',
     },

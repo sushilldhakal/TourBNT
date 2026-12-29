@@ -7,7 +7,7 @@ import { Loader2, Plus, Tag, Trash2 } from 'lucide-react';
 import { SellerGuard } from '@/components/dashboard/RoleGuard';
 import { DashboardCardHeader } from '@/components/dashboard/layout/CardHeader';
 import { EmptyState } from '@/components/dashboard/shared/EmptyState';
-import { Badge } from '@/components/ui/badge';
+import { StatusBadge } from '@/components/dashboard/home/HomeShared';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -22,13 +22,13 @@ import { createPromoCode, deletePromoCode, listPromoCodes, updatePromoCode, type
 
 const KEY = ['promo-codes'];
 
-function statusOf(p: PromoCode): { label: string; variant: 'default' | 'secondary' | 'destructive' | 'outline' } {
+function statusOf(p: PromoCode): { label: string; status: string } {
     const now = Date.now();
-    if (!p.isActive) return { label: 'Off', variant: 'secondary' };
-    if (p.expiresAt && new Date(p.expiresAt).getTime() < now) return { label: 'Expired', variant: 'destructive' };
-    if (p.startsAt && new Date(p.startsAt).getTime() > now) return { label: 'Scheduled', variant: 'outline' };
-    if (p.maxUses != null && p.usedCount >= p.maxUses) return { label: 'Used up', variant: 'destructive' };
-    return { label: 'Live', variant: 'default' };
+    if (!p.isActive) return { label: 'Off', status: 'off' };
+    if (p.expiresAt && new Date(p.expiresAt).getTime() < now) return { label: 'Expired', status: 'expired' };
+    if (p.startsAt && new Date(p.startsAt).getTime() > now) return { label: 'Scheduled', status: 'scheduled' };
+    if (p.maxUses != null && p.usedCount >= p.maxUses) return { label: 'Used up', status: 'ended' };
+    return { label: 'Live', status: 'live' };
 }
 
 const describe = (p: PromoCode) => (p.discountType === 'percentage' ? `${p.discountValue}% off` : `$${p.discountValue} off`) + (p.maxDiscountAmount ? ` (max $${p.maxDiscountAmount})` : '');
@@ -96,7 +96,7 @@ export default function PromoCodesPage() {
                                                 <TableCell className="text-sm">
                                                     {p.startsAt ? format(new Date(p.startsAt), 'd MMM yyyy') : 'Now'} → {p.expiresAt ? format(new Date(p.expiresAt), 'd MMM yyyy') : 'No end'}
                                                 </TableCell>
-                                                <TableCell><Badge variant={st.variant}>{st.label}</Badge></TableCell>
+                                                <TableCell><StatusBadge status={st.status} label={st.label} /></TableCell>
                                                 <TableCell className="text-center">
                                                     <Switch checked={p.isActive} onCheckedChange={(v) => toggle.mutate({ id: p.id, isActive: v })} aria-label={`Turn ${p.code} on or off`} />
                                                 </TableCell>

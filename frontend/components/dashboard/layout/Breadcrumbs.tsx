@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { ChevronRight, Home } from 'lucide-react';
 import { useBreadcrumbs } from '@/providers/BreadcrumbsProvider';
 import { useEffect, useRef } from 'react';
+import { pageLabel } from './dashboardNavigation';
 
 /**
  * Breadcrumbs Component
@@ -33,13 +34,14 @@ export function Breadcrumbs() {
             const href = '/' + pathSegments.slice(0, index + 1).join('/');
 
             // The home icon already stands for /dashboard, and an id means nothing to a reader.
-            const isId = /^[a-f0-9-]{24,}$/i.test(segment) || (segment.length > 20 && !/[-_]/.test(segment));
+            const isId = /\d/.test(segment) || (segment.length > 20 && !/[-_]/.test(segment));
             if (segment === 'dashboard' || isId) {
                 return null;
             }
 
-            // The Applications page keeps its legacy URL; label it by what it shows now.
-            const label = segment === 'seller-applications' ? 'Applications' : segment
+            // Say what the menu says; only pages outside the menu are named from their address.
+            const parent = pathSegments.length > index + 1 && href === '/dashboard/tours' ? 'Tours' : undefined;
+            const label = parent ?? pageLabel(href) ?? segment
                 .split('-')
                 .map(word => word.charAt(0).toUpperCase() + word.slice(1))
                 .join(' ');

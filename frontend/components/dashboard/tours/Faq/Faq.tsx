@@ -16,6 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useFaq } from '@/lib/hooks/tours';
 import { ViewToggle } from "../ViewToggle";
 import { getViewPreference, setViewPreference } from "@/lib/utils/viewPreferences";
+import { Table } from '@/components/ui/table';
 import { Checkbox } from "@/components/ui/checkbox";
 import {
     Dialog,
@@ -108,19 +109,10 @@ const TourFaqs = () => {
         <div className="container mx-auto px-4 py-8 max-w-6xl">
             <div className="flex flex-col space-y-6">
                 <DashboardCardHeader
-                    title="Frequently Asked Questions"
-                    description="Answer common questions about your tours"
+                    title="FAQ"
+                    description="Answers you can reuse on any tour."
                     actions={
-                        <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
-                            <div className="relative flex-1 sm:flex-initial">
-                                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                                <Input
-                                    placeholder="Search FAQs..."
-                                    className="pl-9 w-full sm:w-[300px]"
-                                    value={searchQuery}
-                                    onChange={(e) => setSearchQuery(e.target.value)}
-                                />
-                            </div>
+                        <div className="flex flex-wrap items-center gap-3">
                             <ViewToggle view={view} onViewChange={handleViewChange} />
                             {selectedFaqs.size > 0 && view === 'list' && (
                                 <Button
@@ -136,8 +128,8 @@ const TourFaqs = () => {
                                 onClick={() => setIsAddFaqOpen(!isAddFaqOpen)}
                                 className="flex items-center gap-2"
                             >
-                                {isAddFaqOpen ? "Close Form" : "Add New FAQ"}
-                                <Plus className="h-4 w-4" />
+                                {!isAddFaqOpen && <Plus className="h-4 w-4" />}
+                                {isAddFaqOpen ? "Cancel" : "Add question"}
                             </Button>
                         </div>
                     }
@@ -156,8 +148,16 @@ const TourFaqs = () => {
                 )}
 
                 {/* FAQs List */}
-                <Card>
-                    <CardContent className="p-6">
+                    <div className="relative w-full sm:max-w-sm">
+                        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                        <Input
+                            placeholder="Search questions"
+                            className="pl-9"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                        />
+                    </div>
+                <div>
                         {isLoading ? (
                             view === 'grid' ? (
                                 <div className="grid md:grid-cols-2 gap-6">
@@ -197,8 +197,8 @@ const TourFaqs = () => {
                                     ))}
                                 </div>
                             ) : (
-                                <div className="overflow-x-auto rounded-md border">
-                                    <table className="w-full">
+                                <div className="overflow-hidden rounded-lg border bg-card">
+                                    <Table>
                                         <thead>
                                             <tr className="border-b bg-muted/50">
                                                 <th className="p-4 w-12">
@@ -223,7 +223,7 @@ const TourFaqs = () => {
                                                 />
                                             ))}
                                         </tbody>
-                                    </table>
+                                    </Table>
                                 </div>
                             )
                         ) : faqs?.data?.length ? (
@@ -249,8 +249,7 @@ const TourFaqs = () => {
                                 </Button>
                             </div>
                         )}
-                    </CardContent>
-                </Card>
+                </div>
             </div>
 
             {/* Bulk Delete Confirmation Dialog */}

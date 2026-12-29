@@ -334,7 +334,7 @@ export function TourTemplatePresets() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h2 className="text-xl sm:text-2xl font-bold">Tour Template Presets</h2>
+          <h2 className="text-lg font-bold">Tour Template Presets</h2>
           <p className="text-xs sm:text-sm text-muted-foreground">
             Bundle pricing, dates, itinerary, and content presets for quick tour creation
           </p>

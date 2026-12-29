@@ -105,10 +105,10 @@ const TourCategory = () => {
     return (
         <div className="container mx-auto py-8 px-4 max-w-6xl space-y-6">
             <DashboardCardHeader
-                title="Tour Categories"
-                description="Shape how tours are grouped, discovered, and managed."
+                title="Categories"
+                description="How tours are grouped on the site."
                 actions={
-                    <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
+                    <div className="flex flex-wrap items-center gap-3">
                         <ViewToggle view={view} onViewChange={handleViewChange} />
                         <Button
                             onClick={() => setIsAddingCategory(!isAddingCategory)}
@@ -117,7 +117,7 @@ const TourCategory = () => {
                             {isAddingCategory ? (
                                 <><X className="h-4 w-4" />Cancel</>
                             ) : (
-                                <><Plus className="h-4 w-4" />Add Category</>
+                                <><Plus className="h-4 w-4" />Add category</>
                             )}
                         </Button>
                     </div>
@@ -131,26 +131,17 @@ const TourCategory = () => {
                 </>
             )}
 
-            <Separator className="my-4" />
-
             {/* Categories list */}
-            <div className="container mx-auto p-6 space-y-6">
+            <div className="space-y-6">
                 {isAdmin ? (
                     // Admin View: Show both pending and approved categories
                     <>
                         {/* Pending Categories Section */}
                         {pendingCategories && pendingCategories.length >= 1 && (
                             <>
-                                <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-6">
-                                    <div className="flex items-start gap-3">
-                                        <div className="grid h-10 w-10 place-items-center rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-200 ring-1 ring-amber-500/20">
-                                            <AlertTriangle className="h-5 w-5" />
-                                        </div>
-                                        <div>
-                                            <p className="section-kicker">Needs review</p>
-                                            <h2 className="text-2xl font-semibold tracking-tight">Pending Categories</h2>
-                                        </div>
-                                    </div>
+                                <div className="flex items-center gap-2.5">
+                                    <AlertTriangle className="h-5 w-5 shrink-0 text-warning" aria-hidden="true" />
+                                    <h2 className="text-lg font-bold">Waiting for approval</h2>
                                     <Badge variant="outline" className="status-pill status-pill--pending">
                                         {pendingCategories?.length || 0} pending
                                     </Badge>
@@ -158,36 +149,36 @@ const TourCategory = () => {
 
                                 <div className="space-y-6 mb-8">
                                     {pendingCategories.map((category) => (
-                                        <Card key={category._id} className="overflow-hidden py-0 border-amber-500/20 bg-card/70 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg">
+                                        <Card key={category._id} className="overflow-hidden py-0 ">
                                             <div className="flex flex-col lg:flex-row">
                                                 {/* Image Section */}
-                                                <div className="lg:w-80 h-48 lg:h-auto min-h-[192px] relative overflow-hidden bg-muted">
+                                                <div className="h-44 lg:h-auto lg:w-60 lg:shrink-0 relative overflow-hidden bg-muted">
                                                     {category.imageUrl ? (
                                                         <Image
                                                             src={category.imageUrl}
                                                             alt={category.name}
                                                             fill
                                                             className="object-cover"
-                                                            sizes="(max-width: 1024px) 100vw, 320px"
+                                                            sizes="(max-width: 1024px) 100vw, 240px"
                                                         />
                                                     ) : (
                                                         <div className="w-full h-full bg-gradient-to-br from-muted to-muted/80 flex items-center justify-center">
                                                             <Folder className="h-12 w-12 text-muted-foreground" />
                                                         </div>
                                                     )}
-                                                    <Badge className="absolute top-3 right-3 bg-orange-500 hover:bg-orange-600 text-white shadow-md">
+                                                    <Badge className="absolute right-3 top-3 bg-amber-600 text-white shadow-md">
                                                         Pending
                                                     </Badge>
                                                 </div>
 
                                                 {/* Content Section */}
-                                                <div className="flex-1 p-6">
+                                                <div className="min-w-0 flex-1 p-4 sm:p-6">
                                                     <div className="flex flex-col h-full">
                                                         {/* Header */}
                                                         <div className="flex items-start justify-between mb-4">
                                                             <div className="flex-1">
                                                                 <div className="flex items-center gap-2 mb-3">
-                                                                    <Folder className="h-5 w-5 text-orange-600" />
+                                                                    <Folder className="h-5 w-5 text-primary" />
                                                                     <h3 className="font-bold text-xl text-foreground">{category.name}</h3>
                                                                 </div>
                                                             </div>
@@ -204,11 +195,11 @@ const TourCategory = () => {
                                                             </div>
                                                         </div>
 
-                                                        {/* Reason for Adding - always show */}
+                                                        {/* Reason for adding - always show */}
                                                         <div className="mb-4 p-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-md">
                                                             <h4 className="text-sm font-semibold text-amber-900 dark:text-amber-100 mb-2 flex items-center gap-2">
                                                                 <span className="w-1.5 h-1.5 bg-amber-500 rounded-full"></span>
-                                                                Reason for Adding
+                                                                Reason for adding
                                                             </h4>
                                                             <p className="text-sm text-amber-800 dark:text-amber-200 leading-relaxed">
                                                                 {category.reason && category.reason.trim() ? category.reason : 'No reason provided'}
@@ -216,7 +207,7 @@ const TourCategory = () => {
                                                         </div>
 
                                                         {/* Footer */}
-                                                        <div className="flex items-center justify-between pt-4 border-t border-border">
+                                                        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
                                                             {/* Metadata */}
                                                             <div className="flex items-center gap-4 text-xs text-muted-foreground">
                                                                 <span className="flex items-center gap-1">
@@ -259,7 +250,7 @@ const TourCategory = () => {
                                                                 </Button>
                                                                 <Button
                                                                     size="sm"
-                                                                    className="bg-green-600 hover:bg-green-700 text-white shadow-sm transition-colors"
+                                                                   
                                                                     onClick={() => approveMutation.mutate(category._id || '')}
                                                                     disabled={approveMutation.isPending}
                                                                 >
@@ -334,14 +325,14 @@ const TourCategory = () => {
                                             <Card key={String(request._id || request.id)} className="overflow-hidden py-0 border-primary/20 bg-card/70 shadow-sm hover:shadow-lg transition-all duration-200">
                                                 <div className="flex flex-col lg:flex-row">
                                                     {/* Image Section */}
-                                                    <div className="lg:w-80 h-48 lg:h-auto min-h-[192px] relative overflow-hidden bg-muted">
+                                                    <div className="h-44 lg:h-auto lg:w-60 lg:shrink-0 relative overflow-hidden bg-muted">
                                                         {categoryImageUrl ? (
                                                             <Image
                                                                 src={categoryImageUrl}
                                                                 alt={categoryName}
                                                                 fill
                                                                 className="object-cover"
-                                                                sizes="(max-width: 1024px) 100vw, 320px"
+                                                                sizes="(max-width: 1024px) 100vw, 240px"
                                                             />
                                                         ) : (
                                                             <div className="w-full h-full bg-gradient-to-br from-muted to-muted/80 flex items-center justify-center">
@@ -354,7 +345,7 @@ const TourCategory = () => {
                                                     </div>
 
                                                     {/* Content Section */}
-                                                    <div className="flex-1 p-6">
+                                                    <div className="min-w-0 flex-1 p-4 sm:p-6">
                                                         <div className="flex flex-col h-full">
                                                             {/* Header */}
                                                             <div className="flex items-start justify-between mb-4">
@@ -458,8 +449,8 @@ const TourCategory = () => {
 
                         {/* Approved Categories Section */}
                         <div className="flex items-center gap-2 mb-4">
-                            <Folder className="h-5 w-5 text-muted-foreground" />
-                            <h2 className="text-xl font-semibold">All Categories</h2>
+                            <Folder className="h-5 w-5 text-primary" aria-hidden="true" />
+                            <h2 className="text-lg font-bold">All categories</h2>
                             <Badge variant="outline" className="ml-2">
                                 {categories?.length || 0} total
                             </Badge>

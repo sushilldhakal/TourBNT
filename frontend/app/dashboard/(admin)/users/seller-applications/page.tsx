@@ -9,7 +9,7 @@ import { DashboardCardHeader } from '@/components/dashboard/layout/CardHeader';
 import { PaginationControls } from '@/components/dashboard/shared/PaginationControls';
 import { EmptyState } from '@/components/dashboard/shared/EmptyState';
 import { ErrorState } from '@/components/dashboard/shared/ErrorState';
-import { Badge } from '@/components/ui/badge';
+import { StatusBadge } from '@/components/dashboard/home/HomeShared';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -126,12 +126,6 @@ const fromPartner = (p: BusinessPartner): ApplicationCard => {
     };
 };
 
-const STATUS_STYLE: Record<ApplicationStatus, string> = {
-    pending: 'bg-amber-500/15 border-amber-500/30 !text-amber-700 dark:!text-amber-300',
-    approved: 'bg-emerald-500/15 border-emerald-500/30 !text-emerald-700 dark:!text-emerald-300',
-    rejected: 'bg-red-500/15 border-red-500/30 !text-red-700 dark:!text-red-300',
-};
-
 export default function ApplicationsPage() {
     const queryClient = useQueryClient();
     const [kind, setKind] = useState<Kind>('seller');
@@ -246,7 +240,7 @@ export default function ApplicationsPage() {
                                         <CardTitle className="text-lg truncate">{c.title}</CardTitle>
                                         <p className="text-sm text-muted-foreground capitalize truncate">{c.subtitle}</p>
                                     </div>
-                                    <Badge variant="outline" className={`capitalize shrink-0 ${STATUS_STYLE[c.status]}`}>{c.status}</Badge>
+                                    <StatusBadge status={c.status} />
                                 </CardHeader>
                                 <CardContent className="space-y-3">
                                     {c.description && <p className="text-sm text-muted-foreground line-clamp-2">{c.description}</p>}

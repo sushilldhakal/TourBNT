@@ -13,7 +13,6 @@ import { ErrorState } from '@/components/dashboard/shared/ErrorState';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -82,8 +81,7 @@ export default function UsersPage() {
                     </TabsList>
                 </Tabs>
 
-                <Card>
-                    <CardContent className="p-6 space-y-4">
+                <div className="space-y-4">
                         <div className="relative max-w-sm">
                             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                             <Input
@@ -106,7 +104,7 @@ export default function UsersPage() {
                                 description={q ? 'Try a different search term.' : 'Nobody has this account type yet.'}
                             />
                         ) : (
-                            <div className="rounded-md border">
+                            <div className="overflow-hidden rounded-lg border bg-card">
                                 <Table>
                                     <TableHeader>
                                         <TableRow>
@@ -147,9 +145,9 @@ export default function UsersPage() {
                                                     </TableCell>
                                                     <TableCell>
                                                         {u.verified ? (
-                                                            <span className="inline-flex items-center gap-1 text-sm text-emerald-600"><BadgeCheck className="h-4 w-4" />Verified</span>
+                                                            <span className="inline-flex items-center gap-1 text-sm text-success"><BadgeCheck className="h-4 w-4" />Verified</span>
                                                         ) : (
-                                                            <span className="inline-flex items-center gap-1 text-sm text-amber-600"><MailWarning className="h-4 w-4" />Unverified</span>
+                                                            <span className="inline-flex items-center gap-1 text-sm text-warning"><MailWarning className="h-4 w-4" />Unverified</span>
                                                         )}
                                                     </TableCell>
                                                     <TableCell className="text-sm whitespace-nowrap">{u.createdAt ? format(new Date(u.createdAt), 'MMM dd, yyyy') : '—'}</TableCell>
@@ -180,8 +178,7 @@ export default function UsersPage() {
                                 isFetching={list.isFetching && !list.isLoading}
                             />
                         )}
-                    </CardContent>
-                </Card>
+                </div>
             </div>
         </AdminGuard>
     );

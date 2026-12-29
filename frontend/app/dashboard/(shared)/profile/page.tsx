@@ -14,7 +14,7 @@ export default function ProfileRoute() {
         <>
             <ProfilePage />
             {/* Business owners: the one-time listing details live here, not on the hotel/restaurant dashboards. */}
-            <div className="container mx-auto px-4 pb-8 max-w-6xl">
+            <div className="container mx-auto mt-6 max-w-6xl px-4">
                 <BusinessProfileSection />
             </div>
         </>

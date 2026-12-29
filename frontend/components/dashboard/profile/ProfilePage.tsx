@@ -269,29 +269,29 @@ export function ProfilePage() {
             />
 
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full mt-6">
-                <div className="grid grid-cols-1 lg:grid-cols-[250px_1fr] gap-8">
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-[250px_1fr] lg:gap-8">
                     {/* Sidebar */}
-                    <div className="space-y-6">
+                    <div className="contents lg:block lg:space-y-6">
                         {/* Tab Navigation */}
-                        <Card>
-                            <CardContent className="p-4">
+                        <Card className="sticky top-14 z-20 min-w-0 gap-0 py-1 lg:static lg:py-2">
+                            <CardContent className="p-2 lg:p-4">
                                 <TabsList className="flex flex-col h-auto bg-transparent space-y-1">
-                                    <TabsTrigger value="profile" className="w-full justify-start gap-2 data-[state=active]:bg-primary/10 data-[state=active]:text-primary">
+                                    <TabsTrigger value="profile" className="w-full justify-start gap-2 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none">
                                         <User className="h-4 w-4" />
                                         <span>Profile</span>
                                     </TabsTrigger>
-                                    {isSellerAccount && <TabsTrigger value="banking" className="w-full justify-start gap-2 data-[state=active]:bg-primary/10 data-[state=active]:text-primary">
+                                    {isSellerAccount && <TabsTrigger value="banking" className="w-full justify-start gap-2 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none">
                                         <CreditCard className="h-4 w-4" />
                                         <span>Banking</span>
                                     </TabsTrigger>}
                                     {hasSellerInfo && (
-                                        <TabsTrigger value="company" className="w-full justify-start gap-2 data-[state=active]:bg-primary/10 data-[state=active]:text-primary">
+                                        <TabsTrigger value="company" className="w-full justify-start gap-2 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none">
                                             <Building2 className="h-4 w-4" />
                                             <span>Company</span>
                                             <CheckCircle2 className="h-3 w-3 ml-auto text-primary" />
                                         </TabsTrigger>
                                     )}
-                                    <TabsTrigger value="security" className="w-full justify-start gap-2 data-[state=active]:bg-primary/10 data-[state=active]:text-primary">
+                                    <TabsTrigger value="security" className="w-full justify-start gap-2 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none">
                                         <Lock className="h-4 w-4" />
                                         <span>Security</span>
                                     </TabsTrigger>
@@ -300,8 +300,8 @@ export function ProfilePage() {
                         </Card>
 
                         {/* Account Info Card */}
-                        <Card className="pt-0">
-                            <CardHeader className="pb-3 pt-4 rounded-t-xl">
+                        <Card className="order-last lg:order-none">
+                            <CardHeader>
                                 <CardTitle className="text-base flex items-center gap-2">
                                     <Shield className="h-4 w-4 text-muted-foreground" />
                                     Account
@@ -321,7 +321,7 @@ export function ProfilePage() {
                     </div>
 
                     {/* Main Content */}
-                    <div className="space-y-6">
+                    <div className="min-w-0">
                         <TabsContent value="profile" className="mt-0 space-y-6">
                             {/* Avatar & Email Section */}
                             <Card>

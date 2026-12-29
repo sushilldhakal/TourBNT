@@ -275,10 +275,10 @@ export function TourBasicInfo() {
 
     return (
         <Card className="shadow-xs pt-0">
-            <CardHeader className="bg-secondary border-b p-6 rounded-xl">
+            <CardHeader className="border-b">
                 <div className="flex items-center gap-2">
                     <HelpCircle className="h-5 w-5 text-primary" />
-                    <CardTitle className="text-xl font-semibold">Tour Overview</CardTitle>
+                    <CardTitle className="text-lg font-bold">Tour Overview</CardTitle>
                 </div>
                 <CardDescription>
                     Add basic information about the tour

@@ -7,27 +7,12 @@ import { Banknote, Clock, Hourglass, Wallet } from 'lucide-react';
 import { SellerGuard } from '@/components/dashboard/RoleGuard';
 import { DashboardCardHeader } from '@/components/dashboard/layout/CardHeader';
 import { EmptyState } from '@/components/dashboard/shared/EmptyState';
-import { Badge } from '@/components/ui/badge';
+import { StatCard, StatusBadge } from '@/components/dashboard/home/HomeShared';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { getEarningsSummary, getMyPayouts } from '@/lib/api/payouts';
 
 const usd = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-
-function Tile({ icon: Icon, label, value, hint }: { icon: typeof Wallet; label: string; value: string; hint: string }) {
-    return (
-        <Card>
-            <CardContent className="py-5 flex gap-3">
-                <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0"><Icon className="h-5 w-5 text-primary" /></div>
-                <div className="min-w-0">
-                    <p className="text-2xl font-semibold leading-none">{value}</p>
-                    <p className="text-sm font-medium mt-1">{label}</p>
-                    <p className="text-xs text-muted-foreground mt-0.5">{hint}</p>
-                </div>
-            </CardContent>
-        </Card>
-    );
-}
 
 export default function EarningsPage() {
     const { data: s, isLoading } = useQuery({ queryKey: ['earnings-summary'], queryFn: getEarningsSummary });
@@ -44,11 +29,11 @@ export default function EarningsPage() {
                 {isLoading || !s ? (
                     <p className="text-muted-foreground">Loading…</p>
                 ) : (
-                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                        <Tile icon={Wallet} label="Ready for payout" value={usd(s.payable.amount)} hint={`${s.payable.bookings} finished trip${s.payable.bookings === 1 ? '' : 's'}, paid in full`} />
-                        <Tile icon={Hourglass} label="Upcoming" value={usd(s.upcoming.amount)} hint={`${s.upcoming.bookings} paid booking${s.upcoming.bookings === 1 ? '' : 's'}, trip not finished`} />
-                        <Tile icon={Clock} label="Being paid" value={usd(s.inPendingPayouts)} hint="In a payout awaiting transfer" />
-                        <Tile icon={Banknote} label="Paid out" value={usd(s.paidOut)} hint="Transferred to you so far" />
+                    <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+                        <StatCard icon={Wallet} label="Ready for payout" value={usd(s.payable.amount)} hint={`${s.payable.bookings} finished trip${s.payable.bookings === 1 ? '' : 's'}, paid in full`} />
+                        <StatCard icon={Hourglass} label="Upcoming" value={usd(s.upcoming.amount)} hint={`${s.upcoming.bookings} paid booking${s.upcoming.bookings === 1 ? '' : 's'}, trip not finished`} />
+                        <StatCard icon={Clock} label="Being paid" value={usd(s.inPendingPayouts)} hint="In a payout awaiting transfer" />
+                        <StatCard icon={Banknote} label="Paid out" value={usd(s.paidOut)} hint="Transferred to you so far" />
                     </div>
                 )}
 
@@ -69,7 +54,7 @@ export default function EarningsPage() {
                                                 <TableCell>{format(new Date(p.paidAt ?? p.createdAt), 'd MMM yyyy')}</TableCell>
                                                 <TableCell>{p.bookingCount}</TableCell>
                                                 <TableCell className="text-right font-medium">{usd(p.amount)}</TableCell>
-                                                <TableCell><Badge variant={p.status === 'paid' ? 'default' : 'secondary'}>{p.status === 'paid' ? 'Paid' : 'Awaiting transfer'}</Badge></TableCell>
+                                                <TableCell><StatusBadge status={p.status} label={p.status === 'paid' ? 'Paid' : 'Awaiting transfer'} /></TableCell>
                                                 <TableCell className="text-sm text-muted-foreground">{p.reference ?? '—'}</TableCell>
                                                 <TableCell className="text-right"><Link className="text-primary hover:underline text-sm" href={`/dashboard/earnings/${p.id}`}>Statement</Link></TableCell>
                                             </TableRow>

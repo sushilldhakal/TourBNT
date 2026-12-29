@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Badge } from '@/components/ui/badge';
+import { StatusBadge } from '@/components/dashboard/home/HomeShared';
 import { Progress } from '@/components/ui/progress';
 import { formatPrice, getAdPlacementPreview, getAdStats, type Advertisement, type AdStats } from '@/lib/api/ads';
 
@@ -46,11 +47,9 @@ export function AdStatusBadges({ ad }: { ad: Advertisement }) {
                         : 'Draft';
     return (
         <div className="flex flex-wrap gap-2">
-            <Badge variant={review === 'approved' ? 'default' : review === 'rejected' ? 'destructive' : 'secondary'} className="capitalize">
-                {review === 'pending' ? 'In review' : review}
-            </Badge>
-            <Badge variant={ad.isPaid ? 'default' : 'outline'}>{ad.isPaid ? 'Paid' : 'Payment due'}</Badge>
-            {delivery && <Badge variant={delivery === 'Live' ? 'default' : 'secondary'}>{delivery}</Badge>}
+            <StatusBadge status={review} label={review === 'pending' ? 'In review' : review === 'approved' ? 'Approved' : 'Rejected'} />
+            <StatusBadge status={ad.isPaid ? 'paid' : 'partial'} label={ad.isPaid ? 'Paid' : 'Payment due'} />
+            {delivery && <StatusBadge status={delivery} />}
         </div>
     );
 }

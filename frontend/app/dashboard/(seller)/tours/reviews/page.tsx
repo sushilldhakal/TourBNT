@@ -8,7 +8,7 @@ import { DashboardCardHeader } from '@/components/dashboard/layout/CardHeader';
 import { PaginationControls } from '@/components/dashboard/shared/PaginationControls';
 import { EmptyState } from '@/components/dashboard/shared/EmptyState';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
+import { StatusBadge } from '@/components/dashboard/home/HomeShared';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -27,12 +27,6 @@ const TABS: Array<{ key: Tab; label: string }> = [
     { key: 'approved', label: 'Approved' },
     { key: 'rejected', label: 'Rejected' },
 ];
-
-const STATUS_STYLE: Record<ManagedReview['status'], string> = {
-    pending: 'bg-amber-500/15 border-amber-500/30 !text-amber-700 dark:!text-amber-300',
-    approved: 'bg-emerald-500/15 border-emerald-500/30 !text-emerald-700 dark:!text-emerald-300',
-    rejected: 'bg-red-500/15 border-red-500/30 !text-red-700 dark:!text-red-300',
-};
 
 function Stars({ rating }: { rating: number }) {
     return (
@@ -80,7 +74,7 @@ export default function TourReviewsPage() {
     return (
         <div className="container mx-auto py-8 px-4 max-w-6xl space-y-6">
             <DashboardCardHeader
-                title="Tour Reviews"
+                title="Reviews"
                 description="Moderate traveller reviews and reply to them"
             />
 
@@ -124,7 +118,7 @@ export default function TourReviewsPage() {
                                     </div>
                                     <div className="flex items-center gap-3 shrink-0">
                                         <Stars rating={r.rating} />
-                                        <Badge variant="outline" className={`capitalize ${STATUS_STYLE[r.status]}`}>{r.status}</Badge>
+                                        <StatusBadge status={r.status} />
                                     </div>
                                 </div>
 

@@ -10,8 +10,8 @@ export default function SubscribersPage() {
         <AdminGuard>
             <div className="container mx-auto py-8 px-4 max-w-6xl space-y-6">
                 <DashboardCardHeader
-                    title="Subscribers Management"
-                    description="Send newsletters, see past sends, and manage the subscriber list"
+                    title="Subscribers"
+                    description="Send newsletters, see past sends and manage the list."
                 />
 
                 <div className="grid min-w-0 grid-cols-1 gap-6">
