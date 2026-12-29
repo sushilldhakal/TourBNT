@@ -1,12 +1,13 @@
 import { Image } from 'expo-image';
-import { ArrowDown, ArrowUp, Bold, Heading1, Heading2, Heading3, ImagePlus, Italic, Link, List, ListOrdered, type LucideIcon, Pilcrow, Quote, Trash2 } from 'lucide-react-native';
+import { ArrowDown, ArrowUp, Bold, Heading1, Heading2, Heading3, ImagePlus, Italic, Link, List, ListOrdered, type LucideIcon, Pilcrow, Quote, Sparkles, Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from 'react-native';
-import { type BlockKind, closeDoc, type EditBlock, hasExtraFormatting, newBlock, openDoc, typed } from '@/lib/docEdit';
+import { type BlockKind, closeDoc, type EditBlock, hasExtraFormatting, newBlock, openDoc, openLines, typed } from '@/lib/docEdit';
 import { pickPhotos, uploadToGallery } from '@/lib/upload';
 import { font, radius, space, useTheme } from '@/theme';
 import { Sheet } from './Sheet';
 import { Text } from './Text';
+import { WritingHelp } from './WritingHelp';
 import { Button, Field, Notice } from './ui';
 
 const KINDS: [BlockKind, string, LucideIcon][] = [
@@ -35,6 +36,7 @@ export function DocEditor({ label, value, onChange, hint, placeholder = 'Write h
   const [active, setActive] = useState<string | null>(null);
   const [fresh, setFresh] = useState<string | null>(null);
   const [link, setLink] = useState<{ words: string; href: string } | null>(null);
+  const [helping, setHelping] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selection, setSelection] = useState({ start: 0, end: 0 });
@@ -121,6 +123,7 @@ export function DocEditor({ label, value, onChange, hint, placeholder = 'Write h
           {tool('Link', Link, () => setLink({ words: writable ? current.text.slice(selection.start, selection.end) : '', href: 'https://' }), false, !writable)}
           {KINDS.map(([kind, name, Icon]) => tool(name, Icon, () => current && writable && replace(at, [{ ...current, kind }]), current?.kind === kind, !writable))}
           {busy ? <ActivityIndicator color={theme.primary} style={{ width: 44 }} /> : tool('Add photos', ImagePlus, addPhotos)}
+          {tool('Writing help', Sparkles, () => setHelping(true), false, !writable)}
           {tool('Move up', ArrowUp, () => move(-1), false, at <= 0)}
           {tool('Move down', ArrowDown, () => move(1), false, at < 0 || at === blocks.length - 1)}
           {tool('Remove this part', Trash2, () => remove(at), false, at < 0)}
@@ -172,6 +175,20 @@ export function DocEditor({ label, value, onChange, hint, placeholder = 'Write h
       {error && <Notice tone="warn">{error}</Notice>}
       {current && hasExtraFormatting(current) && <Text kind="small" color="muted">This part has colours or other formatting from the website. Changing its words here removes that formatting.</Text>}
       {!!hint && <Text kind="small" color="muted">{hint}</Text>}
+      {helping && current && (
+        <WritingHelp
+          text={current.text}
+          onClose={() => setHelping(false)}
+          onReplace={(text) => {
+            replace(at, openLines(text, current));
+            setHelping(false);
+          }}
+          onAdd={(text) => {
+            replace(at, [current, ...openLines(text)]);
+            setHelping(false);
+          }}
+        />
+      )}
       <Sheet
         open={!!link}
         onClose={() => setLink(null)}

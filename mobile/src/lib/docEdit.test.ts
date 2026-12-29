@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { closeDoc, type DocNode, fromMarks, hasExtraFormatting, openDoc, typed, newBlock } from './docEdit';
+import { closeDoc, type DocNode, fromMarks, hasExtraFormatting, openDoc, openLines, typed, newBlock } from './docEdit';
 
 const t = (text: string, ...marks: (string | { type: string; attrs?: Record<string, unknown> })[]): DocNode =>
   ({ type: 'text', text, ...(marks.length ? { marks: marks.map((m) => (typeof m === 'string' ? { type: m } : m)) } : {}) });
@@ -49,4 +49,10 @@ test('older HTML and lists of lines open too', () => {
   assert.deepEqual(openDoc('<p>Hi</p><ul><li>a</li></ul>').map((b) => [b.kind, b.text]), [['text', 'Hi'], ['bullet', 'a']]);
   assert.deepEqual(openDoc(['x', 'y']).map((b) => b.kind), ['bullet', 'bullet']);
   assert.deepEqual(closeDoc([]), { type: 'doc', content: [{ type: 'paragraph' }] });
+});
+
+test('written-out Markdown becomes blocks', () => {
+  const blocks = openLines('## Plan\n\nGo **up**.\n- a\n1. b', newBlock('text', 'old'));
+  assert.deepEqual(blocks.map((b) => [b.kind, b.text]), [['h2', 'Plan'], ['text', 'Go **up**.'], ['bullet', 'a'], ['number', 'b']]);
+  assert.deepEqual(openLines('New', newBlock('h1', 'Old')).map((b) => b.kind), ['h1']);
 });

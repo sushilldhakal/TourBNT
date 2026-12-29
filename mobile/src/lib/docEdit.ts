@@ -194,3 +194,12 @@ export function typed(block: EditBlock, next: string): EditBlock[] {
     ...rest.map((line, i) => newBlock(follows, line + (i === rest.length - 1 ? next.slice(next.length - end) : ''))),
   ];
 }
+
+/** Written-out Markdown as blocks. The first line keeps the kind of the block it replaces, unless it says otherwise. */
+export function openLines(text: string, into?: EditBlock): EditBlock[] {
+  return text.split(/\n+/).filter((l) => l.trim()).map((line, i) => {
+    const [, sign = '', words] = /^\s*(#{1,6}\s|[-*+]\s|\d+[.)]\s|>\s)?(.*)$/.exec(line)!;
+    const kind: BlockKind = sign.startsWith('#') ? (`h${Math.min(3, sign.trim().length)}` as BlockKind) : sign.startsWith('>') ? 'quote' : /^\d/.test(sign) ? 'number' : sign ? 'bullet' : 'text';
+    return i === 0 && into ? { ...into, kind: sign ? kind : into.kind, text: words } : newBlock(kind, words);
+  });
+}
