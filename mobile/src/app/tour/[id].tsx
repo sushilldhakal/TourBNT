@@ -20,7 +20,7 @@ import { ago, day, dayRange, factValue, money, placeName, plural, tourLength } f
 import { adultOptions } from '@/lib/pricing';
 import { toBlocks } from '@/lib/richText';
 import { useSession } from '@/store/session';
-import { NIGHT_SKY, radius, space, useTheme } from '@/theme';
+import { NIGHT_SKY, radius, space, TOUCH, useTheme } from '@/theme';
 
 function Gallery({ images, title }: { images: { src: string; caption?: string }[]; title: string }) {
   const theme = useTheme();
@@ -118,7 +118,7 @@ export default function TourScreen() {
                       accessibilityRole="button"
                       accessibilityLabel="Share this tour"
                       onPress={() => void Share.share({ message: `${tour.title}\n${SITE_URL}/tours/${tour.id}` }).catch(() => {})}
-                      style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+                      style={{ width: TOUCH, height: TOUCH, alignItems: 'center', justifyContent: 'center' }}
                     >
                       <Share2 size={22} color={theme.ink} />
                     </Pressable>

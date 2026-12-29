@@ -61,7 +61,7 @@ export function IconButton({ icon: Icon, label, onPress, disabled, danger }: { i
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => ({ width: 44, height: TOUCH, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.25 : pressed ? 0.5 : 1 })}
+      style={({ pressed }) => ({ width: TOUCH, height: TOUCH, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.25 : pressed ? 0.5 : 1 })}
     >
       <Icon size={20} color={danger ? theme.danger : theme.ink} />
     </Pressable>

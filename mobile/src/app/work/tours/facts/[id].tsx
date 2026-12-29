@@ -12,7 +12,7 @@ import { Button, Empty, Field, Notice, Screen, styles } from '@/components/ui';
 import { workScreen } from '@/components/work';
 import { FACT_ICONS, factIcon, iconName } from '@/features/library/factIcons';
 import { useSession } from '@/store/session';
-import { radius, space, useTheme } from '@/theme';
+import { radius, space, TOUCH, useTheme } from '@/theme';
 
 const HINTS: Record<FactType, string> = {
   'Plain Text': 'You type the value in each tour.', 'Single Select': 'You choose one of the options in each tour.', 'Multi Select': 'You choose any of the options in each tour.',
@@ -88,7 +88,7 @@ function FactForm({ fact }: { fact?: Fact }) {
           </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
             {options.map((o) => (
-              <Pressable key={o} accessibilityRole="button" accessibilityLabel={`Remove ${o}`} onPress={() => setOptions(options.filter((x) => x !== o))} style={[styles.chip, { minHeight: 44, borderColor: theme.line, backgroundColor: theme.surface }]}>
+              <Pressable key={o} accessibilityRole="button" accessibilityLabel={`Remove ${o}`} onPress={() => setOptions(options.filter((x) => x !== o))} style={[styles.chip, { minHeight: TOUCH, borderColor: theme.line, backgroundColor: theme.surface }]}>
                 <Text kind="label" style={{ flexShrink: 1 }}>{o}</Text>
                 <X size={16} color={theme.muted} />
               </Pressable>

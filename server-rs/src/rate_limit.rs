@@ -18,8 +18,7 @@ use crate::{
 
 const WINDOW: Duration = Duration::from_secs(15 * 60);
 
-/// Cloudflare's published ranges, <https://www.cloudflare.com/ips>. Keep equal to the list in
-/// `server/src/config/trustProxy.ts`.
+/// Cloudflare's published ranges, <https://www.cloudflare.com/ips>.
 static CLOUDFLARE: LazyLock<Vec<IpNet>> = LazyLock::new(|| {
     [
         "173.245.48.0/20",

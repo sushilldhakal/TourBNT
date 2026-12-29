@@ -563,3 +563,35 @@ const RECURRENCE_STEPS: Partial<Record<string, (day: Date, count: number) => Dat
     quarterly: (day, count) => addMonths(day, 3 * count),
     yearly: (day, count) => addMonths(day, 12 * count),
 };
+
+// ---------------------------------------------------------------------------
+// Itinerary numbering
+// ---------------------------------------------------------------------------
+
+/**
+ * "1", "2", "3", or "1A", "1B" when several entries are labelled as the same day.
+ * Counts days like `day_number` in server-rs/src/route_map.rs, so the page and its map agree.
+ */
+export function itineraryLabels(itinerary: { day?: string | number | null }[]): string[] {
+    let previous = -1;
+    const days = itinerary.map(({ day }) => {
+        const number = Number(/^(?:day)?\s*(\d+)/i.exec(String(day ?? '').trim())?.[1] ?? -1);
+        previous = number >= Math.max(previous, 0) ? number : Math.max(previous, 0) + 1;
+        return previous;
+    });
+    return days.map((day, index) => {
+        if (days.filter((other) => other === day).length === 1) return String(day);
+        return `${day}${String.fromCharCode(65 + index - days.indexOf(day))}`;
+    });
+}
+
+/** One label for several stops at one spot: "2, 6", and "1–4" for days in a row. */
+export function joinStopLabels(labels: string[]): string {
+    const parts: string[] = [];
+    for (let start = 0, end = 0; start < labels.length; start = end + 1) {
+        end = start;
+        while (/^\d+$/.test(labels[end]) && labels[end + 1] === String(Number(labels[end]) + 1)) end++;
+        parts.push(...(end - start > 1 ? [`${labels[start]}–${labels[end]}`] : labels.slice(start, end + 1)));
+    }
+    return parts.join(', ');
+}

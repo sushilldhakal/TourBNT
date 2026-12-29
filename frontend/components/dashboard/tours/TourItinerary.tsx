@@ -302,6 +302,9 @@ function ItineraryItem({ id, index, onRemove, onDragStart, onDragOver, onDrop }:
                         placeholder="e.g., Day 1, Morning"
                         {...register(`itinerary.options.0.${index}.day`)}
                     />
+                    <p className="text-xs text-muted-foreground">
+                        Two places in one day? Add an entry for each and give both the same label, such as Day 1. The route map shows them as 1A and 1B.
+                    </p>
                 </div>
 
                 {/* Title */}

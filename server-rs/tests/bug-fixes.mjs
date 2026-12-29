@@ -1,4 +1,4 @@
-// Bugs that both APIs once had, checked against one of them (RUST_URL can be the Node API's address too) on a throwaway database with tests/seed.sql.
+// Bugs the API once had, checked on a throwaway database with tests/seed.sql.
 //   RUST_URL=... RUST_DB=postgres://... JWT_SECRET=... node tests/bug-fixes.mjs
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';

@@ -1,19 +1,21 @@
 # TourBNT API in Rust
 
-Every route and all middleware of the Node API (`server/`), on the same Postgres database, Redis and
-environment variables. Nothing is passed on to Node. To go back, point the proxy at Node again.
+The only TourBNT API. It replaced the Node one, whose code was removed in December 2026 and is in git history before
+that. `server/` keeps the database schema, the migrations and the admin scripts.
+
+To run it for development: `npm run dev:server` in the project's root, with the settings in `server/.env`.
 
 ## Run it in Dokploy
 
-1. Copy production's `server/.env` to `/etc/dokploy/tourbnt-api.env` on the server (owner root, mode 600).
+1. Put the production settings in `/etc/dokploy/tourbnt-api.env` on the server (owner root, mode 600).
 2. Create a service of type **Docker Compose** from this repository; the file is `docker-compose.yml`.
 3. Deploy. Database migrations run first; if they fail, the log says `MIGRATIONS FAILED` and the API still starts.
 
 A push to `main` that changes `server-rs`, `server/drizzle`, `docker-compose.yml` or `Dockerfile` deploys it again,
 through a GitHub webhook.
 
-It listens on `127.0.0.1:8002`. nginx sends `tourbnt.com/api/` and `/api-docs` there, with the Node API on 8000
-as backup. The website is not here: `.github/workflows/website.yml` publishes it to Cloudflare as static files.
+It listens on `127.0.0.1:8002`. nginx sends `tourbnt.com/api/` and `/api-docs` there. An older copy of
+this server on 8001 answers only while Dokploy restarts the new one. The website is not here: `.github/workflows/website.yml` publishes it to Cloudflare as static files.
 
 Don't publish the API's port. It believes the visitor address that the proxy sends, and a request without
 one counts as the website's own server and has no rate limit.
@@ -36,18 +38,13 @@ The ones in `server/.env.example`, plus:
 cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
 ```
 
-`tests/compare-writes.mjs` sends about 3,000 requests to both servers, each with its own copy of a throwaway
-database loaded with `tests/seed.sql`, and compares replies, every table, emails and uploaded files.
-`tests/compare-with-node.mjs` does it for public pages, with both servers on one database and one Redis.
+`tests/bug-fixes.mjs` checks fixed bugs against a running API (`RUST_URL`) on a throwaway database loaded with
+`tests/seed.sql`.
 
-`tests/bug-fixes.mjs` checks bugs that both APIs once had. `RUST_URL` can be either API.
-
-Not covered by them: currency rates, Turnstile, a successful Google or Facebook sign-in, a successful answer
+Not covered: currency rates, Turnstile, a successful Google or Facebook sign-in, a successful answer
 from an AI provider, and Sentry.
 
-## Different from Node on purpose
-
-Node has since got most of these fixes too; what is left is mainly the form of a few replies.
+## Different from the old Node API on purpose
 
 Replies to bad input:
 
