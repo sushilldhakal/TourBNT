@@ -1,0 +1,84 @@
+# TourBNT design guide
+
+For anyone (person or agent) changing how TourBNT looks. The public pages are live from `main` at
+https://tourbnt.com. Read this, open the live site, then read the files named here before you design anything.
+
+## Rules from the owner
+
+1. Improve the existing design. Do not replace it with a new one.
+2. Do not drop features or animations. Before changing a page, list what it has (header search and its
+   animation, the subscribe drawer fixed at the bottom, sliders, auto-changing sections) and keep all of it.
+3. Check phone and desktop, light and dark.
+4. Pushing or merging to `main` deploys tourbnt.com at once. Work on a branch, open a pull request, and get
+   the owner's yes before merging.
+
+## What is done
+
+| Part | State | Where |
+| --- | --- | --- |
+| Home page | Done (PR #15) | `frontend/components/home/` |
+| Tours list, single tour, destinations, categories, blog, agencies, partners, about, contact, help, legal, apply pages | Done (PR #16) | `frontend/app/(public)/`, `frontend/components/tours/` |
+| Cart, checkout, confirmation, bookings, account, enquiry, profile, sign-in | Done (PR #17) | `frontend/components/{cart,checkout,confirmation,account}/`, `frontend/app/auth/` |
+| Mobile app, including its dashboard | Built separately, with its own theme | `mobile/` |
+| Website dashboard (`/dashboard`) | Done in PR #18, branch `dashboard-redesign`; not on `main` until that is merged | `frontend/app/dashboard/`, `frontend/components/dashboard/`, `frontend/app/dashboard.css` |
+
+`gh pr view 15`, `16`, `17` and `18` show what changed and why.
+
+## Website: colour and type
+
+- Colours are tokens in `frontend/app/globals-optimized.css`. Use the Tailwind names (`bg-primary`,
+  `text-muted-foreground`, `border-border`), not hex values, so dark mode keeps working.
+- Primary is sky blue. Public pages sit inside `.public-site`, which deepens it to `#0a72b0` in light mode so
+  white button labels and blue links are readable. The dashboard sets its own colours in `frontend/app/dashboard.css`.
+- Accent is warm coral, for highlights. Status colours always come with words, never colour alone.
+- Headings (`h1` to `h3`) are Fraunces. Everything else is Nunito Sans. Both load in `frontend/app/layout.tsx`.
+
+## Website: how a page is built
+
+- Every inner public page opens with `PageBanner` (photo, title, breadcrumb), then `PageBody`. Both are in
+  `components/layout/PageBanner.tsx`. `ContentContainer` keeps content on the header and footer's grid line.
+- Section titles use `SectionHeading`: a bold title with a blue icon in front.
+- Panels and cards are `rounded-xl border`. Quiet panels use `bg-secondary/60`.
+- Photo cards have a dark gradient at the bottom with white text on it, and zoom slightly on hover.
+
+Reuse these from `frontend/components/common/` before writing a new component:
+
+| Component | Use |
+| --- | --- |
+| `SectionHeading` | Section titles |
+| `PhotoCard` | Destination and category tiles |
+| `EmptyState` | Nothing to show, with a way forward |
+| `LoadingState` | Waiting for data |
+| `StatusPill` | Booking, payment, review and enquiry status |
+| `Price` | Any price; converts to the visitor's currency |
+
+Buttons, inputs, dialogs and the like are in `frontend/components/ui/`.
+
+## Website: motion
+
+- Respect reduced motion: `useReducedMotion` (`frontend/lib/hooks/useReducedMotion.ts`) or `motion-reduce:`.
+- Anything that changes by itself pauses on hover and keyboard focus. `components/home/ExploreShowcase.tsx` is the example.
+- The subscribe drawer is `components/layout/SubscriberBanner.tsx`: it stays fixed behind the footer, which lifts off it like a drawer.
+- The animated header search is `components/search/MenuBarSearch.tsx`; the header is `components/layout/MainHeader.tsx`.
+
+## Website dashboard
+
+- Page title: `DashboardCardHeader` (picks the page's icon from the menu). Numbers: `StatCard`. Status: `StatusBadge`,
+  both in `components/dashboard/home/HomeShared.tsx`. Empty lists: `components/dashboard/shared/EmptyState.tsx`.
+- Use `Table` from `components/ui/table.tsx` for every table. On phones `dashboard.css` turns its rows into cards.
+- Headings use Nunito Sans here, not Fraunces.
+
+## Mobile app
+
+- Theme: `mobile/src/theme/index.ts`. Primary `#1567A3` (light) and `#7CC0F0` (dark), the five prayer-flag
+  colours, Mukta font, touch targets of at least 48px. Use `useTheme()`, `space`, `radius` and `font`.
+- Shared parts: `mobile/src/components/`. Dashboard screens: `mobile/src/app/work/`.
+
+## Before you write website code
+
+This Next.js version differs from older ones. Read the relevant guide in `node_modules/next/dist/docs/` first.
+
+## Home page canvas
+
+The editable home page design is at https://claude.ai/artifact/1WcgtBzHPTBiZAGCkKXMgN. It is private to the
+owner's Claude account and covers the home page only. Where it and the code differ, the code is right.
