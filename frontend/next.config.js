@@ -12,6 +12,8 @@ const nextConfig = {
       }),
 
   experimental: {
+    // A page is tried this many times before one slow API answer stops the whole build.
+    staticGenerationRetryCount: 3,
     // reactCompiler: true, // Uncomment if you want to use React Compiler
 
     // Optimize package imports for better tree-shaking
