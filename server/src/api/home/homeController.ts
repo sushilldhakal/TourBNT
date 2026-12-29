@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { db, tours, globalCategories, globalDestinations, reviews, posts, users } from '../../db';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { sendSuccess } from '../../utils/apiResponse';
+import { failureStatus } from '../../utils/errors';
 
 /**
  * Card-sized tour columns. The homepage slider and tour cards never render
@@ -157,6 +158,6 @@ export const getHomeFeed = async (_req: Request, res: Response): Promise<void> =
   );
   } catch (error) {
     console.error('Error fetching home feed:', error);
-    res.status(500).json({ success: false, message: 'Failed to load the home page' });
+    res.status(failureStatus(error)).json({ success: false, message: 'Failed to load the home page' });
   }
 };

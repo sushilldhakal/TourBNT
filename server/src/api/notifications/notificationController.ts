@@ -3,6 +3,7 @@ import { db, notifications, users } from '../../db';
 import { eq, and, desc, count } from 'drizzle-orm';
 import { Request } from '../../middlewares/authenticate';
 import { HTTP_STATUS, sendSuccess } from '../../utils/apiResponse';
+import { failureStatus, publicErrorMessage } from '../../utils/errors';
 
 // Get notifications for authenticated user
 export const getUserNotifications = async (req: Request, res: Response) => {
@@ -53,11 +54,11 @@ export const getUserNotifications = async (req: Request, res: Response) => {
       unreadCount,
     });
   } catch (error) {
-    res.status(HTTP_STATUS.INTERNAL_SERVER_ERROR).json({
+    res.status(failureStatus(error)).json({
       error: {
         code: 'FETCH_NOTIFICATIONS_ERROR',
         message: 'Error fetching notifications',
-        details: error instanceof Error ? error.message : 'Unknown error',
+        details: publicErrorMessage(error),
         timestamp: new Date().toISOString(),
         path: req.path
       }
@@ -91,11 +92,11 @@ export const markNotificationAsRead = async (req: Request, res: Response) => {
 
     return sendSuccess(res, updated, 'Notification marked as read');
   } catch (error) {
-    res.status(HTTP_STATUS.INTERNAL_SERVER_ERROR).json({
+    res.status(failureStatus(error)).json({
       error: {
         code: 'MARK_READ_ERROR',
         message: 'Error marking notification as read',
-        details: error instanceof Error ? error.message : 'Unknown error',
+        details: publicErrorMessage(error),
         timestamp: new Date().toISOString(),
         path: req.path
       }
@@ -128,11 +129,11 @@ export const deleteNotification = async (req: Request, res: Response) => {
 
     res.status(HTTP_STATUS.NO_CONTENT).send();
   } catch (error) {
-    res.status(HTTP_STATUS.INTERNAL_SERVER_ERROR).json({
+    res.status(failureStatus(error)).json({
       error: {
         code: 'DELETE_NOTIFICATION_ERROR',
         message: 'Error deleting notification',
-        details: error instanceof Error ? error.message : 'Unknown error',
+        details: publicErrorMessage(error),
         timestamp: new Date().toISOString(),
         path: req.path
       }

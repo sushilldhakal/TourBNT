@@ -14,10 +14,14 @@ import { uploadSellerDocuments } from "../../services/sellerDocumentService";
 import { ensureMediaFolder } from "../../services/mediaFolderService";
 import { HTTP_STATUS, sendSuccess, sendPaginatedResponse } from "../../utils/apiResponse";
 import { getAuthCookieOptions, getClearCookieOptions, COOKIE_NAMES, COOKIE_DURATIONS } from "../../utils/cookieUtils";
+import { siteUrl } from "../../services/emailService";
 import * as pgUsers from "./userRepo.pg";
 import type { SellerInfo } from "@tourbnt/shared";
 import { coerceUserRole, isUserRole } from "../../utils/roles";
 import { invalidateAgency } from '../../services/cacheInvalidation';
+import { failure, isForeignKeyViolation } from '../../utils/errors';
+import { parseLimit, parsePage } from '../../utils/paginationUtils';
+import { containsPattern } from '../../utils/likePattern';
 
 const SORTABLE = new Set(['createdAt', 'name', 'email']);
 
@@ -46,15 +50,20 @@ export const normalizeEmail = (email: string) => email.trim().toLowerCase();
  */
 export type TokenPurpose = 'verify-email' | 'reset-password';
 
-function signPurposeToken(userId: string, purpose: TokenPurpose): string {
-  return jwt.sign({ sub: userId, purpose }, config.jwtSecret, { expiresIn: '1h', algorithm: 'HS256' });
+function signPurposeToken(user: Pick<pgUsers.PgUser, 'id' | 'email'>, purpose: TokenPurpose): string {
+  return jwt.sign({ sub: user.id, purpose, email: normalizeEmail(user.email) }, config.jwtSecret, { expiresIn: '1h', algorithm: 'HS256' });
 }
 
-/** The user id from an email-link token made for `purpose`. Throws if it is invalid, expired or for another purpose. */
-function verifyPurposeToken(token: string, purpose: TokenPurpose): string {
-  const decoded = jwt.verify(token, config.jwtSecret, { algorithms: ['HS256'] }) as { sub?: string; purpose?: string };
+/**
+ * The user an email link was sent to. Throws if the token is invalid, expired or for another purpose, or if the
+ * account's address has changed since: a link sent to an old address proves nothing about the new one.
+ */
+async function userFromPurposeToken(token: string, purpose: TokenPurpose): Promise<pgUsers.PgUser> {
+  const decoded = jwt.verify(token, config.jwtSecret, { algorithms: ['HS256'] }) as { sub?: string; purpose?: string; email?: string };
   if (decoded.purpose !== purpose || !decoded.sub) throw new Error('Wrong token purpose');
-  return decoded.sub;
+  const user = await pgUsers.findUserById(decoded.sub);
+  if (!user || decoded.email !== normalizeEmail(user.email)) throw new Error('The account no longer has this address');
+  return user;
 }
 
 // create user
@@ -75,7 +84,7 @@ export const createUser = async (req: Request, res: Response, next: NextFunction
       return next(createHttpError(400, "User already exists with this email."));
     }
   } catch (err) {
-    return next(createHttpError(500, "Error while getting user"));
+    return next(failure(err, "Error while getting user"));
   }
 
   try {
@@ -97,7 +106,7 @@ export const createUser = async (req: Request, res: Response, next: NextFunction
 
     // Send verification email in production
     try {
-      const verificationToken = signPurposeToken(newUser.id, 'verify-email');
+      const verificationToken = signPurposeToken(newUser, 'verify-email');
       await sendVerificationEmailMaileroo(email, name, verificationToken);
       return sendSuccess(res, null, 'Verification email sent. Please check your inbox.', HTTP_STATUS.CREATED);
     } catch (emailError) {
@@ -107,7 +116,7 @@ export const createUser = async (req: Request, res: Response, next: NextFunction
     }
   } catch (err) {
     console.error('Error while creating user:', err);
-    return next(createHttpError(500, "Error while creating user"));
+    return next(failure(err, "Error while creating user"));
   }
 };
 
@@ -117,6 +126,10 @@ export const loginUser = async (req: Request, res: Response, next: NextFunction)
   const email = typeof req.body.email === 'string' ? normalizeEmail(req.body.email) : '';
   if (!email || !password) {
     return next(createHttpError(400, "All fields are required"));
+  }
+  // bcrypt throws on a non-string password; express-validator's isLength lets a number through.
+  if (typeof password !== 'string') {
+    return next(createHttpError(400, "Password must be text"));
   }
 
   try {
@@ -133,7 +146,7 @@ export const loginUser = async (req: Request, res: Response, next: NextFunction)
     return sendSuccess(res, { user: startSession(res, user, keepMeSignedIn === true) }, 'Login successful');
   } catch (err) {
     console.error('Error while logging in user:', err);
-    next(createHttpError(500, "Error while logging in user"));
+    next(failure(err, "Error while logging in user"));
   }
 };
 
@@ -180,7 +193,7 @@ export const googleLogin = async (req: Request, res: Response, next: NextFunctio
     return sendSuccess(res, { user: startSession(res, user, !!keepMeSignedIn) }, 'Login successful');
   } catch (err) {
     console.error('Error while signing in with Google:', err);
-    next(createHttpError(500, 'Error while signing in with Google'));
+    next(failure(err, 'Error while signing in with Google'));
   }
 };
 
@@ -258,7 +271,7 @@ export const facebookLogin = async (req: Request, res: Response, next: NextFunct
     return sendSuccess(res, { user: startSession(res, user, !!keepMeSignedIn) }, 'Login successful');
   } catch (err) {
     console.error('Error while signing in with Facebook:', err);
-    next(createHttpError(500, 'Error while signing in with Facebook'));
+    next(failure(err, 'Error while signing in with Facebook'));
   }
 };
 
@@ -313,7 +326,7 @@ export const getCurrentUser = async (req: Request, res: Response, next: NextFunc
 
     return sendSuccess(res, userResponse, 'User data retrieved successfully');
   } catch (error) {
-    return next(createHttpError(HTTP_STATUS.INTERNAL_SERVER_ERROR, "Error fetching user data"));
+    return next(failure(error, "Error fetching user data"));
   }
 };
 
@@ -325,16 +338,17 @@ export const getAllUsers = async (req: Request, res: Response, next: NextFunctio
     if (roleFilter && (userRoleEnum.enumValues as readonly string[]).includes(roleFilter)) {
       conditions.push(eq(users.role, roleFilter as (typeof userRoleEnum.enumValues)[number]));
     }
+    const sellerStatusOf = pgUsers.sellerStatusSql(users.sellerInfo);
     if (req.filters?.sellerStatus === 'pending') {
-      conditions.push(sql`${users.sellerInfo} IS NOT NULL AND (${users.sellerInfo}->>'isApproved')::boolean IS NOT TRUE AND (${users.sellerInfo}->>'rejectionReason') IS NULL`);
+      conditions.push(sellerStatusOf.pending);
     } else if (req.filters?.sellerStatus === 'approved') {
-      conditions.push(sql`(${users.sellerInfo}->>'isApproved')::boolean IS TRUE`);
+      conditions.push(sellerStatusOf.approved);
     } else if (req.filters?.sellerStatus === 'rejected') {
-      conditions.push(sql`(${users.sellerInfo}->>'rejectionReason') IS NOT NULL`);
+      conditions.push(sellerStatusOf.rejected);
     }
     const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
     if (q) {
-      const like = `%${q}%`;
+      const like = containsPattern(q);
       const search = or(
         ilike(users.name, like),
         ilike(users.email, like),
@@ -393,7 +407,7 @@ export const getAllUsers = async (req: Request, res: Response, next: NextFunctio
     }, 'Users retrieved successfully');
   } catch (err) {
     console.error("Error in getAllUsers:", err);
-    return next(createHttpError(500, "Error while getting users"));
+    return next(failure(err, "Error while getting users"));
   }
 };
 
@@ -413,8 +427,8 @@ const DIRECTORY_GROUPS: Array<{ key: string; label: string; roles: string[] }> =
 export const getUserDirectory = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
-    const limit = Math.min(Math.max(parseInt(String(req.query.limit)) || 15, 1), 50);
-    const like = `%${q.replace(/[%_\\]/g, '\\$&')}%`;
+    const limit = parseLimit(req.query.limit, 15, 50);
+    const like = containsPattern(q);
     const roles = DIRECTORY_GROUPS.flatMap((g) => g.roles);
     // Which group a role belongs to (hotel + guesthouse share one).
     // Constants from DIRECTORY_GROUPS (never user input), inlined as literals.
@@ -452,7 +466,7 @@ export const getUserDirectory = async (req: Request, res: Response, next: NextFu
     return sendSuccess(res, { groups }, 'User directory retrieved successfully');
   } catch (err) {
     console.error('Error in getUserDirectory:', err);
-    return next(createHttpError(500, 'Error while loading the user directory'));
+    return next(failure(err, 'Error while loading the user directory'));
   }
 };
 
@@ -466,7 +480,7 @@ export const getUserRoleCounts = async (_req: Request, res: Response, next: Next
     return sendSuccess(res, { counts, total }, 'User role counts retrieved successfully');
   } catch (err) {
     console.error('Error in getUserRoleCounts:', err);
-    return next(createHttpError(500, 'Error while getting user role counts'));
+    return next(failure(err, 'Error while getting user role counts'));
   }
 };
 
@@ -485,7 +499,7 @@ export const getUserById = async (req: Request, res: Response, next: NextFunctio
 
     return sendSuccess(res, pgUsers.withoutPassword(user), 'User retrieved successfully');
   } catch (err) {
-    return next(createHttpError(500, "Error while getting user"));
+    return next(failure(err, "Error while getting user"));
   }
 };
 
@@ -497,22 +511,20 @@ export const getSellerApplications = async (req: Request, res: Response, next: N
       return next(createHttpError(403, "Only admin can view seller applications"));
     }
 
-    const page = Math.max(1, Number(req.query.page) || 1);
-    const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 10));
+    const page = parsePage(req.query.page);
+    const limit = parseLimit(req.query.limit);
     const status = typeof req.query.status === 'string' ? req.query.status : 'pending';
     const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
 
-    const hasApplication = sql`${users.sellerInfo} IS NOT NULL`;
-    const isRejected = sql`(${users.sellerInfo}->>'rejectionReason') IS NOT NULL`;
-    const isApproved = sql`(${users.sellerInfo}->>'isApproved')::boolean IS TRUE`;
-    const isPending = sql`(${users.sellerInfo}->>'isApproved')::boolean IS NOT TRUE AND (${users.sellerInfo}->>'rejectionReason') IS NULL`;
+    const { approved: isApproved, rejected: isRejected, pending: isPending } = pgUsers.sellerStatusSql(users.sellerInfo);
+    const hasApplication = sql`(${isApproved} OR ${isRejected} OR ${isPending})`;
 
     const conditions: SQL[] = [hasApplication];
     if (status === 'pending') conditions.push(isPending);
     else if (status === 'approved') conditions.push(isApproved);
     else if (status === 'rejected') conditions.push(isRejected);
     if (q) {
-      const like = `%${q}%`;
+      const like = containsPattern(q);
       const search = or(ilike(users.name, like), ilike(users.email, like), sql`${users.sellerInfo}->>'companyName' ILIKE ${like}`);
       if (search) conditions.push(search);
     }
@@ -537,7 +549,7 @@ export const getSellerApplications = async (req: Request, res: Response, next: N
         email: user.email,
         phone: user.phone,
         roles: user.role,
-        sellerApplicationStatus: sellerInfo?.rejectionReason ? 'rejected' : (sellerInfo?.isApproved ? 'approved' : 'pending'),
+        sellerApplicationStatus: pgUsers.computeSellerStatus(sellerInfo),
         rejectionReason: sellerInfo?.rejectionReason,
         sellerInfo: sellerInfo ? {
           companyName: sellerInfo.companyName,
@@ -572,7 +584,7 @@ export const getSellerApplications = async (req: Request, res: Response, next: N
     });
   } catch (err) {
     console.error('Error while fetching seller applications:', err);
-    next(createHttpError(500, "Error while fetching seller applications"));
+    next(failure(err, "Error while fetching seller applications"));
   }
 };
 
@@ -624,7 +636,7 @@ export const approveSellerApplication = async (req: Request, res: Response, next
     res.json({ user: pgUsers.withoutPassword(updatedUser), message: "Seller application approved successfully" });
   } catch (err) {
     console.error('Error while approving seller application:', err);
-    next(createHttpError(500, "Error while approving seller application"));
+    next(failure(err, "Error while approving seller application"));
   }
 };
 
@@ -665,7 +677,7 @@ export const rejectSellerApplication = async (req: Request, res: Response, next:
     res.json({ user: pgUsers.withoutPassword(updatedUser), message: "Seller application rejected" });
   } catch (err) {
     console.error('Error while rejecting seller application:', err);
-    next(createHttpError(500, "Error while rejecting seller application"));
+    next(failure(err, "Error while rejecting seller application"));
   }
 };
 
@@ -685,7 +697,11 @@ export const deleteUser = async (req: Request, res: Response, next: NextFunction
     }
     res.status(HTTP_STATUS.NO_CONTENT).send();
   } catch (err) {
-    return next(createHttpError(500, "Error while deleting user"));
+    // Bookings, reviews, posts and payouts must outlive the account, so the database refuses to delete it.
+    if (isForeignKeyViolation(err)) {
+      return next(createHttpError(409, "This account has bookings or other records, so it can't be deleted automatically. Contact us and we'll close it for you."));
+    }
+    return next(failure(err, "Error while deleting user"));
   }
 };
 
@@ -722,7 +738,7 @@ export const changeUserRole = async (req: Request, res: Response, next: NextFunc
     }
     res.json(pgUsers.withoutPassword(updatedUser));
   } catch (err) {
-    return next(createHttpError(500, "Error while changing user role"));
+    return next(failure(err, "Error while changing user role"));
   }
 };
 
@@ -733,15 +749,10 @@ export const verifyUser = async (req: Request, res: Response, next: NextFunction
   }
 
   try {
-    const userId = verifyPurposeToken(String(token), 'verify-email');
+    const user = await userFromPurposeToken(String(token), 'verify-email');
 
     if (!(await claimOnce(tokenClaimKey('verify-email', String(token)), 60 * 60))) {
       return next(createHttpError(400, "This verification link has already been used"));
-    }
-
-    const user = await pgUsers.findUserById(userId);
-    if (!user) {
-      return next(createHttpError(400, "Invalid token"));
     }
 
     await pgUsers.updateUser(user.id, { verified: true });
@@ -767,7 +778,7 @@ export const forgotPassword = async (req: Request, res: Response, next: NextFunc
       throw new Error('JWT Secret is not defined');
     }
 
-    const resetToken = signPurposeToken(user.id, 'reset-password');
+    const resetToken = signPurposeToken(user, 'reset-password');
 
     const isDevMode = config.env === 'development';
 
@@ -775,7 +786,7 @@ export const forgotPassword = async (req: Request, res: Response, next: NextFunc
       return res.status(HTTP_STATUS.OK).json({
         message: 'Development mode: Password reset token generated (check server logs)',
         resetToken,
-        resetUrl: `${config.frontendDomain}/auth/login?forgottoken=${resetToken}`
+        resetUrl: `${siteUrl()}/auth/login?forgottoken=${resetToken}`
       });
     }
 
@@ -790,7 +801,7 @@ export const forgotPassword = async (req: Request, res: Response, next: NextFunc
     }
   } catch (err) {
     console.error('Error in forgotPassword:', err);
-    return next(createHttpError(500, 'Error while processing password reset'));
+    return next(failure(err, 'Error while processing password reset'));
   }
 };
 
@@ -804,15 +815,10 @@ export const resetPassword = async (req: Request, res: Response, next: NextFunct
     if (typeof password !== 'string' || password.length < 6) {
       return next(createHttpError(400, 'Password must be at least 6 characters'));
     }
-    const userId = verifyPurposeToken(String(token), 'reset-password');
+    const user = await userFromPurposeToken(String(token), 'reset-password');
 
     if (!(await claimOnce(tokenClaimKey('reset-password', String(token)), 60 * 60))) {
       return next(createHttpError(400, 'This reset link has already been used'));
-    }
-
-    const user = await pgUsers.findUserById(userId);
-    if (!user) {
-      return next(createHttpError(404, 'User not found'));
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
@@ -851,7 +857,7 @@ export const deleteSellerApplication = async (req: Request, res: Response, next:
       message: "Seller application deleted successfully. User converted to normal user."
     });
   } catch (error) {
-    return next(createHttpError(500, "Error deleting seller application"));
+    return next(failure(error, "Error deleting seller application"));
   }
 };
 
@@ -913,7 +919,7 @@ export const updateMyProfile = async (req: Request, res: Response, next: NextFun
     }
     if (emailChanged && config.env !== 'development') {
       try {
-        await sendVerificationEmailMaileroo(updatedUser.email, updatedUser.name, signPurposeToken(updatedUser.id, 'verify-email'));
+        await sendVerificationEmailMaileroo(updatedUser.email, updatedUser.name, signPurposeToken(updatedUser, 'verify-email'));
       } catch (emailError) {
         console.error('Verification email for changed address failed:', emailError);
       }
@@ -921,7 +927,7 @@ export const updateMyProfile = async (req: Request, res: Response, next: NextFun
     res.json(pgUsers.withoutPassword(updatedUser));
   } catch (err) {
     console.error('Error while updating profile:', err);
-    next(createHttpError(500, "Error while updating profile"));
+    next(failure(err, "Error while updating profile"));
   }
 };
 
@@ -938,7 +944,7 @@ async function submitSellerApplication(req: Request, res: Response, next: NextFu
       uploadedDocuments = await uploadSellerDocuments(req.files as { [fieldname: string]: Express.Multer.File[] });
     } catch (uploadError) {
       console.error('Failed to upload documents:', uploadError);
-      return next(createHttpError(500, "Failed to upload documents. Please try again."));
+      return next(failure(uploadError, "Failed to upload documents. Please try again."));
     }
   }
 
@@ -988,7 +994,7 @@ async function submitSellerApplication(req: Request, res: Response, next: NextFu
 // Change current user's password
 export const changeMyPassword = async (req: Request, res: Response, next: NextFunction) => {
   const { currentPassword, newPassword } = req.body;
-  if (!currentPassword || !newPassword) {
+  if (!currentPassword || !newPassword || typeof currentPassword !== 'string') {
     return next(createHttpError(400, "Current password and new password are required"));
   }
   if (typeof newPassword !== 'string' || newPassword.length < 6) {
@@ -1017,7 +1023,7 @@ export const changeMyPassword = async (req: Request, res: Response, next: NextFu
     res.json({ message: "Password changed successfully" });
   } catch (err) {
     console.error('Error while changing password:', err);
-    next(createHttpError(500, "Error while changing password"));
+    next(failure(err, "Error while changing password"));
   }
 };
 
@@ -1073,6 +1079,10 @@ export const updateUserById = async (req: Request, res: Response, next: NextFunc
       updateData.email = typeof email === 'string' && email.trim() ? normalizeEmail(email) : user.email;
       updateData.role = coerceUserRole(roles, user.role);
       if (password) {
+        // The same rule as everywhere else a password is chosen.
+        if (typeof password !== 'string' || password.length < 6) {
+          return next(createHttpError(400, 'Password must be at least 6 characters'));
+        }
         updateData.password = await bcrypt.hash(password, 10);
       }
       // An empty avatarUrl removes the picture.
@@ -1094,6 +1104,6 @@ export const updateUserById = async (req: Request, res: Response, next: NextFunc
     res.json(pgUsers.withoutPassword(updatedUser));
   } catch (err) {
     console.error('Error while updating user:', err);
-    next(createHttpError(500, "Error while updating user"));
+    next(failure(err, "Error while updating user"));
   }
 };

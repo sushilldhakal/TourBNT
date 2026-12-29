@@ -391,9 +391,10 @@ router.get('/:categoryId', getCategoryById);
 // author tour categories; unlike destinations, they have no analogous
 // "location" use for a category. See globalDestinationRoutes.ts.
 router.post('/submit', uploadNone, authorizeRoles('admin', 'seller'), submitCategory);
+// Before /:categoryId, which would take "preferences" for an id.
+router.put('/preferences', authorizeRoles('admin', 'seller'), updateCategoryPreferences);
 router.put('/:categoryId', uploadNone, authorizeRoles('admin', 'seller'), updateCategory);
 router.patch('/:categoryId', uploadNone, authorizeRoles('admin', 'seller'), updateCategory);
-router.put('/preferences', authorizeRoles('admin', 'seller'), updateCategoryPreferences);
 router.put('/:categoryId/favorite', toggleFavoriteCategory);
 router.patch('/:categoryId/toggle-active', toggleCategoryActiveStatus);
 router.post('/:categoryId/add-to-list', authenticate, addExistingCategoryToSeller);

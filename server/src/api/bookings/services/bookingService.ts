@@ -1,5 +1,6 @@
 import { randomBytes } from 'crypto';
 import { db, poolDb, bookings, tours, users, tourAuthors, bookingStatusEnum, paymentStatusEnum } from '../../../db';
+import { containsPattern } from '../../../utils/likePattern';
 import { requestDbScope } from '../../../db/requestScope';
 import { eq, and, or, ilike, gte, lt, inArray, desc, asc, count, sql, type SQL } from 'drizzle-orm';
 import createHttpError from 'http-errors';
@@ -7,7 +8,7 @@ import { calculateBookingPricing, type PaymentType } from '../utils/pricingCalcu
 import { ItineraryRequestService, findMatchingFixedDeparture } from '../../tours/services/itineraryRequestService';
 import { notifyBookingCreated, notifyBookingConfirmed, notifyBookingCancelled, notifyPaymentReceived } from '../../../services/emailService';
 import { checkPromo, redeemPromo, releasePromo } from '../../promo/promoService';
-import { earningsForNewBooking } from '../../../services/payouts';
+import { earningsForNewBooking, leavePendingPayout } from '../../../services/payouts';
 
 type BookingRow = typeof bookings.$inferSelect;
 export type BookingStatus = BookingRow['status'];
@@ -389,7 +390,7 @@ export class BookingService {
         if (isPaymentStatus(filters.paymentStatus)) conditions.push(eq(bookings.paymentStatus, filters.paymentStatus));
         if (filters.tourId) conditions.push(eq(bookings.tourId, filters.tourId));
         if (filters.q) {
-            const like = `%${filters.q}%`;
+            const like = containsPattern(filters.q);
             conditions.push(or(ilike(bookings.bookingReference, like), ilike(bookings.contactName, like), ilike(bookings.contactEmail, like), ilike(bookings.tourTitle, like)));
         }
         const where = conditions.length > 0 ? and(...conditions) : undefined;
@@ -509,6 +510,7 @@ export class BookingService {
         if (!booking) {
             throw createHttpError(409, 'This booking was just changed. Reload it and try again.');
         }
+        await BookingService.dropFromPendingPayout(booking);
 
         // Tell the traveller about a real change only (not a repeated save of the same status).
         if (before.status !== status) {
@@ -562,12 +564,22 @@ export class BookingService {
             throw createHttpError(404, 'Booking not found');
         }
 
+        await BookingService.dropFromPendingPayout(booking);
+
         // Receipt when money is actually received (the future payment-gateway webhook goes through here too).
         if (prior?.paymentStatus !== paymentStatus && (paymentStatus === 'paid' || paymentStatus === 'partial')) {
             void notifyPaymentReceived(booking.id);
         }
 
         return booking;
+    }
+
+    /** Money no longer owed for this booking must not go out with a payout that hasn't been sent yet. */
+    private static async dropFromPendingPayout(booking: BookingRow) {
+        if (!booking.payoutId) return;
+        await leavePendingPayout(booking.id);
+        const [now] = await db.select({ payoutId: bookings.payoutId }).from(bookings).where(eq(bookings.id, booking.id)).limit(1);
+        booking.payoutId = now?.payoutId ?? null;
     }
 
     static async cancelBooking(bookingId: string, reason?: string) {

@@ -14,6 +14,7 @@ import {
 import { and, eq, gte, inArray, isNotNull, isNull, lt, lte, or, sql } from 'drizzle-orm';
 import { cacheGet, cacheSet } from '../../config/redisClient';
 import type { AdPlacementPreview } from '@tourbnt/shared';
+import { containsPattern } from '../../utils/likePattern';
 
 /**
  * Contextual ad matching.
@@ -265,7 +266,7 @@ export async function resolveNearbyContext(lat: number, lng: number): Promise<Ad
 export async function resolveSearchContext(q: string): Promise<AdContext> {
   const term = q.trim().slice(0, 80);
   if (term.length < 2) return { destinationIds: [], categoryIds: [] };
-  const pattern = `%${term.replace(/[%_\\]/g, (c) => `\\${c}`)}%`;
+  const pattern = containsPattern(term);
   const [dests, cats] = await Promise.all([
     db.select({ id: globalDestinations.id }).from(globalDestinations)
       .where(and(eq(globalDestinations.approvalStatus, 'approved'), sql`${globalDestinations.name} ILIKE ${pattern}`))

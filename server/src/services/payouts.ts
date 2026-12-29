@@ -34,6 +34,8 @@ function assertRate(rate: unknown): number {
 }
 
 export async function setDefaultCommissionRate(rate: unknown): Promise<number> {
+  // Number('') and Number(null) are 0: an empty field must not make the platform free of charge.
+  if (rate === null || rate === undefined || (typeof rate === 'string' && !rate.trim())) throw createHttpError(400, 'Commission must be a percentage between 0 and 100.');
   const defaultRate = assertRate(rate);
   await db
     .insert(appSettings)
@@ -156,7 +158,7 @@ export async function createPayout(adminId: string, sellerId: string, notes?: st
     const amount = round2(eligible.reduce((n, b) => n + b.earning, 0));
     const [payout] = await tx
       .insert(payouts)
-      .values({ sellerId, amount, bookingCount: eligible.length, createdBy: adminId, notes: notes?.trim() || null })
+      .values({ sellerId, amount, bookingCount: eligible.length, createdBy: adminId, notes: (typeof notes === 'string' && notes.trim()) || null })
       .returning();
     await tx.update(bookings).set({ payoutId: payout.id, updatedAt: new Date() }).where(inArray(bookings.id, eligible.map((b) => b.id)));
     return payout;
@@ -164,23 +166,57 @@ export async function createPayout(adminId: string, sellerId: string, notes?: st
 }
 
 export async function markPayoutPaid(payoutId: string, reference: string) {
-  const ref = reference?.trim();
+  const ref = typeof reference === 'string' ? reference.trim() : '';
   if (!ref) throw createHttpError(400, 'Enter the transfer reference (bank transaction id) for this payout.');
   const [payout] = await db.select().from(payouts).where(eq(payouts.id, payoutId)).limit(1);
   if (!payout) throw createHttpError(404, 'Payout not found.');
   if (payout.status === 'paid') throw createHttpError(400, 'This payout is already marked as paid.');
-  const [updated] = await db.update(payouts).set({ status: 'paid', reference: ref, paidAt: new Date(), updatedAt: new Date() }).where(eq(payouts.id, payoutId)).returning();
+  // Only while still pending, so two admins (or a double click) can't both record a transfer.
+  const [updated] = await db.update(payouts).set({ status: 'paid', reference: ref, paidAt: new Date(), updatedAt: new Date() }).where(and(eq(payouts.id, payoutId), eq(payouts.status, 'pending'))).returning();
+  if (!updated) throw createHttpError(409, 'This payout was just changed. Reload it and try again.');
   return updated;
 }
 
 /** A payout that has not been paid can be undone: its bookings become payable again. */
 export async function deletePendingPayout(payoutId: string) {
   await db.transaction(async (tx) => {
-    const [payout] = await tx.select().from(payouts).where(eq(payouts.id, payoutId)).limit(1);
+    // Locked, so it can't be marked paid while it is being taken apart.
+    const [payout] = await tx.select().from(payouts).where(eq(payouts.id, payoutId)).limit(1).for('update');
     if (!payout) throw createHttpError(404, 'Payout not found.');
     if (payout.status === 'paid') throw createHttpError(400, 'A paid payout cannot be deleted.');
     await tx.update(bookings).set({ payoutId: null, updatedAt: new Date() }).where(eq(bookings.payoutId, payoutId));
     await tx.delete(payouts).where(eq(payouts.id, payoutId));
+  });
+}
+
+/**
+ * Takes a booking that is no longer payable (cancelled, refunded, marked unpaid) out of a payout that hasn't
+ * been sent, and lowers the payout to match. Without this the seller was still paid for it. A payout left with
+ * no bookings is removed; one already paid is left as the record of what was transferred.
+ */
+export async function leavePendingPayout(bookingId: string): Promise<void> {
+  await db.transaction(async (tx) => {
+    const [found] = await tx
+      .select({ payoutId: payouts.id })
+      .from(bookings)
+      .innerJoin(payouts, eq(payouts.id, bookings.payoutId))
+      .where(and(
+        eq(bookings.id, bookingId),
+        eq(payouts.status, 'pending'),
+        sql`not (${bookings.paymentStatus} = 'paid' and ${bookings.status} in ('confirmed', 'completed'))`,
+      ))
+      .for('update', { of: payouts });
+    if (!found) return;
+    await tx.update(bookings).set({ payoutId: null, updatedAt: new Date() }).where(eq(bookings.id, bookingId));
+    const [left] = await tx
+      .select({ amount: sql<number>`coalesce(sum(${bookings.sellerEarning}), 0)::float`, count: sql<number>`count(*)::int` })
+      .from(bookings)
+      .where(eq(bookings.payoutId, found.payoutId));
+    if (left.count === 0) {
+      await tx.delete(payouts).where(eq(payouts.id, found.payoutId));
+    } else {
+      await tx.update(payouts).set({ amount: round2(left.amount), bookingCount: left.count, updatedAt: new Date() }).where(eq(payouts.id, found.payoutId));
+    }
   });
 }
 

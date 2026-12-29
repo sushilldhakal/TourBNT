@@ -4,6 +4,8 @@ import { db, comments, commentLikes, posts, users } from '../../db';
 import { eq, and, inArray, count, desc, sql, ilike, isNull, type SQLWrapper } from 'drizzle-orm';
 import { optionalViewer } from '../../middlewares/optionalViewer';
 import { sendSuccess, sendPaginatedResponse } from '../../utils/apiResponse';
+import { failure } from '../../utils/errors';
+import { containsPattern } from '../../utils/likePattern';
 
 const userSelect = { id: users.id, name: users.name, avatar: users.avatar } as const;
 
@@ -68,7 +70,7 @@ export const addComment = async (req: Request, res: Response, next: NextFunction
     sendSuccess(res, newComment, 'Thanks! Your comment will appear once it has been approved.', 201);
   } catch (err) {
     console.error('Error adding comment:', err);
-    next(createHttpError(500, 'Failed to add comment'));
+    next(failure(err, 'Failed to add comment'));
   }
 };
 
@@ -109,7 +111,7 @@ export const addReply = async (req: Request, res: Response, next: NextFunction):
     sendSuccess(res, newReply, 'Reply created successfully', 201);
   } catch (err) {
     console.error('Error adding reply:', err);
-    next(createHttpError(500, 'Failed to add reply'));
+    next(failure(err, 'Failed to add reply'));
   }
 };
 
@@ -154,7 +156,7 @@ export const likeComment = async (req: Request, res: Response, next: NextFunctio
     sendSuccess(res, { ...updatedComment, isLiked: !existingLike }, 'Comment like toggled successfully');
   } catch (err) {
     console.error('Error toggling comment like:', err);
-    next(createHttpError(500, 'Failed to toggle comment like'));
+    next(failure(err, 'Failed to toggle comment like'));
   }
 };
 
@@ -176,7 +178,7 @@ export const viewComment = async (req: Request, res: Response, next: NextFunctio
     sendSuccess(res, updatedComment, 'Comment view tracked successfully');
   } catch (err) {
     console.error('Error tracking comment view:', err);
-    next(createHttpError(500, 'Failed to track comment view'));
+    next(failure(err, 'Failed to track comment view'));
   }
 };
 
@@ -230,7 +232,7 @@ export const editComment = async (req: Request, res: Response, next: NextFunctio
     }, 'Comment updated successfully');
   } catch (err) {
     console.error('Error editing comment:', err);
-    next(createHttpError(500, 'Failed to edit comment'));
+    next(failure(err, 'Failed to edit comment'));
   }
 };
 
@@ -278,7 +280,7 @@ export const getCommentsByPost = async (req: Request, res: Response, next: NextF
     }, 'Comments retrieved successfully');
   } catch (err) {
     console.error('Error fetching comments:', err);
-    next(createHttpError(500, 'Failed to get comments'));
+    next(failure(err, 'Failed to get comments'));
   }
 };
 
@@ -308,7 +310,7 @@ export const getCommentWithReplies = async (req: Request, res: Response, next: N
     sendSuccess(res, { ...row.comment, user: row.user, replies: repliesByParent.get(commentId) || [] }, 'Comment with replies retrieved successfully');
   } catch (err) {
     console.error('Error fetching comment with replies:', err);
-    next(createHttpError(500, 'Failed to get comment with replies'));
+    next(failure(err, 'Failed to get comment with replies'));
   }
 };
 
@@ -327,7 +329,7 @@ export const getAllComments = async (req: Request, res: Response, next: NextFunc
     // Server-side text search so the dashboard can page instead of downloading everything.
     const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
     if (q) {
-      const match = ilike(comments.text, `%${q.replace(/[%_\\]/g, '\\$&')}%`);
+      const match = ilike(comments.text, containsPattern(q));
       where = where ? and(where, match) : match;
     }
 
@@ -367,7 +369,7 @@ export const getAllComments = async (req: Request, res: Response, next: NextFunc
     }, 'All comments retrieved successfully');
   } catch (err) {
     console.error('Error fetching comments:', err);
-    next(createHttpError(500, 'Failed to get comments'));
+    next(failure(err, 'Failed to get comments'));
   }
 };
 
@@ -388,7 +390,7 @@ export const getUnapprovedCommentsCount = async (req: Request, res: Response, ne
     sendSuccess(res, { unapprovedCount }, 'Unapproved comments count retrieved successfully');
   } catch (err) {
     console.error('Error fetching unapproved comments count:', err);
-    next(createHttpError(500, 'Failed to get unapproved comments count'));
+    next(failure(err, 'Failed to get unapproved comments count'));
   }
 };
 
@@ -421,6 +423,6 @@ export const deleteComment = async (req: Request, res: Response, next: NextFunct
     sendSuccess(res, null, 'Comment deleted successfully');
   } catch (err) {
     console.error('Error deleting comment:', err);
-    next(createHttpError(500, 'Failed to delete comment'));
+    next(failure(err, 'Failed to delete comment'));
   }
 };

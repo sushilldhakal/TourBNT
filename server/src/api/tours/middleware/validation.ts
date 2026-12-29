@@ -34,6 +34,10 @@ export const validateTourCreation = (req: Request, res: Response, next: NextFunc
     errors.push({ field: 'title', message: 'Title and description are required' });
   }
 
+  if ((title && typeof title !== 'string') || (description && typeof description !== 'string')) {
+    errors.push({ field: 'title', message: 'Title and description must be text' });
+  }
+
   if (title && title.length < 3) {
     errors.push({ field: 'title', message: 'Title must be at least 3 characters long' });
   }

@@ -9,6 +9,8 @@ import fs from 'fs';
 import { uploadFileToR2, deleteFromR2 } from '../../config/r2Config';
 import { ensureMediaFolder } from '../../services/mediaFolderService';
 import { HTTP_STATUS, sendSuccess } from '../../utils/apiResponse';
+import { failure, publicErrorMessage } from '../../utils/errors';
+import { parseLimit, parsePage } from '../../utils/paginationUtils';
 
 type MediaKind = 'image' | 'video' | 'pdf';
 
@@ -76,11 +78,11 @@ export const getMedia = async (req: Request
   , res: Response, next: NextFunction) => {
   try {
     const { mediaType } = req.query as { mediaType: string };
-    const page = parseInt(req.query.page as string) || 1;
+    const page = parsePage(req.query.page);
     // Page size is always bounded — `limit=all` / 100+ used to return the
     // whole media table. Callers that need more page through it.
     const MAX_MEDIA_LIMIT = 100;
-    const limit = Math.min(Math.max(parseInt(req.query.limit as string) || 10, 1), MAX_MEDIA_LIMIT);
+    const limit = parseLimit(req.query.limit, 10, MAX_MEDIA_LIMIT);
 
     if (!['images', 'pdfs', 'videos'].includes(mediaType)) {
       return next(createHttpError(400, 'Invalid mediaType parameter'));
@@ -178,7 +180,7 @@ export const addMedia = async (req: Request
     return sendSuccess(res, { items: insertedRows }, 'Media uploaded successfully', 201);
   } catch (error) {
     console.error('AddMedia: Error during upload process:', error);
-    return next(createHttpError(500, `Internal server error: ${error instanceof Error ? error.message : 'Unknown error'}`));
+    return next(failure(error, 'Failed to upload media'));
   }
 };
 
@@ -297,7 +299,7 @@ export const deleteMedia = async (req: Request
       } catch (error) {
         results.failed.push({
           id: publicId,
-          error: error instanceof Error ? error.message : 'Unknown error'
+          error: publicErrorMessage(error)
         });
       }
     }

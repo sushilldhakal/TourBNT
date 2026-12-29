@@ -28,6 +28,8 @@ import adRouter from "./api/ads/adRoutes";
 import conversationRouter from "./api/conversations/conversationRoutes";
 import homeRouter from "./api/home/homeRoutes";
 import cors from "cors";
+import createHttpError from "http-errors";
+import { rejectNulCharacters } from "./middlewares/rejectNulCharacters";
 import { config } from "./config/config";
 import { metricsMiddleware } from "./middlewares/metricsMiddleware";
 import { generalLimiter } from "./middlewares/rateLimiter";
@@ -68,6 +70,9 @@ app.use(express.urlencoded({ extended: true }));
 
 app.use(cookieParser());
 
+// Postgres text can't hold a NUL character: refuse one here instead of failing in the database.
+app.use(rejectNulCharacters);
+
 // CORS configuration
 app.use(
   cors({
@@ -82,7 +87,7 @@ app.use(
       if (!origin || allowedOrigins.includes(origin)) {
         callback(null, true);
       } else {
-        callback(new Error('Not allowed by CORS'));
+        callback(createHttpError(403, 'Not allowed by CORS'));
       }
     },
     credentials: true

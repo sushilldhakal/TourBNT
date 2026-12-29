@@ -9,6 +9,9 @@ import {
 } from '../../db';
 import { and, eq, ilike, inArray, sql, type SQL } from 'drizzle-orm';
 import { clearCachedUser } from '../user/userRepo.pg';
+import { failureStatus } from '../../utils/errors';
+import { parseLimit, parsePage } from '../../utils/paginationUtils';
+import { containsPattern } from '../../utils/likePattern';
 
 /**
  * Bulk "add existing" for the seller's category / destination lists.
@@ -126,7 +129,7 @@ const dedupe = (list: ListEntry[], idKey: string) => {
 };
 
 const searchCondition = (kind: Kind, search: string) => {
-  const like = `%${search.replace(/[%_\\]/g, '\\$&')}%`;
+  const like = containsPattern(search);
   const parts = kind.searchColumns.map((c) => ilike(c, like));
   return parts.length === 1 ? parts[0] : sql`(${sql.join(parts, sql` OR `)})`;
 };
@@ -139,8 +142,8 @@ export const makeGetAvailable = (which: 'category' | 'destination') => async (re
     if (!sellerId) return res.status(401).json({ success: false, message: 'Authentication required' });
 
     const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
-    const limit = Math.min(Math.max(parseInt(String(req.query.limit)) || 20, 1), 100);
-    const page = Math.max(parseInt(String(req.query.page)) || 1, 1);
+    const limit = parseLimit(req.query.limit, 20);
+    const page = parsePage(req.query.page);
 
     // Exclude what the seller already has inside SQL (no separate fetch of their list,
     // and no giant NOT IN parameter list) so this is a single round trip.
@@ -166,7 +169,7 @@ export const makeGetAvailable = (which: 'category' | 'destination') => async (re
     });
   } catch (error) {
     console.error(`Error listing available ${which} rows:`, error);
-    res.status(500).json({ success: false, message: `Error fetching available ${which} list` });
+    res.status(failureStatus(error)).json({ success: false, message: `Error fetching available ${which} list` });
   }
 };
 
@@ -245,6 +248,6 @@ export const makeBulkAdd = (which: 'category' | 'destination') => async (req: Re
     });
   } catch (error) {
     console.error(`Error bulk-adding ${which} rows:`, error);
-    res.status(500).json({ success: false, message: `Error adding ${which} items to your list` });
+    res.status(failureStatus(error)).json({ success: false, message: `Error adding ${which} items to your list` });
   }
 };

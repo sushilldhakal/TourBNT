@@ -4,6 +4,9 @@ import { eq, and, or, ilike, desc, inArray, sql } from 'drizzle-orm';
 import type { SellerInfo } from '@tourbnt/shared';
 import { isApprovalStatus } from '../../../db/enums';
 import { clearCachedUser } from '../../user/userRepo.pg';
+import { failureStatus, publicErrorMessage } from '../../../utils/errors';
+import { parseLimit, parsePage } from '../../../utils/paginationUtils';
+import { containsPattern, escapeLike } from '../../../utils/likePattern';
 
 type CategoryRow = typeof globalCategories.$inferSelect;
 
@@ -17,7 +20,7 @@ const toSlug = (name: string) =>
 
 const withCreator = async (category: CategoryRow) => {
   const [creator] = category.createdBy
-    ? await db.select({ id: users.id, name: users.name, email: users.email }).from(users).where(eq(users.id, category.createdBy)).limit(1)
+    ? await db.select({ id: users.id, name: users.name }).from(users).where(eq(users.id, category.createdBy)).limit(1)
     : [null];
   let parentCategory: { name: string; slug: string } | null = null;
   const parentId = (category.metadata as { parentCategory?: string } | null)?.parentCategory;
@@ -55,7 +58,7 @@ export const getCategoryById = async (req: Request, res: Response): Promise<void
     res.json({ success: true, message: 'Category retrieved successfully', data: { ...(await withCreator(category)), tours: categoryTours } });
   } catch (error) {
     console.error('Error fetching category by ID:', error);
-    res.status(500).json({ success: false, message: 'Failed to fetch category' });
+    res.status(failureStatus(error)).json({ success: false, message: 'Failed to fetch category' });
   }
 };
 
@@ -66,16 +69,16 @@ export const getApprovedCategories = async (req: Request, res: Response): Promis
     // dropdowns) plus ?page and ?search. Previously every approved row came back.
     const explicitLimit = req.query.limit !== undefined;
     const limit = Math.min(Math.max(parseInt(String(req.query.limit)) || 0, 0), explicitLimit ? 100 : 500) || (explicitLimit ? 10 : 500);
-    const page = Math.max(parseInt(String(req.query.page)) || 1, 1);
+    const page = parsePage(req.query.page);
     const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
 
     const conditions = [eq(globalCategories.isApproved, true), eq(globalCategories.approvalStatus, 'approved')];
-    if (search) conditions.push(ilike(globalCategories.name, `%${search}%`));
+    if (search) conditions.push(ilike(globalCategories.name, containsPattern(search)));
     const where = and(...conditions);
 
     const [rows, [{ total }]] = await Promise.all([
       db
-        .select({ category: globalCategories, creator: { id: users.id, name: users.name, email: users.email } })
+        .select({ category: globalCategories, creator: { id: users.id, name: users.name } })
         .from(globalCategories)
         .leftJoin(users, eq(globalCategories.createdBy, users.id))
         .where(where)
@@ -94,7 +97,7 @@ export const getApprovedCategories = async (req: Request, res: Response): Promis
     });
   } catch (error) {
     console.error('Error fetching approved categories:', error);
-    res.status(500).json({ success: false, message: 'Failed to fetch categories' });
+    res.status(failureStatus(error)).json({ success: false, message: 'Failed to fetch categories' });
   }
 };
 
@@ -106,7 +109,7 @@ export const getCategoriesByType = async (req: Request, res: Response): Promise<
     const { search } = req.query;
     const conditions = [eq(globalCategories.isApproved, true), eq(globalCategories.approvalStatus, 'approved')];
     if (search && typeof search === 'string') {
-      conditions.push(ilike(globalCategories.name, `%${search}%`));
+      conditions.push(ilike(globalCategories.name, containsPattern(search)));
     }
 
     const categories = await db
@@ -124,7 +127,7 @@ export const getCategoriesByType = async (req: Request, res: Response): Promise<
 
     res.json({ success: true, message: 'Categories retrieved successfully', data: { categories, count: categories.length } });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error fetching categories by type', error: error instanceof Error ? error.message : 'Unknown error' });
+    res.status(failureStatus(error)).json({ success: false, message: 'Error fetching categories by type', error: publicErrorMessage(error) });
   }
 };
 
@@ -179,7 +182,7 @@ export const getUserCategories = async (req: Request, res: Response): Promise<vo
     res.json({ success: true, data: validCategories, count: validCategories.length });
   } catch (error) {
     console.error('Error fetching user categories:', error);
-    res.status(500).json({ success: false, message: 'Error fetching user categories', error: error instanceof Error ? error.message : 'Unknown error' });
+    res.status(failureStatus(error)).json({ success: false, message: 'Error fetching user categories', error: publicErrorMessage(error) });
   }
 };
 
@@ -199,7 +202,7 @@ export const getSellerCategories = async (req: Request, res: Response): Promise<
 
     res.json({ success: true, data: rows, count: rows.length });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error fetching seller categories', error: error instanceof Error ? error.message : 'Unknown error' });
+    res.status(failureStatus(error)).json({ success: false, message: 'Error fetching seller categories', error: publicErrorMessage(error) });
   }
 };
 
@@ -218,7 +221,7 @@ export const searchCategories = async (req: Request, res: Response): Promise<voi
       or(and(eq(globalCategories.isApproved, true), eq(globalCategories.approvalStatus, 'approved')), eq(globalCategories.createdBy, sellerId))!,
     ];
     if (query && typeof query === 'string') {
-      conditions.push(or(ilike(globalCategories.name, `%${query}%`), ilike(globalCategories.description, `%${query}%`))!);
+      conditions.push(or(ilike(globalCategories.name, containsPattern(query)), ilike(globalCategories.description, containsPattern(query)))!);
     }
     if (parentCategory && typeof parentCategory === 'string') {
       conditions.push(sql`(${globalCategories.metadata}->>'parentCategory') = ${parentCategory}`);
@@ -233,7 +236,7 @@ export const searchCategories = async (req: Request, res: Response): Promise<voi
 
     res.json({ success: true, data: categories, count: categories.length });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error searching categories', error: error instanceof Error ? error.message : 'Unknown error' });
+    res.status(failureStatus(error)).json({ success: false, message: 'Error searching categories', error: publicErrorMessage(error) });
   }
 };
 
@@ -261,7 +264,7 @@ export const getEnabledCategories = async (req: Request, res: Response): Promise
     const enabledCategories = rows.map(({ pref, category }) => ({ ...pref, category }));
     res.json({ success: true, data: enabledCategories, count: enabledCategories.length });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error fetching enabled categories', error: error instanceof Error ? error.message : 'Unknown error' });
+    res.status(failureStatus(error)).json({ success: false, message: 'Error fetching enabled categories', error: publicErrorMessage(error) });
   }
 };
 
@@ -275,12 +278,12 @@ export const submitCategory = async (req: Request, res: Response): Promise<void>
       res.status(401).json({ success: false, message: 'Authentication required' });
       return;
     }
-    if (!name || !description) {
+    if (typeof name !== 'string' || !name.trim() || !description) {
       res.status(400).json({ success: false, message: 'Name and description are required' });
       return;
     }
 
-    const [existingCategory] = await db.select().from(globalCategories).where(ilike(globalCategories.name, name)).limit(1);
+    const [existingCategory] = await db.select().from(globalCategories).where(ilike(globalCategories.name, escapeLike(name))).limit(1);
     if (existingCategory) {
       res.status(400).json({ success: false, message: 'A category with this name already exists' });
       return;
@@ -325,7 +328,7 @@ export const submitCategory = async (req: Request, res: Response): Promise<void>
     res.status(201).json({ success: true, message: 'Category submitted for approval', data: category });
   } catch (error) {
     console.error('Error submitting category:', error);
-    res.status(500).json({ success: false, message: 'Error submitting category', error: error instanceof Error ? error.message : 'Unknown error' });
+    res.status(failureStatus(error)).json({ success: false, message: 'Error submitting category', error: publicErrorMessage(error) });
   }
 };
 
@@ -383,7 +386,7 @@ export const updateCategory = async (req: Request, res: Response): Promise<void>
     const [updated] = await db.update(globalCategories).set(updates).where(eq(globalCategories.id, categoryId)).returning();
     res.json({ success: true, message: 'Category updated successfully', data: updated });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error updating category', error: error instanceof Error ? error.message : 'Unknown error' });
+    res.status(failureStatus(error)).json({ success: false, message: 'Error updating category', error: publicErrorMessage(error) });
   }
 };
 
@@ -405,7 +408,7 @@ export const getPendingCategories = async (req: Request, res: Response): Promise
     const pendingCategories = rows.map(({ category, creator }) => ({ ...category, createdBy: creator }));
     res.json({ success: true, data: pendingCategories, count: pendingCategories.length });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error fetching pending categories', error: error instanceof Error ? error.message : 'Unknown error' });
+    res.status(failureStatus(error)).json({ success: false, message: 'Error fetching pending categories', error: publicErrorMessage(error) });
   }
 };
 
@@ -418,8 +421,8 @@ export const getAllCategoriesAdmin = async (req: Request, res: Response) => {
       return res.status(403).json({ success: false, message: 'Admin access required' });
     }
     const { approvalStatus } = req.query;
-    const limit = Math.min(Math.max(parseInt(String(req.query.limit ?? '200'), 10) || 200, 1), 500);
-    const page = Math.max(parseInt(String(req.query.page ?? '1'), 10) || 1, 1);
+    const limit = parseLimit(req.query.limit, 200, 500);
+    const page = parsePage(req.query.page);
     const where = isApprovalStatus(approvalStatus) ? eq(globalCategories.approvalStatus, approvalStatus) : undefined;
 
     const [rows, [{ count }]] = await Promise.all([
@@ -437,7 +440,7 @@ export const getAllCategoriesAdmin = async (req: Request, res: Response) => {
     const data = rows.map(({ item, creator }) => ({ ...item, createdBy: creator }));
     res.json({ success: true, data, count: data.length, pagination: { page, limit, totalItems: count, totalPages: Math.ceil(count / limit) } });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error fetching categories' });
+    res.status(failureStatus(error)).json({ success: false, message: 'Error fetching categories' });
   }
 };
 
@@ -499,7 +502,7 @@ export const approveCategory = async (req: Request, res: Response) => {
 
     res.json({ success: true, message: 'Category approved successfully', data: updated });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error approving category', error: error instanceof Error ? error.message : 'Unknown error' });
+    res.status(failureStatus(error)).json({ success: false, message: 'Error approving category', error: publicErrorMessage(error) });
   }
 };
 
@@ -542,7 +545,7 @@ export const rejectCategory = async (req: Request, res: Response) => {
 
     res.json({ success: true, message: 'Category rejected successfully', data: updated });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error rejecting category', error: error instanceof Error ? error.message : 'Unknown error' });
+    res.status(failureStatus(error)).json({ success: false, message: 'Error rejecting category', error: publicErrorMessage(error) });
   }
 };
 
@@ -595,7 +598,7 @@ export const getCategoryUsage = async (req: Request, res: Response): Promise<voi
     const usage = await computeCategoryUsage(categoryId);
     res.json({ success: true, data: usage });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error fetching category usage', error: error instanceof Error ? error.message : 'Unknown error' });
+    res.status(failureStatus(error)).json({ success: false, message: 'Error fetching category usage', error: publicErrorMessage(error) });
   }
 };
 
@@ -631,7 +634,7 @@ export const deleteCategory = async (req: Request, res: Response): Promise<void>
     await db.delete(globalCategories).where(eq(globalCategories.id, categoryId));
     res.json({ success: true, message: 'Category deleted successfully' });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error deleting category', error: error instanceof Error ? error.message : 'Unknown error' });
+    res.status(failureStatus(error)).json({ success: false, message: 'Error deleting category', error: publicErrorMessage(error) });
   }
 };
 
@@ -684,7 +687,7 @@ export const updateCategoryPreferences = async (req: Request, res: Response): Pr
     const rows = await db.select().from(sellerCategoryPreferences).where(eq(sellerCategoryPreferences.sellerId, sellerId));
     res.json({ success: true, message: 'Category preferences updated successfully', data: rows });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error updating category preferences', error: error instanceof Error ? error.message : 'Unknown error' });
+    res.status(failureStatus(error)).json({ success: false, message: 'Error updating category preferences', error: publicErrorMessage(error) });
   }
 };
 
@@ -706,7 +709,7 @@ export const getFavoriteCategories = async (req: Request, res: Response): Promis
     const favoriteCategories = rows.map((r) => r.category);
     res.json({ success: true, data: favoriteCategories, count: favoriteCategories.length });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error fetching favorite categories', error: error instanceof Error ? error.message : 'Unknown error' });
+    res.status(failureStatus(error)).json({ success: false, message: 'Error fetching favorite categories', error: publicErrorMessage(error) });
   }
 };
 
@@ -734,7 +737,7 @@ export const toggleFavoriteCategory = async (req: Request, res: Response) => {
     const rows = await db.select().from(sellerCategoryPreferences).where(eq(sellerCategoryPreferences.sellerId, sellerId));
     res.json({ success: true, message: 'Category favorite status updated', data: rows });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error updating favorite status', error: error instanceof Error ? error.message : 'Unknown error' });
+    res.status(failureStatus(error)).json({ success: false, message: 'Error updating favorite status', error: publicErrorMessage(error) });
   }
 };
 
@@ -791,7 +794,7 @@ export const addExistingCategoryToSeller = async (req: Request, res: Response): 
     const prefs = await db.select().from(sellerCategoryPreferences).where(eq(sellerCategoryPreferences.sellerId, sellerId));
     res.json({ success: true, message: 'Category added to your list successfully', data: { category, preferences: prefs } });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error adding category to seller list', error: error instanceof Error ? error.message : 'Unknown error' });
+    res.status(failureStatus(error)).json({ success: false, message: 'Error adding category to seller list', error: publicErrorMessage(error) });
   }
 };
 
@@ -861,7 +864,7 @@ export const toggleCategoryActiveStatus = async (req: Request, res: Response) =>
     });
   } catch (error) {
     console.error('Error in toggleCategoryActiveStatus:', error);
-    res.status(500).json({ success: false, message: 'Error toggling category status', error: error instanceof Error ? error.message : 'Unknown error' });
+    res.status(failureStatus(error)).json({ success: false, message: 'Error toggling category status', error: publicErrorMessage(error) });
   }
 };
 
@@ -900,6 +903,6 @@ export const removeExistingCategoryFromSeller = async (req: Request, res: Respon
     res.json({ success: true, message: 'Category removed from your list successfully', data: { categoryId, categoryName, removedAt: new Date() } });
   } catch (error) {
     console.error('Error removing category from seller list:', error);
-    res.status(500).json({ success: false, message: 'Error removing category from seller list', error: error instanceof Error ? error.message : 'Unknown error' });
+    res.status(failureStatus(error)).json({ success: false, message: 'Error removing category from seller list', error: publicErrorMessage(error) });
   }
 };

@@ -42,6 +42,19 @@ export const MAX_LIMIT = 100;
 export const DEFAULT_SORT_BY = 'createdAt';
 export const DEFAULT_SORT_ORDER = 'desc';
 
+// Far past any real page, and small enough that page * limit always fits Postgres's OFFSET.
+export const MAX_PAGE = 1_000_000;
+
+/** The page asked for: a whole number from 1 to MAX_PAGE, or 1 if it isn't a number. */
+export const parsePage = (value: unknown): number =>
+  Math.min(MAX_PAGE, Math.max(1, Math.trunc(Number.parseFloat(String(value))) || DEFAULT_PAGE));
+
+/** The page size asked for: a whole number from 1 to `max`, or `fallback` if it isn't a number. */
+export const parseLimit = (value: unknown, fallback = DEFAULT_LIMIT, max = MAX_LIMIT): number => {
+  const parsed = Math.trunc(Number.parseFloat(String(value)));
+  return Math.min(max, Math.max(1, parsed || fallback));
+};
+
 /**
  * Parse pagination parameters from request
  * Supports "all" as a special limit value
@@ -50,13 +63,7 @@ export const parsePaginationParams = (req: Request): PaginationOptions => {
   const query = req.query as PaginationQuery;
 
   // Parse and validate page number
-  let page = DEFAULT_PAGE;
-  if (query.page) {
-    const parsedPage = parseInt(String(query.page), 10);
-    if (!isNaN(parsedPage) && parsedPage > 0) {
-      page = parsedPage;
-    }
-  }
+  const page = parsePage(query.page);
 
   // Parse and validate limit
   // Supports "all" or numeric values

@@ -2,8 +2,11 @@ import { Request, Response, NextFunction } from 'express';
 import { db, businessPartnerUnitTypes, businessPartnerUnitTypeBlocks } from '../../db';
 import { eq, and } from 'drizzle-orm';
 import { sendSuccess, sendValidationError, sendNotFoundError, sendForbiddenError, handleUnauthorized } from '../../utils/apiResponse';
+import { diffIsoDays, isIsoDate } from '@tourbnt/shared';
 import { ItineraryRequestService } from '../tours/services/itineraryRequestService';
-import { assertOwnerOrAdmin } from './capacityController';
+import { assertOwnerOrAdmin, isUnitCount } from './capacityController';
+
+const MAX_INVENTORY_DAYS = 731;
 
 /** Postgres unique_violation (drizzle wraps it, so check the cause too). */
 const isDuplicateError = (error: unknown) => {
@@ -38,9 +41,9 @@ export const createUnitType = async (req: Request, res: Response, next: NextFunc
     if (!(await assertOwnerOrAdmin(businessPartnerId, req))) return sendForbiddenError(res, 'Not authorized to manage this business\'s unit types');
 
     const { name, totalUnits, description, defaultTime } = req.body as { name?: string; totalUnits?: number; description?: string; defaultTime?: string };
-    if (!name || !name.trim()) return sendValidationError(res, 'Validation failed', [{ field: 'name', message: 'name is required' }]);
-    if (totalUnits !== undefined && (typeof totalUnits !== 'number' || totalUnits < 0)) {
-      return sendValidationError(res, 'Validation failed', [{ field: 'totalUnits', message: 'Must be a non-negative number' }]);
+    if (typeof name !== 'string' || !name.trim()) return sendValidationError(res, 'Validation failed', [{ field: 'name', message: 'name is required' }]);
+    if (totalUnits !== undefined && !isUnitCount(totalUnits)) {
+      return sendValidationError(res, 'Validation failed', [{ field: 'totalUnits', message: 'Must be a whole number of 0 or more' }]);
     }
 
     const [created] = await db.insert(businessPartnerUnitTypes).values({
@@ -68,9 +71,11 @@ export const updateUnitType = async (req: Request, res: Response, next: NextFunc
     if (!existing || existing.businessPartnerId !== businessPartnerId) return sendNotFoundError(res, 'Unit type not found');
 
     const { name, totalUnits, description, isActive, defaultTime } = req.body as { name?: string; totalUnits?: number; description?: string; isActive?: boolean; defaultTime?: string };
-    if (totalUnits !== undefined && (typeof totalUnits !== 'number' || totalUnits < 0)) {
-      return sendValidationError(res, 'Validation failed', [{ field: 'totalUnits', message: 'Must be a non-negative number' }]);
+    if (totalUnits !== undefined && !isUnitCount(totalUnits)) {
+      return sendValidationError(res, 'Validation failed', [{ field: 'totalUnits', message: 'Must be a whole number of 0 or more' }]);
     }
+
+    if (name !== undefined && (typeof name !== 'string' || !name.trim())) return sendValidationError(res, 'Validation failed', [{ field: 'name', message: 'name is required' }]);
 
     const [updated] = await db.update(businessPartnerUnitTypes).set({
       ...(name !== undefined && { name: name.trim() }),
@@ -128,6 +133,10 @@ export const getUnitTypeInventory = async (req: Request, res: Response, next: Ne
     const { from, to } = req.query as { from?: string; to?: string };
     if (!from || !to) return sendValidationError(res, 'Validation failed', [{ field: 'from/to', message: 'from and to dates are required' }]);
 
+    if (typeof from !== 'string' || typeof to !== 'string' || !isIsoDate(from) || !isIsoDate(to)) return sendValidationError(res, 'Validation failed', [{ field: 'from/to', message: 'from and to must be YYYY-MM-DD' }]);
+    // One entry per day is built in memory, so an open-ended range could tie up the server.
+    if (diffIsoDays(from, to) > MAX_INVENTORY_DAYS) return sendValidationError(res, 'Validation failed', [{ field: 'from/to', message: 'Choose at most two years' }]);
+
     const inventory = await ItineraryRequestService.getUnitTypeInventory(unitTypeId, from, to);
     return sendSuccess(res, inventory, 'Inventory retrieved successfully');
   } catch (error) {
@@ -144,12 +153,13 @@ export const setUnitTypeBlock = async (req: Request, res: Response, next: NextFu
     // The unit type must belong to this business, or an owner could reach another business's inventory.
     if (!(await unitTypeBelongsTo(unitTypeId, businessPartnerId))) return sendNotFoundError(res, 'Unit type not found');
 
+    if (!isIsoDate(date)) return sendValidationError(res, 'Validation failed', [{ field: 'date', message: 'date must be YYYY-MM-DD' }]);
     const { channel, blockedCount, notes } = req.body as { channel?: 'direct' | 'private' | 'other' | 'maintenance'; blockedCount?: number; notes?: string };
     if (!channel || !['direct', 'private', 'other', 'maintenance'].includes(channel)) {
       return sendValidationError(res, 'Validation failed', [{ field: 'channel', message: 'channel must be direct, private, other, or maintenance' }]);
     }
-    if (typeof blockedCount !== 'number' || blockedCount < 0) {
-      return sendValidationError(res, 'Validation failed', [{ field: 'blockedCount', message: 'Must be a non-negative number' }]);
+    if (!isUnitCount(blockedCount)) {
+      return sendValidationError(res, 'Validation failed', [{ field: 'blockedCount', message: 'Must be a whole number of 0 or more' }]);
     }
 
     const [updated] = await db.insert(businessPartnerUnitTypeBlocks).values({

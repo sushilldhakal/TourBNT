@@ -1,5 +1,5 @@
 import { db, conversations, conversationParticipants, conversationMessages, users, tours, tourAuthors, businessPartners } from '../../db';
-import { eq, and, or, inArray, desc, asc, count, sql, type SQLWrapper } from 'drizzle-orm';
+import { eq, and, or, inArray, desc, count, sql, type SQLWrapper } from 'drizzle-orm';
 import createHttpError from 'http-errors';
 import { USER_ROLES, type UserRole } from '../../utils/roles';
 import { notifyEnquiryCreated } from '../../services/emailService';
@@ -485,10 +485,11 @@ export const ConversationService = {
       .from(conversationMessages)
       .leftJoin(users, eq(conversationMessages.senderId, users.id))
       .where(eq(conversationMessages.conversationId, conversationId))
-      .orderBy(asc(conversationMessages.createdAt))
+      // The newest 200, then turned around for display: oldest-first with a limit hid every later message.
+      .orderBy(desc(conversationMessages.createdAt), desc(conversationMessages.id))
       .limit(200);
 
-    const messages = rows.map((r) => ({ ...r, senderId: r.senderId?.id ? r.senderId : undefined }));
+    const messages = rows.reverse().map((r) => ({ ...r, senderId: r.senderId?.id ? r.senderId : undefined }));
     return { messages, hasMore: false, nextCursor: null, page: 1, limit: 200 };
   },
 

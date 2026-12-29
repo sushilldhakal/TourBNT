@@ -65,7 +65,7 @@ export const getUserSettings = async (req: Request, res: Response) => {
 
     sendSuccess(res, responseSettings, 'Settings retrieved successfully');
   } catch (error) {
-    return sendError(res, 'Error retrieving user settings', HTTP_STATUS.INTERNAL_SERVER_ERROR, 'SERVER_ERROR', error);
+    return sendError(res, 'Error retrieving user settings', HTTP_STATUS.INTERNAL_SERVER_ERROR);
   }
 };
 
@@ -97,6 +97,6 @@ export const getDecryptedApiKey = async (req: Request, res: Response) => {
 
     sendSuccess(res, { key: decryptedKey }, 'Decrypted API key retrieved successfully');
   } catch (error) {
-    return sendError(res, 'Error retrieving decrypted API key', HTTP_STATUS.INTERNAL_SERVER_ERROR, 'SERVER_ERROR', error);
+    return sendError(res, 'Error retrieving decrypted API key', HTTP_STATUS.INTERNAL_SERVER_ERROR);
   }
 };

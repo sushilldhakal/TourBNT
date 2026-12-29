@@ -6,6 +6,7 @@ import { db, userSettings } from "../../db";
 import { eq } from "drizzle-orm";
 import { decrypt } from "../../utils/encryption";
 import { sendValidationError, sendError } from "../../utils/apiResponse";
+import { failureStatus, publicErrorMessage } from '../../utils/errors';
 
 // const openai = new OpenAI({
 //     apiKey: config.openAIApiKey,
@@ -158,11 +159,11 @@ export const generateCompletion = async (req: Request
         res.status(429).json({ error: 'You have exceeded your current quota. Please check your plan and billing details.' });
       } else {
         // Other API errors
-        res.status(error.status || 500).json({ error: error.message || 'Internal Server Error' });
+        res.status(error.status || 500).json({ error: 'The writing assistant could not answer. Please try again.' });
       }
     } else {
       // Non-API errors
-      res.status(500).json({ error: error instanceof Error ? error.message : 'An unexpected error occurred.' });
+      res.status(failureStatus(error)).json({ error: publicErrorMessage(error) });
     }
   }
 };

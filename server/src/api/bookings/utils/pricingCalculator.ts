@@ -45,6 +45,12 @@ export interface CalculatedBookingPricing {
  * default rather than a silently invented number. */
 const DEFAULT_CHILD_PRICE_RATIO = 0.7;
 
+/** Rounded to whole cents: percentages and the child ratio otherwise leave fractions no one can pay. */
+const cents = (amount: number): number => Math.floor(amount * 100 + 0.5) / 100;
+
+/** A stored amount as a number, never negative: a mistyped price must not become money owed to the traveller. */
+const amountOf = (value: unknown): number => Math.max(0, Number(value) || 0);
+
 const DEFAULT_PAYMENT_OPTIONS = { fullPaymentEnabled: true, depositEnabled: false, depositPercentage: 20, payOnArrivalEnabled: false };
 
 function isDiscountActive(discount: DiscountConfig | undefined, now: Date): boolean {
@@ -60,15 +66,15 @@ function isDiscountActive(discount: DiscountConfig | undefined, now: Date): bool
 function applyDiscountToSubtotal(subtotal: number, discount: DiscountConfig | undefined, now: Date): number {
   if (!isDiscountActive(discount, now)) return subtotal;
   if (discount!.percentageOrPrice) {
-    return Math.max(0, subtotal * (1 - (discount!.discountPercentage || 0) / 100));
+    return Math.max(0, subtotal * (1 - amountOf(discount!.discountPercentage) / 100));
   }
-  return Math.max(0, subtotal - (discount!.discountPrice || 0));
+  return Math.max(0, subtotal - amountOf(discount!.discountPrice));
 }
 
 /** The tour's flat per-unit price before any per-category pricing options — sale price takes precedence over the discount config. */
 function baseUnitPrice(tour: TourRow): number {
-  if (tour.saleEnabled && tour.salePrice != null) return tour.salePrice;
-  return tour.price ?? 0;
+  if (tour.saleEnabled && tour.salePrice != null) return amountOf(tour.salePrice);
+  return amountOf(tour.price);
 }
 
 /**
@@ -89,16 +95,17 @@ export function calculateBookingPricing(
 
   // Take the promo off the total and recompute what is due now / later against the new total. The line items
   // shrink proportionally so they still add up to the total (same approach as the tour's own discounts).
-  const amount = Math.min(promo.amount, base.totalPrice);
-  const totalPrice = Math.max(0, base.totalPrice - amount);
+  const amount = cents(Math.min(promo.amount, base.totalPrice));
+  const totalPrice = Math.max(0, cents(base.totalPrice - amount));
   const ratio = base.totalPrice > 0 ? totalPrice / base.totalPrice : 1;
+  const adultPrice = cents(base.adultPrice * ratio);
   return {
     ...base,
-    adultPrice: base.adultPrice * ratio,
-    childPrice: base.childPrice * ratio,
+    adultPrice,
+    childPrice: cents(totalPrice - adultPrice),
     totalPrice,
     ...computeDueAmounts(totalPrice, paymentType, tour),
-    promo: { code: promo.code, amount: Math.round(amount * 100) / 100 },
+    promo: { code: promo.code, amount },
   };
 }
 
@@ -117,6 +124,7 @@ function calculateBasePricing(
     if (!(tour.saleEnabled && tour.salePrice != null)) {
       groupPrice = applyDiscountToSubtotal(groupPrice, tour.discount as DiscountConfig, now);
     }
+    groupPrice = cents(groupPrice);
     return {
       basePrice: groupPrice,
       adultPrice: groupPrice,
@@ -146,10 +154,10 @@ function calculateBasePricing(
       throw createHttpError(400, 'This tour has pricing options enabled but no matching adult pricing option was found');
     }
 
-    adultUnit = adultOption.price;
+    adultUnit = amountOf(adultOption.price);
     adultSubtotal = applyDiscountToSubtotal(adultUnit * participants.adults, adultOption.discount, now);
 
-    childUnit = childOption ? childOption.price : adultUnit;
+    childUnit = childOption ? amountOf(childOption.price) : adultUnit;
     childSubtotal = childOption
       ? applyDiscountToSubtotal(childUnit * participants.children, childOption.discount, now)
       : applyDiscountToSubtotal(childUnit * participants.children, adultOption.discount, now);
@@ -170,12 +178,15 @@ function calculateBasePricing(
   }
 
   const infantPrice = 0; // infants travel free — no pricing-option category exists for them today.
-  const totalPrice = adultSubtotal + childSubtotal + infantPrice;
+  // Rounded before adding up, so the lines shown always sum to the total charged.
+  const adultPrice = cents(adultSubtotal);
+  const childPrice = cents(childSubtotal);
+  const totalPrice = cents(adultPrice + childPrice + infantPrice);
 
   return {
     basePrice: adultUnit,
-    adultPrice: adultSubtotal,
-    childPrice: childSubtotal,
+    adultPrice,
+    childPrice,
     infantPrice,
     totalPrice,
     currency,
@@ -202,8 +213,9 @@ function computeDueAmounts(totalPrice: number, paymentType: PaymentType, tour: T
     case 'pay_on_arrival':
       return { amountDueNow: 0, amountDueLater: totalPrice };
     case 'deposit_percentage': {
-      const amountDueNow = Math.round(totalPrice * (options.depositPercentage / 100) * 100) / 100;
-      return { amountDueNow, amountDueLater: Math.round((totalPrice - amountDueNow) * 100) / 100, depositPercentage: options.depositPercentage };
+      const depositPercentage = options.depositPercentage ?? DEFAULT_PAYMENT_OPTIONS.depositPercentage;
+      const amountDueNow = cents(totalPrice * (depositPercentage / 100));
+      return { amountDueNow, amountDueLater: cents(totalPrice - amountDueNow), depositPercentage };
     }
   }
 }

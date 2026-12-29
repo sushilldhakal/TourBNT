@@ -1,3 +1,4 @@
+import createHttpError from 'http-errors';
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
@@ -37,7 +38,10 @@ const validateFileType = (mimetype: string, filename: string): boolean => {
 
 const storage = multer.diskStorage({
   destination: function (req, file, cb) {
-    cb(null, path.join(__dirname, '../../public/data/uploads'));
+    // Not in git, so a fresh checkout doesn't have it and every upload failed.
+    const uploadPath = path.join(__dirname, '../../public/data/uploads');
+    fs.mkdirSync(uploadPath, { recursive: true });
+    cb(null, uploadPath);
   },
   filename: function (req, file, cb) {
     cb(null, generateSecureFilename(file.originalname));
@@ -51,7 +55,7 @@ export const upload = multer({
     if (allowedTypes.includes(file.mimetype) && validateFileType(file.mimetype, file.originalname)) {
       cb(null, true);
     } else {
-      cb(new Error('Invalid file type or file extension does not match MIME type'));
+      cb(createHttpError(400, 'Invalid file type or file extension does not match MIME type'));
     }
   },
   limits: {
@@ -68,7 +72,10 @@ export const uploadNone = multer().none();
 // Avatar upload storage
 const avatarStorage = multer.diskStorage({
   destination: function (req, file, cb) {
-    cb(null, path.join(__dirname, '../../public/data/uploads/avatars'));
+    // Not in git, so a fresh checkout doesn't have it and every upload failed.
+    const uploadPath = path.join(__dirname, '../../public/data/uploads/avatars');
+    fs.mkdirSync(uploadPath, { recursive: true });
+    cb(null, uploadPath);
   },
   filename: function (req, file, cb) {
     cb(null, `avatar_${generateSecureFilename(file.originalname)}`);
@@ -83,7 +90,7 @@ export const uploadAvatar = multer({
     if (allowedTypes.includes(file.mimetype) && validateFileType(file.mimetype, file.originalname)) {
       cb(null, true);
     } else {
-      cb(new Error('Invalid file type. Only JPEG, PNG, and GIF images are allowed or file extension does not match'));
+      cb(createHttpError(400, 'Invalid file type. Only JPEG, PNG, and GIF images are allowed or file extension does not match'));
     }
   },
   limits: {
@@ -112,7 +119,7 @@ export const uploadMultiple = multer({
     if (allowedTypes.includes(file.mimetype) && validateFileType(file.mimetype, file.originalname)) {
       cb(null, true);
     } else {
-      cb(new Error('Invalid file type or file extension does not match MIME type'));
+      cb(createHttpError(400, 'Invalid file type or file extension does not match MIME type'));
     }
   },
   limits: {
@@ -148,7 +155,7 @@ export const uploadSellerDocs = multer({
     if (allowedTypes.includes(file.mimetype) && validateFileType(file.mimetype, file.originalname)) {
       cb(null, true);
     } else {
-      cb(new Error('Invalid file type. Only JPEG, PNG, and PDF files are allowed or file extension does not match'));
+      cb(createHttpError(400, 'Invalid file type. Only JPEG, PNG, and PDF files are allowed or file extension does not match'));
     }
   },
   limits: {
@@ -186,7 +193,7 @@ export const uploadBusinessDocs = multer({
     if (allowedTypes.includes(file.mimetype) && validateFileType(file.mimetype, file.originalname)) {
       cb(null, true);
     } else {
-      cb(new Error('Invalid file type. Only JPEG, PNG, and PDF files are allowed or file extension does not match'));
+      cb(createHttpError(400, 'Invalid file type. Only JPEG, PNG, and PDF files are allowed or file extension does not match'));
     }
   },
   limits: {
@@ -222,7 +229,7 @@ export const uploadAdImage = multer({
     if (allowedTypes.includes(file.mimetype) && validateFileType(file.mimetype, file.originalname)) {
       cb(null, true);
     } else {
-      cb(new Error('Invalid file type. Only JPEG and PNG images are allowed or file extension does not match'));
+      cb(createHttpError(400, 'Invalid file type. Only JPEG and PNG images are allowed or file extension does not match'));
     }
   },
   limits: {
