@@ -20,7 +20,7 @@ body {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
 
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-nunito-sans);
   --font-mono: var(--font-geist-mono);
 
   /* ShadCN semantic colors */
@@ -323,7 +323,7 @@ html:not(.dark) .public-site {
   h1,
   h2,
   h3 {
-    font-family: var(--font-display), var(--font-geist-sans), ui-serif, Georgia, serif;
+    font-family: var(--font-display), var(--font-nunito-sans), ui-serif, Georgia, serif;
     letter-spacing: -0.01em;
   }
 

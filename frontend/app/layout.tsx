@@ -50,7 +50,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body
-        className={`${nunitoSans.variable} ${geistMono.variable} ${fraunces.variable} antialiased data-[scroll-locked]:!overflow-visible`}
+        className={`${nunitoSans.variable} ${geistMono.variable} ${fraunces.variable} font-sans antialiased data-[scroll-locked]:!overflow-visible`}
         suppressHydrationWarning={true}
       >
         <ThemeProvider
