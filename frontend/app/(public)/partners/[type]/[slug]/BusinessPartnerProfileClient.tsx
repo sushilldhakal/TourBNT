@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useParams, notFound } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { useLayout } from '@/providers/LayoutProvider';
+import { ContentContainer } from '@/components/layout/PublicLayoutClient';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Star, Globe, Mail, Phone } from 'lucide-react';
@@ -13,7 +13,6 @@ import { RelevantAdSlot } from '@/components/ads/RelevantAdSlot';
 
 export function BusinessPartnerProfileClient() {
     const { slug } = useParams<{ slug: string }>();
-    const { isFullWidth } = useLayout();
 
     const { data: business, isLoading, isError } = useQuery({
         queryKey: ['business-partner', slug],
@@ -28,7 +27,7 @@ export function BusinessPartnerProfileClient() {
     });
 
     if (isLoading) {
-        return <div className={`${isFullWidth ? 'container-fluid' : 'container'} mx-auto px-4 py-16 text-center text-muted-foreground`}>Loading...</div>;
+        return <div className="py-24 text-center text-muted-foreground">Loading...</div>;
     }
     if (isError || !business) {
         notFound();
@@ -43,16 +42,16 @@ export function BusinessPartnerProfileClient() {
                 )}
             </div>
 
-            <div className={`${isFullWidth ? 'container-fluid' : 'container'} mx-auto px-4 -mt-12 relative`}>
+            <ContentContainer className="relative -mt-12 px-4">
                 <Card>
-                    <CardContent className="pt-6 flex flex-col md:flex-row md:items-center gap-4">
+                    <CardContent className=" flex flex-col md:flex-row md:items-center gap-4">
                         {business.logo && (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img src={business.logo} alt={business.name} className="w-20 h-20 rounded-lg object-cover border border-border shrink-0" />
                         )}
                         <div className="flex-1">
                             <div className="flex items-center gap-2 flex-wrap">
-                                <h1 className="text-2xl font-bold">{business.name}</h1>
+                                <h1 className="text-2xl font-bold md:text-3xl">{business.name}</h1>
                                 <Badge variant="secondary" className="capitalize">{business.type}</Badge>
                             </div>
                             <div className="flex items-center gap-1 mt-1 text-sm">
@@ -76,8 +75,8 @@ export function BusinessPartnerProfileClient() {
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-6 pb-16">
                     <div className="lg:col-span-2 space-y-6">
                         <Card>
-                            <CardContent className="pt-6">
-                                <h2 className="text-xl font-semibold mb-3">About</h2>
+                            <CardContent className="">
+                                <h2 className="text-xl font-bold mb-3">About</h2>
                                 <p className="text-muted-foreground whitespace-pre-line">{business.description}</p>
                             </CardContent>
                         </Card>
@@ -86,8 +85,8 @@ export function BusinessPartnerProfileClient() {
 
                     <div>
                         <Card>
-                            <CardContent className="pt-6">
-                                <h2 className="text-lg font-semibold mb-3">Tours featuring {business.name}</h2>
+                            <CardContent className="">
+                                <h2 className="text-lg font-bold mb-3">Tours featuring {business.name}</h2>
                                 {(!tours || tours.length === 0) && <p className="text-sm text-muted-foreground">Not featured in any published tours yet.</p>}
                                 <div className="space-y-3">
                                     {tours?.map((tour) => (
@@ -117,7 +116,7 @@ export function BusinessPartnerProfileClient() {
                         )}
                     </div>
                 </div>
-            </div>
+            </ContentContainer>
         </div>
     );
 }

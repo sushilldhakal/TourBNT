@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { ArrowLeft, Printer } from 'lucide-react';
+import { LoadingState } from '@/components/common/LoadingState';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -34,7 +35,7 @@ export default function InvoicePage({ params }: { params: Promise<{ bookingId: s
     const { data: inv, isLoading, error } = useQuery({ queryKey: ['booking-invoice', bookingId], queryFn: () => getBookingInvoice(bookingId) });
 
     return (
-        <div className="container mx-auto py-12 px-4 max-w-4xl space-y-6">
+        <div className="mx-auto w-full max-w-4xl space-y-6 px-4 py-10 md:py-14">
             <div className="flex items-center justify-between print:hidden">
                 <Link href={`/booking/${bookingId}`} className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
                     <ArrowLeft className="h-4 w-4" />Booking details
@@ -42,15 +43,15 @@ export default function InvoicePage({ params }: { params: Promise<{ bookingId: s
                 <Button variant="outline" onClick={() => window.print()} disabled={!inv}><Printer className="h-4 w-4 mr-2" />Print / save as PDF</Button>
             </div>
 
-            {isLoading ? <p className="text-muted-foreground">Loading…</p> : error || !inv ? (
+            {isLoading ? <LoadingState>Loading the invoice…</LoadingState> : error || !inv ? (
                 <p className="text-destructive">{(error as Error)?.message ?? 'Invoice not found.'}</p>
             ) : (
-                <Card data-print-root>
+                <Card data-print-root className="rounded-xl shadow-none">
                     <CardContent className="p-6 sm:p-8 space-y-8">
                         <div className="flex flex-wrap justify-between gap-6">
                             <div>
-                                <p className="text-xs uppercase tracking-wide text-muted-foreground">TourBNT</p>
-                                <h1 className="text-2xl font-bold">Invoice</h1>
+                                <p className="font-bold text-primary">TourBNT</p>
+                                <h1 className="text-3xl font-bold">Invoice</h1>
                                 <p className="text-sm text-muted-foreground mt-1 font-mono">{inv.invoiceNumber}</p>
                             </div>
                             <div className="text-sm sm:text-right space-y-0.5">

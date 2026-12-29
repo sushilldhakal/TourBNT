@@ -1,7 +1,10 @@
 'use client';
 
-import { useLayout } from '@/providers/LayoutProvider';
 import { useEffect, useState } from 'react';
+import { LogIn } from 'lucide-react';
+import { PageBanner, PageBody } from '@/components/layout/PageBanner';
+import { EmptyState } from '@/components/common/EmptyState';
+import { Button } from '@/components/ui/button';
 import { useRouter } from 'next/navigation';
 import { useMutation } from '@tanstack/react-query';
 import { toast } from '@/components/ui/use-toast';
@@ -9,6 +12,8 @@ import { applyAsBusinessPartner, BusinessPartnerType } from '@/lib/api/businessP
 import { getApprovedDestinations } from '@/lib/api/globalApi';
 import { listFrom } from '@/lib/api/apiClient';
 import { useAuth } from '@/lib/hooks/useAuth';
+
+const SUBTITLE = 'Guides, hotels, guesthouses, restaurants, transport providers and advertisers: get listed, linked in tour itineraries, and reviewed by travelers.';
 
 const PARTNER_TYPES: { value: BusinessPartnerType; label: string; blurb: string }[] = [
     { value: 'guide', label: 'Tour Guide', blurb: 'Lead treks, tours and local experiences' },
@@ -27,7 +32,6 @@ const DOC_FIELDS: { name: string; label: string }[] = [
 ];
 
 export default function ApplyPartnerPage() {
-    const { isFullWidth } = useLayout();
     const router = useRouter();
     const { isAuthenticated, isHydrated } = useAuth();
 
@@ -99,34 +103,31 @@ export default function ApplyPartnerPage() {
 
     if (isHydrated && !isAuthenticated) {
         return (
-            <div className={`${isFullWidth ? 'container-fluid' : 'container'} mx-auto px-4 py-16 text-center`}>
-                <h1 className="text-3xl font-bold mb-4">Sign in to apply</h1>
-                <p className="text-muted-foreground mb-6">You need an account to submit a business partner application.</p>
-                <a href="/auth/login?redirect=/apply-partner" className="inline-block bg-primary text-primary-foreground px-6 py-3 rounded-lg font-medium">Sign In</a>
-            </div>
+            <>
+                <PageBanner title="Become a Business Partner" subtitle={SUBTITLE} crumbs={[{ label: 'Become a Business Partner' }]} />
+                <PageBody>
+                    <EmptyState icon={LogIn} title="Sign in to apply" text="You need an account to submit a business partner application.">
+                        <Button asChild><a href="/auth/login?redirect=/apply-partner">Sign In</a></Button>
+                    </EmptyState>
+                </PageBody>
+            </>
         );
     }
 
     return (
-        <div className={`${isFullWidth ? 'container-fluid' : 'container'} mx-auto px-4 py-16 transition-all duration-300`}>
-            <div className="max-w-4xl mx-auto">
-                <div className="text-center mb-12">
-                    <h1 className="text-4xl font-bold mb-4">Become a Business Partner</h1>
-                    <p className="text-xl text-muted-foreground">
-                        Guides, hotels, guesthouses, restaurants, transport providers and advertisers — get listed,
-                        linked in tour itineraries, and reviewed by travelers.
-                    </p>
-                </div>
-
-                <div className="bg-card border border-border rounded-lg p-8">
-                    <h2 className="text-2xl font-semibold mb-6">Choose your business type</h2>
+        <>
+            <PageBanner title="Become a Business Partner" subtitle={SUBTITLE} crumbs={[{ label: 'Become a Business Partner' }]} />
+            <PageBody>
+            <div className="mx-auto max-w-4xl">
+                <div className="rounded-xl border bg-card p-5 sm:p-8">
+                    <h2 className="mb-6 text-2xl font-bold">Choose your business type</h2>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
                         {PARTNER_TYPES.map((pt) => (
                             <button
                                 type="button"
                                 key={pt.value}
                                 onClick={() => setType(pt.value)}
-                                className={`text-left border rounded-lg p-4 transition ${type === pt.value ? 'border-primary ring-2 ring-primary/40 bg-primary/5' : 'border-border hover:border-primary/50'}`}
+                                className={`rounded-xl border p-4 text-left transition ${type === pt.value ? 'border-primary ring-2 ring-primary/40 bg-primary/5' : 'border-border hover:border-primary/50'}`}
                             >
                                 <div className="font-semibold mb-1">{pt.label}</div>
                                 <div className="text-sm text-muted-foreground">{pt.blurb}</div>
@@ -139,13 +140,13 @@ export default function ApplyPartnerPage() {
                             <div>
                                 <label htmlFor="name" className="block text-sm font-medium mb-2">Business Name *</label>
                                 <input type="text" id="name" name="name" required value={formData.name} onChange={handleChange}
-                                    className="w-full px-4 py-2 border border-border rounded-md bg-background focus:ring-2 focus:ring-primary focus:border-transparent"
+                                    className="min-h-11 w-full rounded-lg border border-input bg-background px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                     placeholder="Your business name" />
                             </div>
                             <div>
                                 <label htmlFor="destinationId" className="block text-sm font-medium mb-2">Primary Destination</label>
                                 <select id="destinationId" name="destinationId" value={formData.destinationId} onChange={handleChange}
-                                    className="w-full px-4 py-2 border border-border rounded-md bg-background focus:ring-2 focus:ring-primary focus:border-transparent">
+                                    className="min-h-11 w-full rounded-lg border border-input bg-background px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                                     <option value="">Select destination</option>
                                     {destinations.map((d) => (
                                         <option key={d.id} value={d.id}>{d.name}</option>
@@ -158,13 +159,13 @@ export default function ApplyPartnerPage() {
                             <div>
                                 <label htmlFor="email" className="block text-sm font-medium mb-2">Email Address *</label>
                                 <input type="email" id="email" name="email" required value={formData.email} onChange={handleChange}
-                                    className="w-full px-4 py-2 border border-border rounded-md bg-background focus:ring-2 focus:ring-primary focus:border-transparent"
+                                    className="min-h-11 w-full rounded-lg border border-input bg-background px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                     placeholder="business@example.com" />
                             </div>
                             <div>
                                 <label htmlFor="phone" className="block text-sm font-medium mb-2">Phone Number *</label>
                                 <input type="tel" id="phone" name="phone" required value={formData.phone} onChange={handleChange}
-                                    className="w-full px-4 py-2 border border-border rounded-md bg-background focus:ring-2 focus:ring-primary focus:border-transparent"
+                                    className="min-h-11 w-full rounded-lg border border-input bg-background px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                     placeholder="+977 123 456 789" />
                             </div>
                         </div>
@@ -173,31 +174,31 @@ export default function ApplyPartnerPage() {
                             <div>
                                 <label htmlFor="address" className="block text-sm font-medium mb-2">Address</label>
                                 <input type="text" id="address" name="address" value={formData.address} onChange={handleChange}
-                                    className="w-full px-4 py-2 border border-border rounded-md bg-background focus:ring-2 focus:ring-primary focus:border-transparent" />
+                                    className="min-h-11 w-full rounded-lg border border-input bg-background px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
                             </div>
                             <div>
                                 <label htmlFor="city" className="block text-sm font-medium mb-2">City</label>
                                 <input type="text" id="city" name="city" value={formData.city} onChange={handleChange}
-                                    className="w-full px-4 py-2 border border-border rounded-md bg-background focus:ring-2 focus:ring-primary focus:border-transparent" />
+                                    className="min-h-11 w-full rounded-lg border border-input bg-background px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
                             </div>
                             <div>
                                 <label htmlFor="country" className="block text-sm font-medium mb-2">Country</label>
                                 <input type="text" id="country" name="country" value={formData.country} onChange={handleChange}
-                                    className="w-full px-4 py-2 border border-border rounded-md bg-background focus:ring-2 focus:ring-primary focus:border-transparent" />
+                                    className="min-h-11 w-full rounded-lg border border-input bg-background px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
                             </div>
                         </div>
 
                         <div>
                             <label htmlFor="website" className="block text-sm font-medium mb-2">Website (Optional)</label>
                             <input type="url" id="website" name="website" value={formData.website} onChange={handleChange}
-                                className="w-full px-4 py-2 border border-border rounded-md bg-background focus:ring-2 focus:ring-primary focus:border-transparent"
+                                className="min-h-11 w-full rounded-lg border border-input bg-background px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                 placeholder="https://yourbusiness.com" />
                         </div>
 
                         <div>
                             <label htmlFor="description" className="block text-sm font-medium mb-2">Tell us about your business *</label>
                             <textarea id="description" name="description" required rows={6} value={formData.description} onChange={handleChange}
-                                className="w-full px-4 py-2 border border-border rounded-md bg-background focus:ring-2 focus:ring-primary focus:border-transparent resize-none"
+                                className="min-h-11 w-full rounded-lg border border-input bg-background px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-none"
                                 placeholder="Describe your services and what makes you a great fit for travelers..." />
                         </div>
 
@@ -226,14 +227,13 @@ export default function ApplyPartnerPage() {
                             </label>
                         </div>
 
-                        <button type="submit" disabled={mutation.isPending}
-                            className="w-full bg-primary text-primary-foreground py-3 rounded-lg hover:bg-primary/90 transition font-medium disabled:opacity-60">
+                        <Button type="submit" size="lg" disabled={mutation.isPending} className="h-12 w-full text-base font-semibold">
                             {mutation.isPending ? 'Submitting...' : 'Submit Application'}
-                        </button>
+                        </Button>
                     </form>
                 </div>
 
-                <div className="mt-8 bg-accent/50 border border-border rounded-lg p-6">
+                <div className="mt-8 rounded-xl border bg-secondary/60 p-6">
                     <h3 className="font-semibold mb-3">What happens next?</h3>
                     <ol className="space-y-2 text-sm text-muted-foreground">
                         <li>1. Our team reviews your documents and profile</li>
@@ -243,6 +243,7 @@ export default function ApplyPartnerPage() {
                     </ol>
                 </div>
             </div>
-        </div>
+            </PageBody>
+        </>
     );
 }

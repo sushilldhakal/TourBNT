@@ -1,10 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { useQuery } from '@tanstack/react-query';
-import Image from 'next/image';
+import { MapPin } from 'lucide-react';
 import { getAllDestinations } from '@/lib/api/destinations';
 import { listFrom } from '@/lib/api/apiClient';
+import { PageBanner, PageBody } from '@/components/layout/PageBanner';
+import { PhotoCard } from '@/components/common/PhotoCard';
+import { EmptyState } from '@/components/common/EmptyState';
+import { Button } from '@/components/ui/button';
+import { useQuery } from '@tanstack/react-query';
 
 interface DestinationItem {
     id?: string;
@@ -13,6 +17,7 @@ interface DestinationItem {
     title?: string;
     description?: string;
     country?: string;
+    city?: string;
     image?: string;
     coverImage?: string;
 }
@@ -22,59 +27,32 @@ export function DestinationsView() {
     const destinations = listFrom<DestinationItem>(data, 'data', 'items');
 
     return (
-        <div className="w-full mx-auto px-4 py-16 transition-all duration-300">
-            <div className="mb-8">
-                <h1 className="text-4xl font-bold mb-4">Explore Destinations</h1>
-                <p className="text-xl text-muted-foreground">
-                    Discover amazing places around the world
-                </p>
-            </div>
-
-            {destinations.length === 0 ? (
-                <div className="text-center py-16">
-                    <p className="text-xl text-muted-foreground mb-4">No destinations available at the moment</p>
-                    <Link href="/" className="text-primary hover:text-primary/80">
-                        Return to Home
-                    </Link>
-                </div>
-            ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                    {destinations.map((dest) => {
-                        const id = (dest as { id?: string }).id ?? (dest as { _id?: string })._id ?? '';
-                        const name = (dest as { name?: string }).name ?? (dest as { title?: string }).title ?? 'Destination';
-                        const img = (dest as { image?: string }).image ?? (dest as { coverImage?: string }).coverImage;
-                        return (
-                            <Link
-                                key={id}
-                                href={`/destinations/${id}`}
-                                className="group bg-card border border-border rounded-lg overflow-hidden hover:shadow-md transition"
-                            >
-                                <div className="aspect-[4/3] bg-muted relative">
-                                    {img ? (
-                                        <Image
-                                            src={img}
-                                            alt={name}
-                                            fill
-                                            className="object-cover group-hover:scale-105 transition"
-                                            sizes="(max-width: 768px) 100vw, 25vw"
-                                        />
-                                    ) : (
-                                        <span className="absolute inset-0 flex items-center justify-center text-muted-foreground">
-                                            No image
-                                        </span>
-                                    )}
-                                </div>
-                                <div className="p-4">
-                                    <h2 className="font-semibold text-lg group-hover:text-primary">{name}</h2>
-                                    {(dest as { country?: string }).country && (
-                                        <p className="text-sm text-muted-foreground mt-1">{(dest as { country: string }).country}</p>
-                                    )}
-                                </div>
-                            </Link>
-                        );
-                    })}
-                </div>
-            )}
-        </div>
+        <>
+            <PageBanner title="Explore Destinations" subtitle="Pick a place and see every tour that goes there" crumbs={[{ label: 'Destinations' }]} />
+            <PageBody>
+                {destinations.length === 0 ? (
+                    <EmptyState icon={MapPin} title="No destinations available at the moment">
+                        <Button asChild><Link href="/tours">Browse all tours</Link></Button>
+                    </EmptyState>
+                ) : (
+                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                        {destinations.map((dest) => {
+                            const id = dest.id ?? dest._id ?? '';
+                            const name = dest.name ?? dest.title ?? 'Destination';
+                            return (
+                                <PhotoCard
+                                    key={id}
+                                    href={`/destinations/${id}`}
+                                    title={name}
+                                    image={dest.image ?? dest.coverImage}
+                                    meta={[dest.city !== name && dest.city, dest.country].filter(Boolean).join(', ')}
+                                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 410px"
+                                />
+                            );
+                        })}
+                    </div>
+                )}
+            </PageBody>
+        </>
     );
 }

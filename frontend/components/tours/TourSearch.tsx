@@ -6,34 +6,44 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { DualRangeSlider } from "@/components/ui/dual-range-slider";
-import { format } from "date-fns";
+import { format, parseISO } from "date-fns";
 import { CalendarIcon, Search as SearchIcon } from "lucide-react";
 import { useState } from "react";
 import type { DateRange } from "@/components/ui/calendar-lazy";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/ui/use-toast";
 import { useApprovedCategories, useApprovedDestinations } from "@/lib/queries";
-import { buildTourSearchUrl } from "@/lib/tourSearchUrl";
+import { listFrom } from "@/lib/api/apiClient";
+import { buildTourSearchUrl, PRICE_MAX, PRICE_MIN } from "@/lib/tourSearchUrl";
 
 const ALL_FILTER_VALUE = "__all__";
 
-const TourSearch = () => {
+interface TourSearchProps {
+    /** The search the page is already showing; `all` and empty strings mean not set. */
+    initial?: { destination: string; category: string; keyword: string; priceRange: string; startDate: string; endDate: string } | null;
+}
+
+const TourSearch = ({ initial }: TourSearchProps) => {
+    const chosen = (value?: string) => (value && value !== "all" ? value : ALL_FILTER_VALUE);
     const router = useRouter();
     const { toast } = useToast();
     const { data: categoriesData } = useApprovedCategories();
     const { data: destinationsData } = useApprovedDestinations();
 
-    const categories = Array.isArray(categoriesData) ? categoriesData : (categoriesData as { data?: unknown[] })?.data ?? [];
-    const destinations = Array.isArray(destinationsData) ? destinationsData : (destinationsData as { data?: unknown[] })?.data ?? [];
+    const categories = listFrom<{ _id?: string; id?: string; name?: string }>(categoriesData, 'data', 'items');
+    const destinations = listFrom<{ _id?: string; id?: string; name?: string }>(destinationsData, 'data', 'items');
 
-    const [keyword, setKeyword] = useState("");
-    const [destination, setDestination] = useState(ALL_FILTER_VALUE);
-    const [tourType, setTourType] = useState(ALL_FILTER_VALUE);
+    const [keyword, setKeyword] = useState(initial?.keyword ?? "");
+    const [destination, setDestination] = useState(chosen(initial?.destination));
+    const [tourType, setTourType] = useState(chosen(initial?.category));
     const [date, setDate] = useState<DateRange | undefined>({
-        from: undefined,
-        to: undefined,
+        from: initial?.startDate ? parseISO(initial.startDate) : undefined,
+        to: initial?.endDate ? parseISO(initial.endDate) : undefined,
     });
-    const [priceRange, setPriceRange] = useState<[number, number]>([0, 10000]);
+    const [priceRange, setPriceRange] = useState<[number, number]>(() => {
+        const [min, max] = initial && initial.priceRange !== "all" ? initial.priceRange.split("-").map(Number) : [PRICE_MIN, PRICE_MAX];
+        return [min, max];
+    });
 
     const handleValueChange = (newValues: number[]) => {
         setPriceRange(newValues as [number, number]);
@@ -63,9 +73,10 @@ const TourSearch = () => {
             <form onSubmit={handleSearch} className="space-y-4">
                 {/* Search Keyword */}
                 <div className="form-group">
-                    <label className="block text-sm font-medium mb-2">Search Keyword</label>
+                    <label htmlFor="tour-search-keyword" className="block text-sm font-medium mb-2">Search Keyword</label>
                     <input
-                        type="text"
+                        id="tour-search-keyword"
+                        type="search"
                         placeholder="Search by keyword"
                         className="w-full h-10 bg-background border border-input px-4 py-2 rounded-md text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
                         value={keyword}
@@ -75,9 +86,9 @@ const TourSearch = () => {
 
                 {/* Choose Destination */}
                 <div className="form-group">
-                    <label className="block text-sm font-medium mb-2">Choose Destinations</label>
+                    <label className="block text-sm font-medium mb-2">Destination</label>
                     <Select value={destination} onValueChange={setDestination}>
-                        <SelectTrigger className="w-full h-10">
+                        <SelectTrigger className="w-full h-10" aria-label="Destination">
                             <SelectValue placeholder="Select destination" />
                         </SelectTrigger>
                         <SelectContent>
@@ -97,9 +108,9 @@ const TourSearch = () => {
 
                 {/* Choose Category (Trip Type) */}
                 <div className="form-group">
-                    <label className="block text-sm font-medium mb-2">Choose Trip Type</label>
+                    <label className="block text-sm font-medium mb-2">Trip Type</label>
                     <Select value={tourType} onValueChange={setTourType}>
-                        <SelectTrigger className="w-full h-10">
+                        <SelectTrigger className="w-full h-10" aria-label="Trip type">
                             <SelectValue placeholder="Select trip type" />
                         </SelectTrigger>
                         <SelectContent>
@@ -119,7 +130,7 @@ const TourSearch = () => {
 
                 {/* Trip Start/End Range */}
                 <div className="form-group">
-                    <label className="block text-sm font-medium mb-2">Trip Start End Range</label>
+                    <label className="block text-sm font-medium mb-2">Travel Dates</label>
                     <div className="grid gap-2">
                         <Popover>
                             <PopoverTrigger asChild>
@@ -127,7 +138,7 @@ const TourSearch = () => {
                                     variant={"outline"}
                                     className={cn(
                                         "w-full justify-start text-left font-normal h-10",
-                                        !date && "text-muted-foreground"
+                                        !date?.from && "text-muted-foreground"
                                     )}
                                 >
                                     <CalendarIcon className="mr-2 h-4 w-4" />
@@ -181,7 +192,8 @@ const TourSearch = () => {
                 {/* Search Button */}
                 <Button
                     type="submit"
-                    className="w-full font-medium py-2 px-4 rounded-md"
+                    size="lg"
+                    className="w-full font-semibold"
                 >
                     <SearchIcon className="w-4 h-4 mr-2" />
                     Search

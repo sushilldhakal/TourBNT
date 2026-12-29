@@ -5,7 +5,7 @@ name: Publish the website to Cloudflare
 on:
   push:
     branches: [main, static-frontend]
-    paths: [frontend/**, shared/**, package-lock.json, .github/workflows/website.yml]
+    paths: [frontend/**, shared/**, .github/workflows/website.yml]
   schedule:
     - cron: "17 */6 * * *"
   workflow_dispatch: {}
@@ -28,7 +28,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
+        with: { node-version: 22 }
       - run: npm install --legacy-peer-deps --workspace=frontend --workspace=shared
       - run: npm run build --prefix frontend
       - run: npx --yes wrangler@4.177.0 deploy

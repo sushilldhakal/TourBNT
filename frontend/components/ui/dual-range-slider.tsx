@@ -215,7 +215,7 @@ export function DualRangeSlider({
 
             {showEditableInputs ? (
                 // Editable price inputs
-                <div className="flex items-center justify-center gap-4 mt-6 pt-2">
+                <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 mt-6 pt-2">
                     <div className="flex items-center gap-2">
                         <span className="text-sm font-medium text-muted-foreground">Min:</span>
                         <div className="relative">
@@ -235,7 +235,7 @@ export function DualRangeSlider({
                         </div>
                     </div>
 
-                    <div className="w-4 h-px bg-border" />
+                    <div className="w-4 h-px bg-border max-xl:hidden" />
 
                     <div className="flex items-center gap-2">
                         <span className="text-sm font-medium text-muted-foreground">Max:</span>

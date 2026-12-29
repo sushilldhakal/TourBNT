@@ -22,6 +22,12 @@ export const toursInfiniteOptions = (limit = 12, filters?: TourListFilters) => i
     staleTime: 5 * 60 * 1000,
 });
 
+/** The first tours of one destination or category, for the grid on its page. */
+export const tourCollectionOptions = (filters: TourListFilters) => queryOptions({
+    queryKey: [...queryKeys.tours.all(), 'collection', filters],
+    queryFn: () => getTours({ limit: 12, filters }),
+});
+
 export const approvedCategoriesOptions = (params?: { page?: number; limit?: number; search?: string }) => queryOptions({
     queryKey: [...categoryKeys.approved(), params],
     queryFn: async () => {

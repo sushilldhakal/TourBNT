@@ -13,7 +13,9 @@ import {
     AccordionItem,
     AccordionTrigger,
 } from '@/components/ui/accordion';
-import { CheckCircle2, XCircle } from 'lucide-react';
+import { CalendarDays, CheckCircle2, CircleHelp, FileText, Route, XCircle } from 'lucide-react';
+import { SectionHeading } from '@/components/common/SectionHeading';
+import { requestBookDate } from '@/lib/bookDateEvent';
 
 interface TourTabsProps {
     tour: Tour;
@@ -25,10 +27,10 @@ interface TourTabsProps {
 export function TourTabs({ tour, onBookNow, destinations }: TourTabsProps) {
     return (
         <Tabs defaultValue="description" className="w-full">
-            <TabsList className="w-full grid grid-cols-4 h-auto gap-1 p-1" role="tablist" aria-label="Tour information tabs">
+            <TabsList className="w-full grid grid-cols-4 h-auto gap-1 rounded-xl border bg-secondary p-1.5" role="tablist" aria-label="Tour information tabs">
                 <TabsTrigger
                     value="description"
-                    className="text-xs sm:text-sm px-2 py-2 sm:px-3 sm:py-2.5 min-h-[44px] data-[state=active]:bg-background"
+                    className="min-h-11 rounded-lg px-2 text-sm font-semibold sm:text-base data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
                     role="tab"
                 >
                     <span className="hidden sm:inline">Description</span>
@@ -36,7 +38,7 @@ export function TourTabs({ tour, onBookNow, destinations }: TourTabsProps) {
                 </TabsTrigger>
                 <TabsTrigger
                     value="itinerary"
-                    className="text-xs sm:text-sm px-2 py-2 sm:px-3 sm:py-2.5 min-h-[44px] data-[state=active]:bg-background"
+                    className="min-h-11 rounded-lg px-2 text-sm font-semibold sm:text-base data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
                     role="tab"
                 >
                     <span className="hidden sm:inline">Itinerary & Direction</span>
@@ -44,7 +46,7 @@ export function TourTabs({ tour, onBookNow, destinations }: TourTabsProps) {
                 </TabsTrigger>
                 <TabsTrigger
                     value="pricing"
-                    className="text-xs sm:text-sm px-2 py-2 sm:px-3 sm:py-2.5 min-h-[44px] data-[state=active]:bg-background"
+                    className="min-h-11 rounded-lg px-2 text-sm font-semibold sm:text-base data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
                     role="tab"
                 >
                     <span className="hidden sm:inline">Price & Dates</span>
@@ -52,7 +54,7 @@ export function TourTabs({ tour, onBookNow, destinations }: TourTabsProps) {
                 </TabsTrigger>
                 <TabsTrigger
                     value="faqs"
-                    className="text-xs sm:text-sm px-2 py-2 sm:px-3 sm:py-2.5 min-h-[44px] data-[state=active]:bg-background"
+                    className="min-h-11 rounded-lg px-2 text-sm font-semibold sm:text-base data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
                     role="tab"
                 >
                     FAQs
@@ -63,8 +65,8 @@ export function TourTabs({ tour, onBookNow, destinations }: TourTabsProps) {
             <TabsContent value="description" className="space-y-4 sm:space-y-6 mt-4 sm:mt-6" role="tabpanel">
                 {/* Tour Description */}
                 {tour.description && (
-                    <section className="bg-card border rounded-lg p-4 sm:p-6" aria-labelledby="about-heading">
-                        <h3 id="about-heading" className="text-lg sm:text-xl font-semibold mb-3 sm:mb-4">About This Tour</h3>
+                    <section className="rounded-xl border bg-card p-4 sm:p-6" aria-labelledby="about-heading">
+                        <SectionHeading as="h3" icon={FileText} id="about-heading" className="mb-4">About This Tour</SectionHeading>
                         <RichTextRenderer content={tour.description} />
                     </section>
                 )}
@@ -78,8 +80,8 @@ export function TourTabs({ tour, onBookNow, destinations }: TourTabsProps) {
 
             {/* Itinerary Tab */}
             <TabsContent value="itinerary" className="space-y-4 sm:space-y-6 mt-4 sm:mt-6" role="tabpanel">
-                <section className="bg-card border rounded-lg p-4 sm:p-6" aria-labelledby="itinerary-heading">
-                    <h3 id="itinerary-heading" className="text-lg sm:text-xl font-semibold mb-4 sm:mb-6">Tour Itinerary</h3>
+                <section className="rounded-xl border bg-card p-4 sm:p-6" aria-labelledby="itinerary-heading">
+                    <SectionHeading as="h3" icon={Route} id="itinerary-heading" className="mb-5">Tour Itinerary</SectionHeading>
 
                     {tour.itinerary && tour.itinerary.length > 0 ? (
                         <ItineraryAccordion
@@ -113,8 +115,8 @@ export function TourTabs({ tour, onBookNow, destinations }: TourTabsProps) {
 
                 {/* Departure Dates */}
                 {tour.tourDates && (
-                    <section className="bg-card border rounded-lg p-4 sm:p-6" aria-labelledby="departures-heading">
-                        <h3 id="departures-heading" className="text-lg sm:text-xl font-semibold mb-4 sm:mb-6">Available Departure Dates</h3>
+                    <section className="rounded-xl border bg-card p-4 sm:p-6" aria-labelledby="departures-heading">
+                        <SectionHeading as="h3" icon={CalendarDays} id="departures-heading" className="mb-5">Available Departure Dates</SectionHeading>
                         <DepartureManager
                             tourDates={tour.tourDates}
                             basePrice={tour.price}
@@ -122,7 +124,10 @@ export function TourTabs({ tour, onBookNow, destinations }: TourTabsProps) {
                             saleEnabled={tour.saleEnabled}
                             pricingOptions={tour.pricingOptions}
                             pricePerPerson={tour.pricePerPerson}
-                            onBookNow={onBookNow}
+                            onBookNow={(departure) => {
+                                requestBookDate(new Date(departure.dateRange.from));
+                                onBookNow?.(departure);
+                            }}
                         />
                     </section>
                 )}
@@ -130,20 +135,20 @@ export function TourTabs({ tour, onBookNow, destinations }: TourTabsProps) {
 
             {/* FAQs Tab */}
             <TabsContent value="faqs" className="space-y-4 sm:space-y-6 mt-4 sm:mt-6" role="tabpanel">
-                <section className="bg-card border rounded-lg p-4 sm:p-6" aria-labelledby="faqs-heading">
-                    <h3 id="faqs-heading" className="text-lg sm:text-xl font-semibold mb-4 sm:mb-6">Frequently Asked Questions</h3>
+                <section className="rounded-xl border bg-card p-4 sm:p-6" aria-labelledby="faqs-heading">
+                    <SectionHeading as="h3" icon={CircleHelp} id="faqs-heading" className="mb-3">Frequently Asked Questions</SectionHeading>
 
                     {tour.faqs && tour.faqs.length > 0 ? (
                         <Accordion type="single" collapsible className="w-full">
                             {tour.faqs.map((faq, index) => (
                                 <AccordionItem key={faq.id || faq.faqId || index} value={`faq-${index}`}>
                                     <AccordionTrigger
-                                        className="text-left text-sm sm:text-base"
+                                        className="text-left text-base font-semibold"
                                         aria-label={`Question: ${faq.question}`}
                                     >
                                         {faq.question}
                                     </AccordionTrigger>
-                                    <AccordionContent className="text-sm sm:text-base">
+                                    <AccordionContent className="text-base">
                                         <RichTextRenderer content={faq.answer} />
                                     </AccordionContent>
                                 </AccordionItem>
@@ -179,12 +184,12 @@ function InclusionsExclusions({ inclusions: rawInclusions, exclusions: rawExclus
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
             {/* Inclusions */}
             {inclusions && (
-                <section className="bg-card border rounded-lg p-4 sm:p-6" aria-labelledby="inclusions-heading">
+                <section className="rounded-xl border bg-card p-4 sm:p-6" aria-labelledby="inclusions-heading">
                     <div className="flex items-center gap-2 mb-3 sm:mb-4">
                         <CheckCircle2 className="h-4 w-4 sm:h-5 sm:w-5 text-green-600 dark:text-green-400 shrink-0" aria-hidden="true" />
-                        <h3 id="inclusions-heading" className="text-base sm:text-lg font-semibold">What&apos;s Included</h3>
+                        <h3 id="inclusions-heading" className="text-lg font-bold">What&apos;s Included</h3>
                     </div>
-                    <div className="text-sm">
+                    <div className="[&_li]:relative [&_li]:pl-6 [&_li]:before:absolute [&_li]:before:left-0 [&_li]:before:font-bold [&_li]:before:text-green-600 [&_li]:before:content-['✓'] [&_ul]:list-none [&_ul]:space-y-2 [&_ul]:pl-0">
                         <RichTextRenderer content={inclusions} />
                     </div>
                 </section>
@@ -192,12 +197,12 @@ function InclusionsExclusions({ inclusions: rawInclusions, exclusions: rawExclus
 
             {/* Exclusions */}
             {exclusions && (
-                <section className="bg-card border rounded-lg p-4 sm:p-6" aria-labelledby="exclusions-heading">
+                <section className="rounded-xl border bg-card p-4 sm:p-6" aria-labelledby="exclusions-heading">
                     <div className="flex items-center gap-2 mb-3 sm:mb-4">
                         <XCircle className="h-4 w-4 sm:h-5 sm:w-5 text-red-600 dark:text-red-400 shrink-0" aria-hidden="true" />
-                        <h3 id="exclusions-heading" className="text-base sm:text-lg font-semibold">What&apos;s Not Included</h3>
+                        <h3 id="exclusions-heading" className="text-lg font-bold">What&apos;s Not Included</h3>
                     </div>
-                    <div className="text-sm">
+                    <div className="[&_li]:relative [&_li]:pl-6 [&_li]:before:absolute [&_li]:before:left-0 [&_li]:before:font-bold [&_li]:before:text-red-600 [&_li]:before:content-['✕'] [&_ul]:list-none [&_ul]:space-y-2 [&_ul]:pl-0">
                         <RichTextRenderer content={exclusions} />
                     </div>
                 </section>

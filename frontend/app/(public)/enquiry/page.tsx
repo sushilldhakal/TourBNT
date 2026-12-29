@@ -3,12 +3,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ChevronRight, Mail, MessageCircle, Loader2 } from 'lucide-react';
+import { LogIn, Mail, MessageCircle } from 'lucide-react';
 import { getConversations } from '@/lib/api/conversations';
 import type { Conversation } from '@/lib/api/conversations';
-import { ContentContainer } from '@/components/layout/PublicLayoutClient';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { PageBanner, PageBody } from '@/components/layout/PageBanner';
+import { SectionHeading } from '@/components/common/SectionHeading';
+import { EmptyState } from '@/components/common/EmptyState';
+import { LoadingState } from '@/components/common/LoadingState';
+import { StatusPill } from '@/components/common/StatusPill';
+import { formatDay } from '@/lib/tourDisplay';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 
 export default function EnquiriesPage() {
@@ -45,125 +49,24 @@ export default function EnquiriesPage() {
 
     return (
         <>
-            {/* Skip to main content for keyboard users */}
-            <a
-                href="#main-content"
-                className="sr-only focus:not-sr-only focus:absolute focus:top-0 focus:left-0 focus:z-50 focus:p-4 focus:bg-primary focus:text-primary-foreground focus:outline-none focus:ring-2 focus:ring-primary-foreground"
-            >
-                Skip to main content
-            </a>
-
-            {/* Hero banner – full width, matches public tours listing style */}
-            <div
-                className="relative h-[150px] sm:h-[180px] md:h-[200px] bg-cover bg-center bg-no-repeat"
-                style={{
-                    backgroundImage:
-                        "url('https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=1200&h=400&fit=crop')",
-                }}
-                role="banner"
-                aria-label="Enquiries page banner"
-            >
-                <div className="absolute inset-0 bg-gradient-to-r from-black/70 to-black/40" />
-                <div className="relative h-full flex items-center justify-center px-4">
-                    <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-semibold text-white text-center">
-                        My Enquiries
-                    </h1>
-                </div>
-            </div>
-
-            <section
-                id="main-content"
-                className="w-full py-8 pt-0"
-                aria-label="My enquiries list"
-            >
-                {/* Breadcrumb strip – same structure as ToursBreadcrumb */}
-                <div className="border-b border-border bg-background mb-6">
-                    <ContentContainer className="px-4 py-3 md:px-6 lg:px-8">
-                        <nav className="flex items-center space-x-2 text-sm" aria-label="Breadcrumb">
-                            <Link
-                                href="/"
-                                className="text-muted-foreground hover:text-foreground transition-colors"
-                            >
-                                Home
-                            </Link>
-                            <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                            <span className="text-foreground font-medium">Enquiries</span>
-                        </nav>
-                    </ContentContainer>
-                </div>
-
-                <ContentContainer className="px-4 md:px-6 lg:px-8 space-y-6">
-
-                    {/* Header + CTA card */}
-                    <Card className="border shadow-sm">
-                        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                            <div className="space-y-1">
-                                <CardTitle className="flex items-center gap-2 text-2xl">
-                                    <MessageCircle className="h-5 w-5 text-primary" aria-hidden="true" />
-                                    Enquiries
-                                </CardTitle>
-                                <CardDescription className="text-sm text-muted-foreground max-w-2xl">
-                                    View and manage your tour enquiries. Replies from sellers or admins appear
-                                    in the timeline for each enquiry.
-                                </CardDescription>
-                            </div>
-                            <div className="flex items-center gap-3">
-                                <Badge variant="outline" className="text-xs">
-                                    {enquiries.length} enquiry{enquiries.length === 1 ? '' : 'ies'}
-                                </Badge>
-                                <Button asChild size="sm" className="gap-2">
-                                    <Link href="/contact" aria-label="Create a new enquiry">
-                                        <Mail className="h-4 w-4" aria-hidden="true" />
-                                        New enquiry
-                                    </Link>
-                                </Button>
-                            </div>
-                        </CardHeader>
-                    </Card>
+            <PageBanner title="My Enquiries" subtitle="Your questions and the replies from tour operators and our team" crumbs={[{ label: 'My Enquiries' }]} />
+            <PageBody className="space-y-6">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <SectionHeading icon={MessageCircle}>{enquiries.length} {enquiries.length === 1 ? 'enquiry' : 'enquiries'}</SectionHeading>
+                        <Button asChild><Link href="/contact"><Mail className="mr-2 h-4 w-4" aria-hidden="true" />New enquiry</Link></Button>
+                    </div>
 
                     {/* Content state */}
                     {authError ? (
-                        <Card className="border-destructive/40">
-                            <CardContent className="py-10 flex flex-col items-center text-center gap-3">
-                                <p className="text-base font-medium text-foreground">
-                                    Sign in to view your enquiries
-                                </p>
-                                <p className="text-sm text-muted-foreground max-w-md">
-                                    Your enquiries are linked to your account. Please sign in to see and reply
-                                    to previous conversations.
-                                </p>
-                                <Button asChild variant="outline" className="mt-2">
-                                    <Link href="/auth/login?redirect=/enquiry">Sign in</Link>
-                                </Button>
-                            </CardContent>
-                        </Card>
+                        <EmptyState icon={LogIn} title="Sign in to view your enquiries" text="Your enquiries are linked to your account. Please sign in to see and reply to previous conversations.">
+                            <Button asChild><Link href="/auth/login?redirect=/enquiry">Sign in</Link></Button>
+                        </EmptyState>
                     ) : loading ? (
-                        <div className="flex items-center justify-center py-16">
-                            <div className="inline-flex items-center gap-2 text-sm text-muted-foreground">
-                                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                                <span>Loading your enquiries…</span>
-                            </div>
-                        </div>
+                        <LoadingState>Loading your enquiries…</LoadingState>
                     ) : enquiries.length === 0 ? (
-                        <Card className="border-dashed">
-                            <CardContent className="py-12 flex flex-col items-center text-center gap-4">
-                                <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-muted">
-                                    <MessageCircle className="h-7 w-7 text-muted-foreground" aria-hidden="true" />
-                                </div>
-                                <div className="space-y-1">
-                                    <p className="text-lg font-semibold text-foreground">
-                                        You don&apos;t have any enquiries yet
-                                    </p>
-                                    <p className="text-sm text-muted-foreground max-w-md">
-                                        Have a question about a tour or booking? Send us an enquiry and we&apos;ll
-                                        get back to you as soon as possible.
-                                    </p>
-                                </div>
-                                <Button asChild className="mt-2" variant="outline">
-                                    <Link href="/contact">Submit an enquiry</Link>
-                                </Button>
-                            </CardContent>
-                        </Card>
+                        <EmptyState icon={MessageCircle} title="You don't have any enquiries yet" text="Have a question about a tour or booking? Send us an enquiry and we'll get back to you as soon as possible.">
+                            <Button asChild><Link href="/contact">Submit an enquiry</Link></Button>
+                        </EmptyState>
                     ) : (
                         <div className="grid gap-4">
                             {enquiries.map((c) => {
@@ -198,26 +101,19 @@ export default function EnquiriesPage() {
                                         : c.status === 'replied'
                                         ? 'Replied'
                                         : 'Closed';
-                                const statusVariant =
-                                    c.status === 'open'
-                                        ? 'secondary'
-                                        : c.status === 'replied'
-                                        ? 'default'
-                                        : 'outline';
-
                                 return (
                                     <Card
                                         key={id}
-                                        className="border hover:border-primary/40 hover:shadow-md transition-all duration-200"
+                                        className="rounded-xl py-0 shadow-none transition-shadow hover:shadow-lg"
                                     >
                                         <CardContent className="p-5 sm:p-6 flex flex-col gap-4">
                                             <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
                                                 <div className="space-y-1">
-                                                    <h2 className="text-base sm:text-lg font-semibold text-foreground line-clamp-2">
+                                                    <h2 className="text-lg font-semibold text-foreground line-clamp-2">
                                                         {c.subject}
                                                     </h2>
-                                                    <p className="text-xs sm:text-sm text-muted-foreground">
-                                                        {tourTitle || c.type === 'enquiry'
+                                                    <p className="text-sm text-muted-foreground">
+                                                        {c.type === 'enquiry'
                                                             ? 'Tour enquiry'
                                                             : 'Contact'}
                                                         {tourCode && (
@@ -226,9 +122,9 @@ export default function EnquiriesPage() {
                                                             </span>
                                                         )}
                                                     </p>
-                                                    <p className="text-xs text-muted-foreground">
+                                                    <p className="text-sm text-muted-foreground">
                                                         Updated{' '}
-                                                        {new Date(c.updatedAt).toLocaleDateString()}
+                                                        {formatDay(c.updatedAt)}
                                                     </p>
 
                                                     {tour && tourSlug && (
@@ -251,10 +147,10 @@ export default function EnquiriesPage() {
                                                                 )}
                                                             </div>
                                                             <div className="min-w-0">
-                                                                <p className="text-xs font-medium text-foreground truncate group-hover:text-primary transition-colors">
+                                                                <p className="text-sm font-medium text-foreground truncate group-hover:text-primary transition-colors">
                                                                     {tourTitle ?? 'View related tour'}
                                                                 </p>
-                                                                <p className="text-[11px] text-muted-foreground truncate">
+                                                                <p className="text-sm text-muted-foreground truncate">
                                                                     View tour details
                                                                 </p>
                                                             </div>
@@ -262,14 +158,12 @@ export default function EnquiriesPage() {
                                                     )}
                                                 </div>
                                                 <div className="flex flex-col items-start sm:items-end gap-2">
-                                                    <Badge variant={statusVariant} className="text-xs">
-                                                        {statusLabel}
-                                                    </Badge>
+                                                    <StatusPill status={c.status} label={statusLabel} />
                                                     <Button
                                                         asChild
                                                         size="sm"
                                                         variant="outline"
-                                                        className="gap-1 text-xs"
+                                                        
                                                     >
                                                         <Link
                                                             href={`/enquiry/${id}`}
@@ -286,8 +180,7 @@ export default function EnquiriesPage() {
                             })}
                         </div>
                     )}
-                </ContentContainer>
-            </section>
+            </PageBody>
         </>
     );
 }

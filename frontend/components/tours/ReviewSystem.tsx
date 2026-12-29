@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useTourReviews } from '@/lib/queries';
-import { Star, ThumbsUp, Eye, MessageCircle, Send } from 'lucide-react';
+import { Star, ThumbsUp, Eye, MessageCircle, MessageSquareQuote, Send } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -14,6 +14,8 @@ import { toast } from '@/components/ui/use-toast';
 import { getReviewEligibility, addReview, addReviewReply, likeReview, likeReply, incrementReplyView } from '@/lib/api/reviews';
 import { apiErrorMessage } from '@/lib/api/apiClient';
 import { Review, Reply } from '@/types/types';
+import { SectionHeading } from '@/components/common/SectionHeading';
+import { RatingStars } from '@/components/home/RatingStars';
 import { cn } from '@/lib/utils';
 
 interface ReviewSystemProps {
@@ -30,8 +32,10 @@ export function ReviewSystem({ tourId, initialReviews }: ReviewSystemProps) {
         [];
 
     return (
-        <section className="bg-card border rounded-lg p-4 sm:p-6 space-y-4 sm:space-y-6" aria-labelledby="reviews-heading">
-            <h2 id="reviews-heading" className="text-xl sm:text-2xl font-bold">Reviews</h2>
+        <section className="scroll-mt-24 space-y-5 rounded-xl border bg-card p-4 sm:p-6" id="reviews" aria-labelledby="reviews-heading">
+            <SectionHeading icon={MessageSquareQuote} id="reviews-heading">Reviews</SectionHeading>
+
+            <ReviewSummary ratings={reviews.map((review: Review) => review.rating)} />
 
             {/* Review form: only for travellers who have taken the trip */}
             <ReviewFormGate tourId={tourId} onSuccess={refetch} />
@@ -57,6 +61,34 @@ export function ReviewSystem({ tourId, initialReviews }: ReviewSystemProps) {
     );
 }
 
+/** The average and how many reviews gave each number of stars. */
+function ReviewSummary({ ratings }: { ratings: number[] }) {
+    if (ratings.length === 0) return null;
+    const average = ratings.reduce((sum, r) => sum + r, 0) / ratings.length;
+    return (
+        <div className="flex flex-col gap-5 rounded-xl bg-secondary/60 p-5 sm:flex-row sm:items-center sm:gap-8">
+            <div className="shrink-0">
+                <p className="text-4xl font-bold leading-none">{average.toFixed(1)}<span className="text-lg font-medium text-muted-foreground"> / 5</span></p>
+                <div className="mt-2"><RatingStars rating={average} count={ratings.length} showValue={false} /></div>
+            </div>
+            <ul className="w-full space-y-1.5" aria-label="Reviews by number of stars">
+                {[5, 4, 3, 2, 1].map((stars) => {
+                    const count = ratings.filter((r) => Math.round(r) === stars).length;
+                    return (
+                        <li key={stars} className="flex items-center gap-3 text-sm" aria-label={`${stars} stars: ${count}`}>
+                            <span className="w-3 tabular-nums">{stars}</span>
+                            <span className="h-2 flex-1 overflow-hidden rounded-full bg-muted-foreground/20">
+                                <span className="block h-full rounded-full bg-primary" style={{ width: `${(count / ratings.length) * 100}%` }} />
+                            </span>
+                            <span className="w-6 text-right tabular-nums text-muted-foreground">{count}</span>
+                        </li>
+                    );
+                })}
+            </ul>
+        </div>
+    );
+}
+
 /** Shows the review form to travellers who may review, and an explanation to everyone else. */
 function ReviewFormGate({ tourId, onSuccess }: { tourId: string; onSuccess: () => void }) {
     const { data, isLoading } = useQuery({
@@ -68,8 +100,8 @@ function ReviewFormGate({ tourId, onSuccess }: { tourId: string; onSuccess: () =
     if (isLoading) return null;
     if (data?.canReview) return <ReviewForm tourId={tourId} onSuccess={onSuccess} />;
     return (
-        <Card>
-            <CardContent className="pt-4 sm:pt-6 px-3 sm:px-6 text-sm text-muted-foreground">
+        <Card className="py-0">
+            <CardContent className="px-4 py-4 text-sm text-muted-foreground">
                 {data?.message ?? 'Only travellers who booked this tour can review it.'}
                 {data?.reason === 'not_signed_in' && (
                     <> <Link href="/auth/login" className="text-primary underline-offset-4 hover:underline">Sign in</Link></>
@@ -128,7 +160,7 @@ function ReviewForm({ tourId, onSuccess }: ReviewFormProps) {
             <CardContent className="pt-4 sm:pt-6 px-3 sm:px-6">
                 <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-4" aria-label="Submit a review">
                     <div>
-                        <label id="rating-label" className="text-xs sm:text-sm font-medium mb-2 block">Your Rating</label>
+                        <label id="rating-label" className="text-sm font-medium mb-2 block">Your Rating</label>
                         <div className="flex gap-1 sm:gap-2" role="radiogroup" aria-labelledby="rating-label" aria-required="true">
                             {[1, 2, 3, 4, 5].map((star) => (
                                 <button
@@ -147,7 +179,7 @@ function ReviewForm({ tourId, onSuccess }: ReviewFormProps) {
                                             'h-6 w-6 sm:h-8 sm:w-8 transition-colors',
                                             star <= (hoveredRating || rating)
                                                 ? 'fill-yellow-400 text-yellow-400'
-                                                : 'text-gray-300'
+                                                : 'text-muted-foreground/40'
                                         )}
                                         aria-hidden="true"
                                     />
@@ -157,7 +189,7 @@ function ReviewForm({ tourId, onSuccess }: ReviewFormProps) {
                     </div>
 
                     <div>
-                        <label htmlFor="comment" className="text-xs sm:text-sm font-medium mb-2 block">
+                        <label htmlFor="comment" className="text-sm font-medium mb-2 block">
                             Your Review
                         </label>
                         <Textarea
@@ -218,7 +250,7 @@ function ReviewCard({ review, tourId, onUpdate }: ReviewCardProps) {
             <div className="flex gap-3 sm:gap-4">
                 <Avatar className="h-8 w-8 sm:h-10 sm:w-10 shrink-0">
                     {userAvatar && <AvatarImage src={userAvatar} alt={`${userName}'s avatar`} />}
-                    <AvatarFallback className="text-xs sm:text-sm">{initials}</AvatarFallback>
+                    <AvatarFallback className="text-sm">{initials}</AvatarFallback>
                 </Avatar>
 
                 <div className="flex-1 space-y-2 sm:space-y-3 min-w-0">
@@ -239,13 +271,13 @@ function ReviewCard({ review, tourId, onUpdate }: ReviewCardProps) {
                                                 'h-3 w-3 sm:h-4 sm:w-4',
                                                 star <= review.rating
                                                     ? 'fill-yellow-400 text-yellow-400'
-                                                    : 'text-gray-300'
+                                                    : 'text-muted-foreground/40'
                                             )}
                                             aria-hidden="true"
                                         />
                                     ))}
                                 </div>
-                                <time className="text-xs sm:text-sm text-muted-foreground" dateTime={review.createdAt}>
+                                <time className="text-sm text-muted-foreground" dateTime={review.createdAt}>
                                     {new Date(review.createdAt).toLocaleDateString('en-US', {
                                         year: 'numeric',
                                         month: 'long',
@@ -256,7 +288,7 @@ function ReviewCard({ review, tourId, onUpdate }: ReviewCardProps) {
                         </div>
                     </div>
 
-                    <p className="text-xs sm:text-sm break-words">{review.comment}</p>
+                    <p className="break-words text-base">{review.comment}</p>
 
                     <div className="flex items-center gap-2 sm:gap-4 flex-wrap" role="group" aria-label="Review actions">
                         <Button
@@ -268,7 +300,7 @@ function ReviewCard({ review, tourId, onUpdate }: ReviewCardProps) {
                             aria-label={`Like review, ${review.likes || 0} likes`}
                         >
                             <ThumbsUp className="h-3 w-3 sm:h-4 sm:w-4" aria-hidden="true" />
-                            <span className="text-xs sm:text-sm" aria-hidden="true">{review.likes || 0}</span>
+                            <span className="text-sm" aria-hidden="true">{review.likes || 0}</span>
                         </Button>
 
                         {/* View count is tracked automatically server-side on read, not by clicking — see reviewController's getAllApprovedReviews. */}
@@ -277,7 +309,7 @@ function ReviewCard({ review, tourId, onUpdate }: ReviewCardProps) {
                             aria-label={`View count: ${review.views || 0}`}
                         >
                             <Eye className="h-3 w-3 sm:h-4 sm:w-4" aria-hidden="true" />
-                            <span className="text-xs sm:text-sm" aria-hidden="true">{review.views || 0}</span>
+                            <span className="text-sm" aria-hidden="true">{review.views || 0}</span>
                         </div>
 
                         <Button
@@ -289,7 +321,7 @@ function ReviewCard({ review, tourId, onUpdate }: ReviewCardProps) {
                             aria-expanded={showReplyForm}
                         >
                             <MessageCircle className="h-3 w-3 sm:h-4 sm:w-4" aria-hidden="true" />
-                            <span className="text-xs sm:text-sm">Reply</span>
+                            <span className="text-sm">Reply</span>
                         </Button>
                     </div>
 
@@ -377,14 +409,14 @@ function ReplyForm({ tourId, reviewId, onSuccess, onCancel }: ReplyFormProps) {
                 onChange={(e) => setComment(e.target.value)}
                 rows={3}
                 required
-                className="text-xs sm:text-sm"
+                className="text-sm"
             />
             <div className="flex gap-2 flex-wrap">
                 <Button
                     type="submit"
                     size="sm"
                     disabled={addReplyMutation.isPending}
-                    className="min-h-[44px] text-xs sm:text-sm"
+                    className="min-h-[44px] text-sm"
                 >
                     <Send className="h-3 w-3 sm:h-4 sm:w-4 mr-1" />
                     {addReplyMutation.isPending ? 'Sending...' : 'Send Reply'}
@@ -394,7 +426,7 @@ function ReplyForm({ tourId, reviewId, onSuccess, onCancel }: ReplyFormProps) {
                     size="sm"
                     variant="outline"
                     onClick={onCancel}
-                    className="min-h-[44px] text-xs sm:text-sm"
+                    className="min-h-[44px] text-sm"
                 >
                     Cancel
                 </Button>
