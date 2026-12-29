@@ -4,7 +4,7 @@ name: Publish the website to Cloudflare
 # built, so it is also rebuilt every 6 hours. A failed build changes nothing.
 on:
   push:
-    branches: [main, static-frontend]
+    branches: [main]
     paths: [frontend/**, shared/**, .github/workflows/website.yml]
   schedule:
     - cron: "17 */6 * * *"

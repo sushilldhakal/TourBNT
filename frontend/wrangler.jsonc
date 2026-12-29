@@ -3,6 +3,13 @@
   "account_id": "e7881e30da6c0f1721b16be130313702",
   "main": "cloudflare/worker.js",
   "compatibility_date": "2026-12-01",
+  // In Cloudflare, /api/*, /api-docs* and /.well-known/acme-challenge/* have their own routes without a Worker, so they
+  // go straight to the server and don't use up the free plan's 100,000 Worker runs a day.
+  "routes": [
+    { "pattern": "tourbnt.com/*", "zone_id": "6c647a0844b0a81e0373c121912eeef4" },
+    { "pattern": "www.tourbnt.com/*", "zone_id": "6c647a0844b0a81e0373c121912eeef4" }
+  ],
+  "workers_dev": true,
   "assets": { "directory": "./out", "binding": "ASSETS" },
   "vars": { "API_ORIGIN": "https://tourbnt.com" }
 }
