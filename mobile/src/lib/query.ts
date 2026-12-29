@@ -11,8 +11,8 @@ export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 60_000,
-      // Kept for a month, so a trip can be read in the mountains without a connection.
-      gcTime: 30 * DAY,
+      // Never dropped while the app runs, so all of it can be saved. (A number of days here can overflow the timer.)
+      gcTime: Infinity,
       // Phones often report "offline" wrongly; a request that fails says so itself.
       networkMode: 'always',
       retry: (count, error) => count < 2 && error instanceof ApiError && (error.status === 0 || error.status >= 500),
@@ -21,15 +21,19 @@ export const queryClient = new QueryClient({
   },
 });
 
-/** Prices and free places must be current, so they are never saved. */
-const NEVER_SAVED = new Set(['quote', 'availability', 'guestTrips']);
+/**
+ * What can be read without a connection: a traveller's own things and the front page. Tours and searches are left
+ * out because Android can't read back one saved value of more than 2 MB.
+ */
+const SAVED = new Set(['me', 'guestBooking', 'home', 'destinations', 'categories']);
 
 export const persistOptions: Omit<PersistQueryClientOptions, 'queryClient'> = {
   persister: createAsyncStoragePersister({ storage: AsyncStorage, key: 'query-cache' }),
   maxAge: 30 * DAY,
-  buster: '1',
+  buster: '2',
   dehydrateOptions: {
-    shouldDehydrateQuery: ({ state, queryKey }) => state.status === 'success' && !NEVER_SAVED.has(String(queryKey[0])),
+    shouldDehydrateQuery: ({ state, queryKey }) =>
+      state.data !== undefined && SAVED.has(String(queryKey[0])) && Date.now() - state.dataUpdatedAt < 30 * DAY,
   },
 };
 

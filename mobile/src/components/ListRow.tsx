@@ -11,6 +11,8 @@ interface Props {
   icon?: LucideIcon;
   image?: string | null;
   end?: ReactNode;
+  /** No line under the row: for a row alone in a card. */
+  plain?: boolean;
   /** A button of its own at the end of the row. */
   action?: ReactNode;
   unread?: boolean;
@@ -18,7 +20,7 @@ interface Props {
   onPress: () => void;
 }
 
-export function ListRow({ title, text, icon: Icon, image, end, action, unread, danger, onPress }: Props) {
+export function ListRow({ title, text, icon: Icon, image, end, action, plain, unread, danger, onPress }: Props) {
   const theme = useTheme();
   const row = (
     <Pressable
@@ -37,6 +39,6 @@ export function ListRow({ title, text, icon: Icon, image, end, action, unread, d
       {!end && !unread && !action && <ChevronRight size={20} color={theme.muted} />}
     </Pressable>
   );
-  const line = { borderBottomWidth: 1, borderColor: theme.line } as const;
+  const line = { borderBottomWidth: plain ? 0 : 1, borderColor: theme.line } as const;
   return action ? <View style={[line, { flexDirection: 'row', alignItems: 'center' }]}>{row}{action}</View> : <View style={line}>{row}</View>;
 }

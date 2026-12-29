@@ -1,8 +1,9 @@
 import { localIsoDate, parseIsoDate } from '@tourbnt/shared';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { Luggage, Search } from 'lucide-react-native';
+import { useEffect } from 'react';
 import { Pressable, View } from 'react-native';
 import * as Api from '@/api';
 import type { Booking } from '@/api/types';
@@ -33,22 +34,36 @@ function TripCard({ booking }: { booking: Booking }) {
   );
 }
 
+const isAhead = (b: Booking, today: string) => (b.status === 'pending' || b.status === 'confirmed') && (parseIsoDate(b.departureDate) ?? '') >= today;
+
+/** Loads the coming trips in full, so they open without a connection even if nobody looked at them before. */
+function useTripsOffline(bookings: Booking[] | undefined) {
+  const client = useQueryClient();
+  useEffect(() => {
+    const today = localIsoDate();
+    for (const { id } of bookings?.filter((b) => isAhead(b, today)).slice(0, 5) ?? []) {
+      void client.prefetchQuery({ queryKey: ['me', 'booking', id], queryFn: () => Api.getBooking(id) });
+      void client.prefetchQuery({ queryKey: ['me', 'booking', id, 'days'], queryFn: () => Api.getTripDays(id) });
+    }
+  }, [bookings, client]);
+}
+
 export default function Trips() {
   const { user, ready } = useSession();
   const bookings = useQuery({ queryKey: ['me', 'bookings'], queryFn: Api.getMyBookings, enabled: !!user });
   const guest = useQuery(guestTripsQuery);
+  useTripsOffline(bookings.data);
   if (!ready) return <Loading />;
 
   const today = localIsoDate();
-  const isAhead = (b: Booking) => (b.status === 'pending' || b.status === 'confirmed') && (parseIsoDate(b.departureDate) ?? '') >= today;
   return (
     <Screen top onRefresh={() => Promise.all([user && bookings.refetch(), guest.refetch()])}>
       <Text kind="title">Your trips</Text>
       {user ? (
         <QueryView query={bookings}>
           {(all) => {
-            const ahead = all.filter(isAhead).sort((a, b) => a.departureDate.localeCompare(b.departureDate));
-            const rest = all.filter((b) => !isAhead(b));
+            const ahead = all.filter((b) => isAhead(b, today)).sort((a, b) => a.departureDate.localeCompare(b.departureDate));
+            const rest = all.filter((b) => !isAhead(b, today));
             if (!all.length) return <Empty icon={Luggage} title="No trips yet" text="Booked tours show up here, also without a connection." action="Explore tours" onAction={() => router.navigate('/explore')} />;
             return (
               <View style={{ gap: space.m }}>

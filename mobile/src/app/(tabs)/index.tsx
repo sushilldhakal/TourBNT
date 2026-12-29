@@ -37,7 +37,7 @@ export default function Home() {
       {next && (
         <View style={{ paddingHorizontal: space.l }}>
           <Card style={{ paddingVertical: space.xs }}>
-            <ListRow icon={Luggage} title={next.tourTitle} text={`Your next trip leaves on ${day(next.departureDate)}`} onPress={() => router.push(`/booking/${next.id}`)} />
+            <ListRow plain icon={Luggage} title={next.tourTitle} text={`Your next trip leaves on ${day(next.departureDate)}`} onPress={() => router.push(`/booking/${next.id}`)} />
           </Card>
         </View>
       )}

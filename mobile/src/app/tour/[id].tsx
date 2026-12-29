@@ -207,6 +207,7 @@ export default function TourScreen() {
                 <Card>
                   {operator.data && (
                     <ListRow
+                      plain
                       icon={Building2}
                       title={operator.data.name}
                       text={operator.data.tourCount ? `Runs ${plural(operator.data.tourCount, 'tour')} on TourBNT` : 'Tour operator'}

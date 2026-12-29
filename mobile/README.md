@@ -44,7 +44,7 @@ npm run doctor
 
 - **Sign in** uses the API's httpOnly cookie, kept by the phone's own cookie store. The app never sees the token.
 - **Prices** on the booking screens always come from `POST /bookings/quote`. The app works out only the "from" price on cards.
-- **Offline**: answers are kept on the phone for 30 days and removed when you sign out.
+- **Offline**: trips, saved tours, messages and the front page are kept on the phone for 30 days. Personal things are removed when you sign out.
 
 ## Publish it
 
