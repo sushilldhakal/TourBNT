@@ -15,11 +15,13 @@ interface Answer {
 /** The website editor's AI help for one paragraph. */
 export function WritingHelp({ text, onReplace, onAdd, onClose }: { text: string; onReplace: (text: string) => void; onAdd: (text: string) => void; onClose: () => void }) {
   const [command, setCommand] = useState('');
+  // Another wish works on the last answer.
+  const [answer, setAnswer] = useState('');
   const ask = useMutation({
     mutationFn: async (option: (typeof WISHES)[number][0] | 'zap') =>
-      (await api.post<{ data: Answer }>('/ai/generate', { prompt: text, option, ...(option === 'zap' ? { command: command.trim() } : {}) })).data,
+      (await api.post<{ data: Answer }>('/ai/generate', { prompt: answer || text.trim() || command.trim(), option, ...(option === 'zap' ? { command: command.trim() } : {}) })).data,
+    onSuccess: (data) => setAnswer(data.completion.trim()),
   });
-  const answer = ask.data?.completion.trim();
   return (
     <Sheet
       open
