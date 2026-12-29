@@ -1,4 +1,5 @@
 'use client';
+import { descriptionText } from './descriptionText';
 import { useState } from "react";
 import dynamic from "next/dynamic";
 
@@ -36,7 +37,7 @@ const AddCategory = ({ onCategoryAdded }: { onCategoryAdded: (created?: unknown)
     });
 
     // Calculate description length for validation
-    const descriptionLength = JSON.stringify(descriptionContent).length;
+    const descriptionLength = descriptionText(descriptionContent).length;
     const maxDescriptionLength = 500;
     const remainingChars = maxDescriptionLength - descriptionLength;
 
@@ -91,15 +92,15 @@ const AddCategory = ({ onCategoryAdded }: { onCategoryAdded: (created?: unknown)
         // Validate description length (max 500 characters)
         // The description is stored as JSON string from NovelEditor
         const descriptionJson = JSON.stringify(descriptionContent);
-        if (descriptionJson.length > 500) {
+        if (descriptionLength > maxDescriptionLength) {
             toast({
                 title: 'Description too long',
-                description: `Description must be 500 characters or less. Your description is ${descriptionJson.length} characters. Please shorten it before submitting.`,
+                description: `Description must be 500 characters or less. Your description is ${descriptionLength} characters. Please shorten it before submitting.`,
                 variant: 'destructive',
             });
             form.setError('description', {
                 type: 'manual',
-                message: `Description is ${descriptionJson.length} characters. Maximum allowed is 500 characters. Please shorten it.`
+                message: `Description is ${descriptionLength} characters. Maximum allowed is 500 characters. Please shorten it.`
             });
             return;
         }
@@ -336,7 +337,7 @@ const AddCategory = ({ onCategoryAdded }: { onCategoryAdded: (created?: unknown)
                                                     <FileText className="h-4 w-4 text-primary" />
                                                     Description
                                                 </FormLabel>
-                                                <span className={`text-xs ${remainingChars < 0 ? 'text-destructive font-semibold' : remainingChars < 50 ? 'text-orange-500' : 'text-muted-foreground'}`}>
+                                                <span className={`text-xs ${remainingChars < 0 ? 'text-destructive font-semibold' : remainingChars < 50 ? 'text-warning' : 'text-muted-foreground'}`}>
                                                     {descriptionLength} / {maxDescriptionLength} characters
                                                     {remainingChars < 0 && ' (exceeds limit)'}
                                                 </span>

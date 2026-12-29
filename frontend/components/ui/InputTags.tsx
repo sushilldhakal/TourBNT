@@ -76,7 +76,8 @@ const InputTags = React.forwardRef<HTMLInputElement, InputTagsProps>(
                                 {item}
                                 <button
                                     type="button"
-                                    className="w-3 ml-2"
+                                    className="tap-area ml-1.5 inline-flex size-4 items-center justify-center"
+                                    aria-label={`Remove ${item}`}
                                     onClick={() => {
                                         onChange(value.filter((i: string) => i !== item));
                                     }}
@@ -85,7 +86,8 @@ const InputTags = React.forwardRef<HTMLInputElement, InputTagsProps>(
                                 </button>
                                 <button
                                     type="button"
-                                    className="w-3 ml-2"
+                                    className="tap-area ml-2 inline-flex size-4 items-center justify-center"
+                                    aria-label={`Edit ${item}`}
                                     onClick={() => {
                                         setPendingDataPoint(item);
                                         onChange(value.filter((i: string) => i !== item));

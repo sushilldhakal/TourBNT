@@ -4,7 +4,7 @@ import React, { useMemo, useState } from 'react';
 import { useCategoriesRoleBased, useApprovedCategories } from '@/lib/queries';
 import { useDestinationById, useDestinationsRoleBased } from '@/lib/queries/useDestinations';
 import { DestinationTypes } from '@/types/types';
-import { Paperclip, Trash2, Eye, HelpCircle, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Paperclip, Trash2, Eye, Map as MapIcon, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -277,7 +277,7 @@ export function TourBasicInfo() {
         <Card className="shadow-xs pt-0">
             <CardHeader className="border-b">
                 <div className="flex items-center gap-2">
-                    <HelpCircle className="h-5 w-5 text-primary" />
+                    <MapIcon className="h-5 w-5 text-primary" />
                     <CardTitle>Tour Overview</CardTitle>
                 </div>
                 <CardDescription>
@@ -488,7 +488,7 @@ export function TourBasicInfo() {
                 </div>
 
                 {/* Cover Image and PDF */}
-                <div className="grid grid-flow-col grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {/* Cover Image */}
                     <div className="w-full rounded-lg border bg-card text-card-foreground shadow-xs overflow-hidden">
                         <div className="flex flex-col min-h-20 space-y-1.5 p-6 relative">
@@ -516,9 +516,9 @@ export function TourBasicInfo() {
                             ) : (
                                 <Dialog open={imageDialogOpen} onOpenChange={setImageDialogOpen}>
                                     <DialogTrigger asChild>
-                                        <Button variant="outline" className="mt-2">
+                                        <Button type="button" variant="outline" className="mt-2 w-full">
                                             <Paperclip className="h-4 w-4 mr-2" />
-                                            Choose Image
+                                            Choose image
                                         </Button>
                                     </DialogTrigger>
                                     <DialogContent className="!w-[80vw] !max-w-[80vw] sm:!max-w-[80vw] left-1/2 -translate-x-1/2 max-h-[90vh] p-0">
@@ -671,6 +671,7 @@ export function TourBasicInfo() {
                                 render={({ field }) => (
                                     <Switch
                                         id="enquiry-switch"
+                                        aria-label="Take enquiries for this tour"
                                         checked={field.value ?? true}
                                         onCheckedChange={field.onChange}
                                     />

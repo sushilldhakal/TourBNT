@@ -59,13 +59,11 @@ function Listing({ p }: { p: PartnerSummary }) {
                 </div>
             ) : (
                 <>
-                    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+                    <div className={`grid grid-cols-2 gap-3 lg:gap-4 ${cfg.inventory ? 'lg:grid-cols-3' : 'lg:grid-cols-5'}`}>
                         <StatCard icon={Inbox} label="Awaiting your response" value={awaiting} href={cfg.href} tone={awaiting ? 'warn' : undefined} hint={`${cfg.requests.toLowerCase()} · ${p.requests.pending} new, ${p.requests.countered} countered`} />
                         <StatCard icon={PauseCircle} label="On hold" value={p.requests.held} href={cfg.href} hint="Confirm before the hold expires" tone={p.requests.held ? 'warn' : undefined} />
                         <StatCard icon={CheckCircle2} label="Confirmed" value={p.requests.confirmed} hint={`${p.requests.upcomingConfirmed} in the next 30 days`} tone="good" />
                         <StatCard icon={Clock} label="Declined / expired" value={problems} tone={problems ? 'bad' : undefined} />
-                    </div>
-                    <div className={`grid gap-3 lg:gap-4 ${cfg.inventory ? 'grid-cols-2' : ''}`}>
                         {cfg.inventory && <StatCard icon={cfg.inventory.icon} label={cfg.inventory.label} value={num(p.inventory.totalUnits)} href={cfg.href} hint={`${p.inventory.types} ${p.inventory.types === 1 ? 'type' : 'types'} configured`} />}
                         <StatCard icon={Star} label="Rating" value={p.reviewCount ? `${p.averageRating} / 5` : '—'} hint={`${p.reviewCount} review${p.reviewCount === 1 ? '' : 's'}${p.pendingReviews ? ` · ${p.pendingReviews} to moderate` : ''}`} />
                     </div>

@@ -275,7 +275,7 @@ export default function ApplicationsPage() {
                                                 <Button size="sm" onClick={() => approve.mutate(c)} disabled={approve.isPending}>Approve</Button>
                                             )}
                                             {c.status !== 'rejected' && (
-                                                <Button size="sm" variant="destructive" onClick={() => setRejectTarget(c)}>Reject</Button>
+                                                <Button size="sm" variant="outline" className="border-destructive/50 text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => setRejectTarget(c)}>Reject</Button>
                                             )}
                                         </div>
                                     </div>

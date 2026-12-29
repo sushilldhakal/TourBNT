@@ -1,4 +1,5 @@
 'use client';
+import { descriptionText } from './descriptionText';
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { useForm } from "react-hook-form";
@@ -51,9 +52,7 @@ export const EditCategoryDialog = ({ categoryId, open, onOpenChange, onSuccess }
     const [descriptionContent, setDescriptionContent] = useState<DescriptionContent | string>('');
 
     // Calculate description length for validation
-    const descriptionLength = typeof descriptionContent === 'string'
-        ? descriptionContent.length
-        : JSON.stringify(descriptionContent).length;
+    const descriptionLength = descriptionText(descriptionContent).length;
     const maxDescriptionLength = 500;
     const remainingChars = maxDescriptionLength - descriptionLength;
 
@@ -127,15 +126,15 @@ export const EditCategoryDialog = ({ categoryId, open, onOpenChange, onSuccess }
 
         // Validate description length (max 500 characters)
         const descriptionJson = JSON.stringify(descriptionContent);
-        if (descriptionJson.length > 500) {
+        if (descriptionLength > maxDescriptionLength) {
             toast({
                 title: 'Description too long',
-                description: `Description must be 500 characters or less. Your description is ${descriptionJson.length} characters. Please shorten it before submitting.`,
+                description: `Description must be 500 characters or less. Your description is ${descriptionLength} characters. Please shorten it before submitting.`,
                 variant: 'destructive',
             });
             form.setError('description', {
                 type: 'manual',
-                message: `Description is ${descriptionJson.length} characters. Maximum allowed is 500 characters. Please shorten it.`
+                message: `Description is ${descriptionLength} characters. Maximum allowed is 500 characters. Please shorten it.`
             });
             return;
         }
@@ -272,7 +271,7 @@ export const EditCategoryDialog = ({ categoryId, open, onOpenChange, onSuccess }
                                                     {field.value ? (
                                                         <div className="relative rounded-lg overflow-hidden aspect-[4/3] group">
                                                             <Image
-                                                                src={field.value as string || "/placeholder.svg"}
+                                                                src={field.value as string}
                                                                 alt={form.getValues('name') || 'Category cover'}
                                                                 fill
                                                                 className="object-cover transition-transform group-hover:scale-105"
@@ -414,7 +413,7 @@ export const EditCategoryDialog = ({ categoryId, open, onOpenChange, onSuccess }
                                                         Description
                                                     </FormLabel>
                                                     <span 
-                                                        className={`text-xs font-medium ${remainingChars < 0 ? 'text-destructive' : remainingChars < 50 ? 'text-orange-500' : 'text-muted-foreground'}`}
+                                                        className={`text-xs font-medium ${remainingChars < 0 ? 'text-destructive' : remainingChars < 50 ? 'text-warning' : 'text-muted-foreground'}`}
                                                         role="status"
                                                         aria-live="polite"
                                                     >

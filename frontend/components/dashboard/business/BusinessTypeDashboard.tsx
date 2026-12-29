@@ -291,7 +291,7 @@ function ProfileTab({ business }: { business: BusinessPartner }) {
         <Card>
             <CardHeader><CardTitle>Business Profile</CardTitle></CardHeader>
             <CardContent>
-                <form onSubmit={handleSubmit} className="space-y-4 max-w-xl">
+                <form onSubmit={handleSubmit} className="space-y-4">
                     <div>
                         <label className="block text-sm font-medium mb-1">Name</label>
                         <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
@@ -351,7 +351,7 @@ function ProfileTab({ business }: { business: BusinessPartner }) {
                         <p className="text-sm text-muted-foreground mt-1">
                             {business.type === 'guesthouse'
                                 ? 'A guesthouse is in one destination. Tour operators can only pick you for days in this destination.'
-                                : 'The destination you\'re based in — e.g. a Srinagar restaurant sets Srinagar here, the same destination tours tag when they include you.'}
+                                : 'The destination you\'re based in — e.g. a Pokhara restaurant sets Pokhara here, the same destination tours tag when they include you.'}
                         </p>
                     </div>
                     {multiDestination && (

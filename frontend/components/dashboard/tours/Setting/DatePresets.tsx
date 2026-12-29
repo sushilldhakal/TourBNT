@@ -316,7 +316,7 @@ export function DatePresets() {
                   <div className="flex gap-1">
                     <Button
                       variant="ghost"
-                      size="icon"
+                      size="icon" aria-label="Edit preset"
                       className="h-8 w-8"
                       onClick={() => handleOpenEditDialog(preset)}
                     >
@@ -324,7 +324,7 @@ export function DatePresets() {
                     </Button>
                     <Button
                       variant="ghost"
-                      size="icon"
+                      size="icon" aria-label="Duplicate preset"
                       className="h-8 w-8"
                       onClick={() => duplicateMutation.mutate(presetId(preset))}
                     >
@@ -332,7 +332,7 @@ export function DatePresets() {
                     </Button>
                     <Button
                       variant="ghost"
-                      size="icon"
+                      size="icon" aria-label="Delete preset"
                       className="h-8 w-8 text-destructive hover:text-destructive"
                       onClick={() => {
                         if (confirm('Delete this preset?')) {

@@ -28,6 +28,7 @@ import { updateMyProfile, changeMyPassword, uploadMyAvatar } from '@/lib/api/use
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
+import { StatusBadge } from '@/components/dashboard/home/HomeShared';
 import { Gallery } from '@/components/dashboard/gallery/Gallery';
 import { DashboardCardHeader } from '@/components/dashboard/layout/CardHeader';
 import type { ProfileFormData, PasswordFormData } from '@/types/app';
@@ -330,7 +331,7 @@ export function ProfilePage() {
                                     <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6">
                                         <div className="relative shrink-0">
                                             <Avatar className="h-24 w-24 border-4 border-background shadow-lg">
-                                                <AvatarImage src={user?.avatar || "/placeholder.svg"} alt={user?.name} />
+                                                <AvatarImage src={user?.avatar || undefined} alt={user?.name} />
                                                 <AvatarFallback className="text-xl font-semibold">{getInitials(user?.name || 'U')}</AvatarFallback>
                                             </Avatar>
                                             {isUploadingAvatar && (
@@ -474,9 +475,10 @@ export function ProfilePage() {
                                                 <CardTitle>Company Information</CardTitle>
                                                 <CardDescription>Submitted with your seller application. Contact an administrator to change these details.</CardDescription>
                                             </div>
-                                            <Badge variant={sellerInfo.rejectionReason ? 'destructive' : sellerInfo.isApproved ? 'default' : 'secondary'}>
-                                                {sellerInfo.rejectionReason ? 'Rejected' : sellerInfo.isApproved ? 'Approved' : 'Pending review'}
-                                            </Badge>
+                                            <StatusBadge
+                                                status={sellerInfo.rejectionReason ? 'rejected' : sellerInfo.isApproved ? 'approved' : 'pending'}
+                                                label={sellerInfo.rejectionReason ? 'Rejected' : sellerInfo.isApproved ? 'Approved' : 'Pending review'}
+                                            />
                                         </div>
                                     </CardHeader>
                                     <CardContent className="space-y-8">

@@ -17,7 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { toast } from '@/components/ui/use-toast';
-import { Loader2, Save, ArrowLeft, Trash2, Paperclip } from 'lucide-react';
+import { Loader2, Save, ArrowLeft, Trash2, Image as ImageIcon } from 'lucide-react';
 import { DashboardCardHeader } from '@/components/dashboard/layout/CardHeader';
 import Link from 'next/link';
 import { addPost } from '@/lib/api/posts';
@@ -276,7 +276,7 @@ export default function AddPostPage() {
                                 name="image"
                                 render={({ field }) => (
                                     <FormItem>
-                                        <FormLabel>Cover Image</FormLabel>
+                                        <FormLabel>Cover image</FormLabel>
                                         {field.value ? (
                                             <div className="mt-2 relative">
                                                 <Link href={field.value} target="_blank" rel="noopener noreferrer">
@@ -291,7 +291,8 @@ export default function AddPostPage() {
                                                 <button
                                                     type="button"
                                                     onClick={() => handleRemoveImage(field.onChange)}
-                                                    className="absolute top-1 right-1 mt-2 text-destructive hover:underline"
+                                                    aria-label="Remove image"
+                                                    className="absolute right-2 top-2 rounded-full bg-destructive p-2 text-destructive-foreground"
                                                 >
                                                     <Trash2 className="h-4 w-4" />
                                                 </button>
@@ -299,14 +300,15 @@ export default function AddPostPage() {
                                         ) : (
                                             <Dialog open={imageDialogOpen} onOpenChange={setImageDialogOpen}>
                                                 <DialogTrigger asChild>
-                                                    <Button
-                                                        type="button"
-                                                        variant="outline"
-                                                        className="w-full"
-                                                    >
-                                                        <Paperclip className="h-4 w-4" />
-                                                        Choose image
-                                                    </Button>
+                                                    <button type="button" className="mt-2 w-full aspect-[4/3] rounded-lg border-2 border-dashed border-muted-foreground/25 hover:border-primary/50 hover:bg-muted/50 transition-colors flex flex-col items-center justify-center gap-3 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60">
+                                                        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-muted">
+                                                            <ImageIcon className="h-6 w-6 text-muted-foreground" aria-hidden="true" />
+                                                        </span>
+                                                        <span className="text-center">
+                                                            <span className="block text-sm font-medium text-foreground">Choose image</span>
+                                                            <span className="block text-xs text-muted-foreground">Click to browse gallery</span>
+                                                        </span>
+                                                    </button>
                                                 </DialogTrigger>
                                                 <DialogContent className="max-w-[90%] max-h-[90%] overflow-auto">
                                                     <DialogHeader>

@@ -125,6 +125,7 @@ const TourFaqs = () => {
                                 </Button>
                             )}
                             <Button
+                                variant={isAddFaqOpen ? 'outline' : 'default'}
                                 onClick={() => setIsAddFaqOpen(!isAddFaqOpen)}
                                 className="flex items-center gap-2"
                             >
@@ -203,6 +204,7 @@ const TourFaqs = () => {
                                             <tr className="border-b bg-muted/50">
                                                 <th className="p-4 w-12">
                                                     <Checkbox
+                                                        aria-label="Select all questions"
                                                         checked={filteredFaqs.length > 0 && selectedFaqs.size === filteredFaqs.length}
                                                         onCheckedChange={handleSelectAll}
                                                     />

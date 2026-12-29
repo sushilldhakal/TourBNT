@@ -242,6 +242,7 @@ export function SettingsPage() {
                                     size="sm"
                                     className="absolute right-0 top-0 h-full px-3"
                                     onClick={() => toggleVisibility(name)}
+                                    aria-label={isVisible ? 'Hide key' : 'Show key'}
                                     disabled={isLoading}
                                 >
                                     {isLoading ? (

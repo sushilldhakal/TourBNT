@@ -143,7 +143,7 @@ export default function AdsAdminPage() {
                                     </Button>
                                 )}
                                 {ad.approvalStatus !== 'rejected' && (
-                                    <Button size="sm" variant="destructive" onClick={() => setRejectTarget(ad)}>Reject</Button>
+                                    <Button size="sm" variant="outline" className="border-destructive/50 text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => setRejectTarget(ad)}>Reject</Button>
                                 )}
                                 <Button size="sm" variant="outline" onClick={() => setWhereTarget(ad)}>Where it shows</Button>
                                 <Button size="sm" variant="ghost" onClick={() => setStatsTarget(ad)}>View stats</Button>

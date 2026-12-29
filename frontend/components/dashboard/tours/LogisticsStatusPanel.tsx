@@ -93,9 +93,9 @@ export function ReplaceSupplierPopover({ row, tourDestinationId, onReplace }: { 
                     <Repeat2 className="h-3.5 w-3.5" /> Replace
                 </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-96 p-3 space-y-2" align="end">
+            <PopoverContent className="w-96 max-w-[calc(100vw-1.5rem)] p-3 space-y-2" align="end" collisionPadding={12}>
                 <div className="flex items-center justify-between gap-2">
-                    <p className="text-sm font-medium capitalize">Choose a replacement</p>
+                    <p className="text-sm font-medium">Choose a replacement</p>
                     {tourDestinationId && (
                         <div className="inline-flex rounded-md border p-0.5 text-xs">
                             <button type="button" className={`px-2 py-0.5 rounded ${areaOnly ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}`} onClick={() => setAreaOnly(true)}>Tour area</button>
@@ -131,7 +131,7 @@ export function ReplaceSupplierPopover({ row, tourDestinationId, onReplace }: { 
                         ))
                     )}
                 </div>
-                <p className="text-[11px] text-muted-foreground">{results.length} {noun}{areaOnly ? ' in this tour\'s area' : ''}</p>
+                <p className="text-xs text-muted-foreground">{results.length} found{areaOnly ? ' in this tour\'s area' : ''}</p>
             </PopoverContent>
         </Popover>
     );

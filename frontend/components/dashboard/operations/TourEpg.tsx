@@ -78,12 +78,12 @@ const FILTERS: { id: EpgStatusFilter; label: string }[] = [
 ];
 
 const STATUS_STYLE: Record<EpgOperationalStatus, { label: string; dot: string; text: string; cell: string }> = {
-    running: { label: 'Running', dot: 'bg-emerald-500', text: 'text-emerald-700 dark:text-emerald-300', cell: 'border-emerald-600/30 bg-emerald-500/10' },
-    upcoming: { label: 'Upcoming', dot: 'bg-sky-500', text: 'text-sky-700 dark:text-sky-300', cell: 'border-sky-600/30 bg-sky-500/10' },
-    completed: { label: 'Completed', dot: 'bg-muted-foreground', text: 'text-muted-foreground', cell: 'border-border bg-muted/50' },
-    cancelled: { label: 'Cancelled', dot: 'bg-rose-500', text: 'text-rose-700 dark:text-rose-300', cell: 'border-rose-600/30 bg-rose-500/10 opacity-70' },
-    delayed: { label: 'Delayed', dot: 'bg-amber-500', text: 'text-amber-700 dark:text-amber-300', cell: 'border-amber-600/40 bg-amber-500/10' },
-    attention: { label: 'Attention', dot: 'bg-red-500', text: 'text-red-700 dark:text-red-300', cell: 'border-red-600/40 bg-red-500/10' },
+    running: { label: 'Running', dot: 'bg-emerald-500', text: 'text-emerald-700 dark:text-emerald-300', cell: 'border-emerald-600/30 bg-emerald-50 dark:bg-emerald-950' },
+    upcoming: { label: 'Upcoming', dot: 'bg-sky-500', text: 'text-sky-700 dark:text-sky-300', cell: 'border-sky-600/30 bg-sky-50 dark:bg-sky-950' },
+    completed: { label: 'Completed', dot: 'bg-muted-foreground', text: 'text-muted-foreground', cell: 'border-border bg-muted' },
+    cancelled: { label: 'Cancelled', dot: 'bg-rose-500', text: 'text-rose-700 dark:text-rose-300', cell: 'border-rose-600/30 bg-rose-50 dark:bg-rose-950 opacity-70' },
+    delayed: { label: 'Delayed', dot: 'bg-amber-500', text: 'text-amber-700 dark:text-amber-300', cell: 'border-amber-600/40 bg-amber-50 dark:bg-amber-950' },
+    attention: { label: 'Attention', dot: 'bg-red-500', text: 'text-red-700 dark:text-red-300', cell: 'border-red-600/40 bg-red-50 dark:bg-red-950' },
 };
 
 /** Everyone who may open the timeline: operators see tours, businesses see their own services. */
@@ -98,12 +98,12 @@ const SERVICE_ROLE: Record<string, { label: string; Icon: typeof Bed }> = {
 };
 
 const SERVICE_STATUS: Record<string, { label: string; dot: string; cell: string }> = {
-    confirmed: { label: 'Confirmed', dot: 'bg-emerald-500', cell: 'border-emerald-600/30 bg-emerald-500/10' },
-    held: { label: 'Held', dot: 'bg-sky-500', cell: 'border-sky-600/30 bg-sky-500/10' },
-    pending: { label: 'Needs reply', dot: 'bg-amber-500', cell: 'border-amber-600/40 bg-amber-500/10' },
-    countered: { label: 'Countered', dot: 'bg-amber-500', cell: 'border-amber-600/40 bg-amber-500/10' },
-    declined: { label: 'Declined', dot: 'bg-red-500', cell: 'border-red-600/40 bg-red-500/10' },
-    expired: { label: 'Expired', dot: 'bg-red-500', cell: 'border-red-600/40 bg-red-500/10' },
+    confirmed: { label: 'Confirmed', dot: 'bg-emerald-500', cell: 'border-emerald-600/30 bg-emerald-50 dark:bg-emerald-950' },
+    held: { label: 'Held', dot: 'bg-sky-500', cell: 'border-sky-600/30 bg-sky-50 dark:bg-sky-950' },
+    pending: { label: 'Needs reply', dot: 'bg-amber-500', cell: 'border-amber-600/40 bg-amber-50 dark:bg-amber-950' },
+    countered: { label: 'Countered', dot: 'bg-amber-500', cell: 'border-amber-600/40 bg-amber-50 dark:bg-amber-950' },
+    declined: { label: 'Declined', dot: 'bg-red-500', cell: 'border-red-600/40 bg-red-50 dark:bg-red-950' },
+    expired: { label: 'Expired', dot: 'bg-red-500', cell: 'border-red-600/40 bg-red-50 dark:bg-red-950' },
 };
 
 const serviceStatus = (status: string) => SERVICE_STATUS[status] ?? SERVICE_STATUS.pending;
@@ -145,10 +145,10 @@ function dayProblem(day: EpgDay): 'attention' | 'waiting' | null {
 const ROW_HEADER = 248;
 const HEADER_H = 52;
 const COL = { detailed: 176, compact: 112 } as const;
-const ROW = { detailed: 112, compact: 60 } as const;
-const PARTNER_ROW = { detailed: 140, compact: 72 } as const;
+const ROW = { detailed: 124, compact: 68 } as const;
+const PARTNER_ROW = { detailed: 148, compact: 80 } as const;
 
-const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 function dateParts(iso: string) {
@@ -187,10 +187,10 @@ function DayCell({ day, status, today, density, onOpen }: { day: EpgDay; status:
         <button
             type="button"
             onClick={onOpen}
-            aria-label={`Day ${day.dayNumber}, ${dateParts(day.date).month} ${dateParts(day.date).day}${day.destination ? `, ${day.destination}` : ''}.${issueSummary ? ` ${issueSummary}.` : ''} Open details.`}
+            aria-label={`Day ${day.dayNumber}, ${dateParts(day.date).day} ${dateParts(day.date).month}${day.destination ? `, ${day.destination}` : ''}.${issueSummary ? ` ${issueSummary}.` : ''} Open details.`}
             title={`Day ${day.dayNumber}${day.destination ? `, ${day.destination}` : ''}.${issueSummary ? ` ${issueSummary}.` : ''} Open details.`}
             className={cn(
-                'flex h-full w-full flex-col overflow-hidden rounded-md border px-1.5 py-1 text-left transition-colors hover:ring-2 hover:ring-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+                'relative z-[1] flex h-full w-full flex-col overflow-hidden rounded-md border px-1.5 py-1 text-left transition-colors hover:ring-2 hover:ring-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
                 style.cell,
                 isNow && 'ring-1 ring-rose-500',
             )}
@@ -198,28 +198,27 @@ function DayCell({ day, status, today, density, onOpen }: { day: EpgDay; status:
             {density === 'detailed' ? (
                 <>
                     <div className="flex items-center justify-between gap-1">
-                        <span className="text-[10px] font-semibold tracking-wide">DAY {day.dayNumber}</span>
-                        {isNow && <span className="text-[9px] font-bold uppercase text-rose-600 dark:text-rose-300">Now</span>}
+                        <span className="text-xs font-semibold tracking-wide">DAY {day.dayNumber}</span>
                     </div>
                     <span className="truncate text-xs font-semibold leading-tight">{day.destination || 'Open itinerary'}</span>
                     {day.accommodation && (
-                        <span className="mt-0.5 flex items-center gap-1 truncate text-[10px] text-muted-foreground">
+                        <span className="mt-0.5 flex items-center gap-1 truncate text-xs text-muted-foreground">
                             <Bed className="h-3 w-3 shrink-0" aria-hidden /> {day.accommodation}
                         </span>
                     )}
                     {day.guide && (
-                        <span className="flex items-center gap-1 truncate text-[10px] text-muted-foreground">
+                        <span className="flex items-center gap-1 truncate text-xs text-muted-foreground">
                             <UserRound className="h-3 w-3 shrink-0" aria-hidden /> {day.guide}
                         </span>
                     )}
                     {motion && (
-                        <span className="flex items-center gap-1 truncate text-[10px] text-muted-foreground">
+                        <span className="flex items-center gap-1 truncate text-xs text-muted-foreground">
                             <TransportGlyph kind={day.transportKind} label={motionLabel} />
                             <span className="truncate">{motionLabel}</span>
                         </span>
                     )}
                     {issues.length > 0 && (
-                        <span className={cn('mt-auto flex items-center gap-1 truncate pt-0.5 text-[10px] font-medium', style.text)}>
+                        <span className={cn('mt-auto flex items-center gap-1 truncate pt-0.5 text-xs font-medium', style.text)}>
                             <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden />
                             <span className="truncate">{issueText(issues[0])}{issues.length > 1 ? ` +${issues.length - 1}` : ''}</span>
                         </span>
@@ -227,7 +226,7 @@ function DayCell({ day, status, today, density, onOpen }: { day: EpgDay; status:
                 </>
             ) : (
                 <>
-                    <span className="truncate text-[11px] font-semibold leading-tight">D{day.dayNumber} · {day.destination || 'Day'}</span>
+                    <span className="truncate text-xs font-semibold leading-tight">D{day.dayNumber} · {day.destination || 'Day'}</span>
                     <span className="mt-1 flex items-center gap-1.5 text-muted-foreground">
                         {day.accommodation && <Bed className="h-3 w-3" aria-label="Accommodation" />}
                         {day.guide && <UserRound className="h-3 w-3" aria-label="Guide" />}
@@ -252,19 +251,18 @@ function PartnerDayCell({ day, status, today, density, onOpen }: { day: EpgDay; 
         <button
             type="button"
             onClick={onOpen}
-            aria-label={`Day ${day.dayNumber}, ${dateParts(day.date).month} ${dateParts(day.date).day}${day.destination ? `, ${day.destination}` : ''}. Open details.`}
-            className={cn('flex h-full w-full flex-col gap-0.5 overflow-hidden rounded-md border px-1.5 py-1 text-left transition-colors hover:ring-2 hover:ring-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary', services.length ? cell : 'border-dashed bg-transparent opacity-70', isNow && 'ring-1 ring-rose-500')}
+            aria-label={`Day ${day.dayNumber}, ${dateParts(day.date).day} ${dateParts(day.date).month}${day.destination ? `, ${day.destination}` : ''}. Open details.`}
+            className={cn('relative z-[1] flex h-full w-full flex-col gap-0.5 overflow-hidden rounded-md border px-1.5 py-1 text-left transition-colors hover:ring-2 hover:ring-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary', services.length ? cell : 'border-dashed bg-transparent opacity-70', isNow && 'ring-1 ring-rose-500')}
             title={`Day ${day.dayNumber}${day.destination ? `, ${day.destination}` : ''}${services.length ? '' : '. Nothing asked of you today.'}`}
         >
             <div className="flex items-center justify-between gap-1">
-                <span className="truncate text-[11px] font-semibold leading-tight">D{day.dayNumber} · {day.destination || 'Day'}</span>
-                {isNow && density === 'detailed' && <span className="text-[9px] font-bold uppercase text-rose-600 dark:text-rose-300">Now</span>}
+                <span className="truncate text-xs font-semibold leading-tight">D{day.dayNumber} · {day.destination || 'Day'}</span>
             </div>
             {services.map((service) => {
                 const meta = SERVICE_ROLE[service.role] ?? SERVICE_ROLE.other;
                 const state = serviceStatus(service.status);
                 return density === 'detailed' ? (
-                    <div key={service.requestId} className="min-w-0 text-[10px] leading-tight">
+                    <div key={service.requestId} className="min-w-0 text-xs leading-tight">
                         <span className="flex items-center gap-1 font-medium">
                             <meta.Icon className="h-3 w-3 shrink-0" aria-hidden />
                             <span className="truncate">{service.partnerName || meta.label}</span>
@@ -274,7 +272,7 @@ function PartnerDayCell({ day, status, today, density, onOpen }: { day: EpgDay; 
                         <span className="block truncate text-muted-foreground">{serviceDetail(service)}</span>
                     </div>
                 ) : (
-                    <span key={service.requestId} className="flex items-center gap-1 text-[10px] text-muted-foreground" title={`${service.partnerName} · ${state.label} · ${serviceDetail(service)}`}>
+                    <span key={service.requestId} className="flex items-center gap-1 text-xs text-muted-foreground" title={`${service.partnerName} · ${state.label} · ${serviceDetail(service)}`}>
                         <meta.Icon className="h-3 w-3 shrink-0" aria-label={meta.label} />
                         <span className={cn('h-1.5 w-1.5 rounded-full', state.dot)} aria-hidden />
                         {service.headcount > 0 && <span>{service.headcount}</span>}
@@ -299,14 +297,14 @@ function PartnerRowHeader({ row, today }: { row: EpgDeparture; today: string }) 
                 <span className={cn('h-2 w-2 shrink-0 rounded-full', style.dot)} aria-hidden />
                 <span className="truncate text-sm font-semibold">{row.title}</span>
             </span>
-            <span className="truncate text-[11px] text-muted-foreground">
+            <span className="truncate text-xs text-muted-foreground">
                 {row.code}{row.departureLabel && row.departureLabel !== row.code ? ` · ${row.departureLabel}` : ''}
-                {' · '}{dateParts(row.startDate).month} {dateParts(row.startDate).day}–{dateParts(row.endDate).month} {dateParts(row.endDate).day}
+                {' · '}{dateParts(row.startDate).day} {dateParts(row.startDate).month}–{dateParts(row.endDate).day} {dateParts(row.endDate).month}
             </span>
-            <span className="truncate text-[11px] text-muted-foreground">
+            <span className="truncate text-xs text-muted-foreground">
                 {row.guestCount} guest{row.guestCount === 1 ? '' : 's'} in group
             </span>
-            <span className={cn('truncate text-[11px] font-medium', style.text)}>
+            <span className={cn('truncate text-xs font-medium', style.text)}>
                 {todayCount > 0 ? `${todayCount} service${todayCount === 1 ? '' : 's'} today` : `${services.length} service${services.length === 1 ? '' : 's'} in view`}
                 {row.issues.length ? ` · ${row.issues[0]}` : ''}
             </span>
@@ -323,9 +321,9 @@ function PartnerMobileCard({ row, today, onOpenDay }: { row: EpgDeparture; today
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                     <p className="truncate text-sm font-semibold">{row.title}</p>
-                    <p className="text-[11px] text-muted-foreground">{row.code} · {row.guestCount} guests in group</p>
+                    <p className="text-xs text-muted-foreground">{row.code} · {row.guestCount} guest{row.guestCount === 1 ? '' : 's'} in group</p>
                 </div>
-                <span className={cn('inline-flex items-center gap-1 text-[11px] font-medium', style.text)}>
+                <span className={cn('inline-flex items-center gap-1 text-xs font-medium', style.text)}>
                     <span className={cn('h-1.5 w-1.5 rounded-full', style.dot)} />
                     {style.label}
                 </span>
@@ -335,7 +333,7 @@ function PartnerMobileCard({ row, today, onOpenDay }: { row: EpgDeparture; today
                     <li key={day.date}>
                       <button type="button" onClick={() => onOpenDay(day)} className={cn('w-full rounded-md border px-2 py-1.5 text-left hover:bg-muted/50', day.date === today && 'border-rose-500')}>
                         <p className="text-xs font-semibold">
-                            {day.date === today ? 'Today' : `${dateParts(day.date).weekday} ${dateParts(day.date).month} ${dateParts(day.date).day}`} · D{day.dayNumber}{day.destination ? ` · ${day.destination}` : ''}
+                            {day.date === today ? 'Today' : `${dateParts(day.date).weekday} ${dateParts(day.date).day} ${dateParts(day.date).month}`} · D{day.dayNumber}{day.destination ? ` · ${day.destination}` : ''}
                         </p>
                         {(day.services ?? []).map((service) => {
                             const meta = SERVICE_ROLE[service.role] ?? SERVICE_ROLE.other;
@@ -364,8 +362,8 @@ function RowHeader({ row, today }: { row: EpgDeparture; today: string }) {
     const progress = onRoad
         ? `Day ${row.currentDay}/${row.totalDays}`
         : row.startDate > today
-            ? `Starts ${dateParts(row.startDate).month} ${dateParts(row.startDate).day}`
-            : `Finished ${dateParts(row.endDate).month} ${dateParts(row.endDate).day}`;
+            ? `Starts ${dateParts(row.startDate).day} ${dateParts(row.startDate).month}`
+            : `Finished ${dateParts(row.endDate).day} ${dateParts(row.endDate).month}`;
     return (
         <Link
             href={`/dashboard/tours/edit/${row.tourId}#overview`}
@@ -377,14 +375,14 @@ function RowHeader({ row, today }: { row: EpgDeparture; today: string }) {
                 <span className={cn('h-2 w-2 shrink-0 rounded-full', style.dot)} aria-hidden />
                 <span className="truncate text-sm font-semibold">{row.title}</span>
             </span>
-            <span className="truncate text-[11px] text-muted-foreground">
+            <span className="truncate text-xs text-muted-foreground">
                 {row.code}
                 {row.departureLabel && row.departureLabel !== row.code ? ` · ${row.departureLabel}` : ''}
                 {' · '}
                 {row.guestCount} guest{row.guestCount === 1 ? '' : 's'}
                 {row.capacity != null ? ` / ${row.capacity}` : ''}
             </span>
-            <span className={cn('truncate text-[11px] font-medium', style.text)}>
+            <span className={cn('truncate text-xs font-medium', style.text)}>
                 {style.label} · {progress}
                 {place ? ` · ${place}` : ''}
                 {row.guideName ? ` · ${row.guideName}` : ''}
@@ -403,9 +401,9 @@ function MobileCard({ row, today, onOpenDay }: { row: EpgDeparture; today: strin
                     <Link href={`/dashboard/tours/edit/${row.tourId}#overview`} className="truncate text-sm font-semibold hover:underline">
                         {row.title}
                     </Link>
-                    <p className="text-[11px] text-muted-foreground">{row.code} · {row.guestCount} guests</p>
+                    <p className="text-xs text-muted-foreground">{row.code} · {row.guestCount} guest{row.guestCount === 1 ? '' : 's'}</p>
                 </div>
-                <span className={cn('inline-flex items-center gap-1 text-[11px] font-medium', style.text)}>
+                <span className={cn('inline-flex items-center gap-1 text-xs font-medium', style.text)}>
                     <span className={cn('h-1.5 w-1.5 rounded-full', style.dot)} />
                     {style.label}
                 </span>
@@ -421,7 +419,7 @@ function MobileCard({ row, today, onOpenDay }: { row: EpgDeparture; today: strin
                 <p className="mt-1 text-xs text-muted-foreground">Next: {row.nextStop.destination || row.nextStop.title}</p>
             )}
             {stop && (
-                <button type="button" onClick={() => onOpenDay(stop)} className="mt-2 inline-block text-xs font-medium text-primary hover:underline">
+                <button type="button" onClick={() => onOpenDay(stop)} className="tap-area mt-2 inline-block text-xs font-medium text-primary hover:underline">
                     Open day {stop.dayNumber}
                 </button>
             )}
@@ -506,7 +504,7 @@ function EpgGrid({
                 )}
                 <div className="sticky top-0 z-30 flex border-b bg-card" style={{ height: HEADER_H }}>
                     <div
-                        className="sticky left-0 z-40 flex shrink-0 items-end border-r bg-card px-3 pb-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground"
+                        className="sticky left-0 z-40 flex shrink-0 items-end border-r bg-card px-3 pb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
                         style={{ width: ROW_HEADER }}
                     >
                         Departures
@@ -521,15 +519,15 @@ function EpgGrid({
                                 className={cn(
                                     'flex shrink-0 flex-col items-center justify-center border-r text-center',
                                     prev && prev.monthIndex !== parts.monthIndex && 'border-l-2 border-l-foreground/20',
-                                    isToday && 'bg-rose-500/10',
+                                    isToday && 'bg-rose-50 dark:bg-rose-950',
                                 )}
                                 style={{ width: colW }}
                             >
-                                <span className={cn('text-[10px] uppercase', isToday ? 'font-bold text-rose-600 dark:text-rose-300' : 'text-muted-foreground')}>
+                                <span className={cn('text-xs uppercase', isToday ? 'font-bold text-rose-700 dark:text-rose-300' : 'text-muted-foreground')}>
                                     {isToday ? 'Today' : parts.weekday}
                                 </span>
                                 <span className={cn('text-xs font-semibold', isToday && 'text-rose-700 dark:text-rose-200')}>
-                                    {parts.month} {parts.day}
+                                    {parts.day} {parts.month}
                                 </span>
                             </div>
                         );
@@ -563,17 +561,13 @@ function EpgGrid({
 
                 {todayIndex >= 0 && (
                     <div
-                        className="pointer-events-none absolute z-10 w-0.5 -translate-x-1/2 bg-rose-500"
+                        className="pointer-events-none absolute z-0 w-0.5 -translate-x-1/2 bg-rose-500"
                         style={{
                             left: ROW_HEADER + todayIndex * colW + fraction * colW,
                             top: HEADER_H,
                             height: Math.max(departures.length, 1) * rowH,
                         }}
-                    >
-                        <span className="absolute -left-4 top-1 rounded-sm bg-rose-500 px-1 py-0.5 text-[9px] font-bold tracking-wide text-white">
-                            NOW
-                        </span>
-                    </div>
+                    />
                 )}
             </div>
         </div>
@@ -738,7 +732,7 @@ export function TourEpg() {
                                     type="button"
                                     onClick={() => setStatus(filter.id)}
                                     className={cn(
-                                        'rounded-full border px-2.5 py-1 text-xs font-medium',
+                                        'rounded-full border px-3 py-1.5 text-xs font-medium max-sm:min-h-10',
                                         active ? 'border-primary bg-primary text-primary-foreground' : 'bg-card hover:bg-muted',
                                     )}
                                 >
@@ -764,19 +758,19 @@ export function TourEpg() {
                                     key={key}
                                     type="button"
                                     onClick={() => chooseScale(key)}
-                                    className={cn('rounded px-2.5 py-1 text-xs font-medium', scale === key ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')}
+                                    className={cn('rounded px-2.5 py-1.5 text-xs font-medium max-sm:min-h-9', scale === key ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')}
                                 >
                                     {SCALES[key].label}
                                 </button>
                             ))}
                         </div>
-                        <div className="flex rounded-md border bg-card p-0.5">
+                        <div className="hidden rounded-md lg:flex border bg-card p-0.5">
                             {(['compact', 'detailed'] as Density[]).map((key) => (
                                 <button
                                     key={key}
                                     type="button"
                                     onClick={() => setDensity(key)}
-                                    className={cn('rounded px-2.5 py-1 text-xs font-medium capitalize', density === key ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')}
+                                    className={cn('rounded px-2.5 py-1.5 text-xs font-medium capitalize max-sm:min-h-9', density === key ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')}
                                 >
                                     {key}
                                 </button>

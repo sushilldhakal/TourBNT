@@ -235,11 +235,11 @@ export function ExistingItemsPicker({ noun, nounPlural, queryKey, fetchPage, bul
 
                         <div className="flex items-center justify-between gap-2 border-t px-3 py-2">
                             <div className="flex items-center gap-1">
-                                <Button type="button" variant="outline" size="icon" className="h-7 w-7" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+                                <Button type="button" variant="outline" size="icon" aria-label="Previous page" className="h-7 w-7" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
                                     <ChevronLeft className="h-4 w-4" />
                                 </Button>
                                 <span className="px-2 text-xs text-muted-foreground tabular-nums">Page {page} of {totalPages}</span>
-                                <Button type="button" variant="outline" size="icon" className="h-7 w-7" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
+                                <Button type="button" variant="outline" size="icon" aria-label="Next page" className="h-7 w-7" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
                                     <ChevronRight className="h-4 w-4" />
                                 </Button>
                             </div>

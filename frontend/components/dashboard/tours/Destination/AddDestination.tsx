@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/use-toast";
-import { Save, Trash2, X, FolderPlus } from "lucide-react";
+import { Eye, FolderPlus, Image as ImageIcon, Save, Trash2, X } from "lucide-react";
 import { useAuth } from '@/lib/hooks/useAuth';
 import { useCacheManager } from '@/lib/queries';
 import { addDestination, getAvailableDestinationsPage, bulkAddDestinations } from '@/lib/api/destinations';
@@ -175,15 +175,15 @@ const AddDestination = ({ onDestinationAdded }: AddDestinationProps) => {
 )}
 
                         {/* Split layout */}
-                        <div className="grid md:grid-cols-3 gap-6">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                             {/* Left: Image selector */}
-                            <div className="col-span-1">
+                            <div>
                                 <FormField
                                     control={form.control}
                                     name="coverImage"
                                     render={({ field }) => (
                                         <FormItem>
-                                            <FormLabel className="text-sm font-medium text-muted-foreground">Cover Image</FormLabel>
+                                            <FormLabel>Cover Image</FormLabel>
                                             {field.value ? (
                                                 <div className="relative mt-2 rounded-md overflow-hidden border h-[300px]">
                                                     <Image
@@ -194,14 +194,14 @@ const AddDestination = ({ onDestinationAdded }: AddDestinationProps) => {
                                                         sizes="(max-width: 768px) 100vw, 400px"
                                                     />
                                                     <div className="absolute top-2 right-2 flex gap-2">
-                                                        <Button size="icon" variant="secondary" className="h-8 w-8" onClick={() => {
+                                                        <Button type="button" size="icon" variant="secondary" className="h-8 w-8" aria-label="Open image" onClick={() => {
                                                             if (typeof field.value === 'string' && field.value) {
                                                                 window.open(field.value, '_blank');
                                                             }
                                                         }}>
-                                                            <Image src="/placeholder.svg" alt="View" width={16} height={16} className="w-4 h-4" />
+                                                            <Eye className="h-4 w-4" aria-hidden="true" />
                                                         </Button>
-                                                        <Button type="button" size="icon" variant="destructive" className="h-8 w-8" onClick={() => handleRemoveImage(field.onChange)}>
+                                                        <Button type="button" size="icon" variant="destructive" className="h-8 w-8" aria-label="Remove image" onClick={() => handleRemoveImage(field.onChange)}>
                                                             <Trash2 className="w-4 h-4" />
                                                         </Button>
                                                     </div>
@@ -209,8 +209,8 @@ const AddDestination = ({ onDestinationAdded }: AddDestinationProps) => {
                                             ) : (
                                                 <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
                                                     <DialogTrigger asChild>
-                                                        <Button variant="outline" className="w-full h-[300px] border-dashed flex flex-col items-center justify-center text-sm">
-                                                            <Image src="/placeholder.svg" alt="" width={24} height={24} className="w-6 h-6 text-muted-foreground" />
+                                                        <Button variant="outline" className="w-full h-44 md:h-[300px] border-dashed flex flex-col items-center justify-center text-sm">
+                                                            <ImageIcon className="h-6 w-6 text-muted-foreground" aria-hidden="true" />
                                                             <span>Select cover image</span>
                                                         </Button>
                                                     </DialogTrigger>
@@ -232,7 +232,7 @@ const AddDestination = ({ onDestinationAdded }: AddDestinationProps) => {
                             </div>
 
                             {/* Right: Inputs */}
-                            <div className="col-span-2 grid gap-4">
+                            <div className="md:col-span-2 grid gap-4 min-w-0">
 
 
                                 <div className="grid grid-cols-1 gap-4">
@@ -336,7 +336,7 @@ const AddDestination = ({ onDestinationAdded }: AddDestinationProps) => {
                                                     </p>
                                                 </div>
                                                 <FormControl>
-                                                    <Switch checked={field.value} onCheckedChange={field.onChange} />
+                                                    <Switch aria-label="Active" checked={field.value} onCheckedChange={field.onChange} />
                                                 </FormControl>
                                             </FormItem>
                                         )}
@@ -351,7 +351,7 @@ const AddDestination = ({ onDestinationAdded }: AddDestinationProps) => {
                                 control={form.control}
                                 name="description"
                                 render={({ field }) => (
-                                    <FormItem className="mt-6 w-full">
+                                    <FormItem className="w-full md:col-span-3">
                                         <FormLabel>Description</FormLabel>
                                         <div className="border rounded-md overflow-hidden">
                                             <NovelEditor
@@ -379,7 +379,7 @@ const AddDestination = ({ onDestinationAdded }: AddDestinationProps) => {
                                 control={form.control}
                                 name="reason"
                                 render={({ field }) => (
-                                    <FormItem className="mt-6 w-full">
+                                    <FormItem className="w-full md:col-span-3">
                                         <FormLabel>Reason for Adding Destination</FormLabel>
                                         <FormControl>
                                             <Input

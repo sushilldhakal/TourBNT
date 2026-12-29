@@ -308,7 +308,7 @@ export const EditDestinationDialog = ({ destinationId, open, onOpenChange, onSuc
                                                     {field.value ? (
                                                         <div className="relative rounded-lg overflow-hidden aspect-[4/3] group">
                                                             <Image
-                                                                src={field.value as string || "/placeholder.svg"}
+                                                                src={field.value as string}
                                                                 alt={form.getValues('name') || 'Destination cover'}
                                                                 fill
                                                                 className="object-cover transition-transform group-hover:scale-105"

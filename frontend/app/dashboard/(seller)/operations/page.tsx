@@ -41,7 +41,7 @@ function AlertRow({ severity, label, count }: { severity: 'critical' | 'warning'
     }[severity];
     const Icon = meta.icon;
     return (
-        <div className={`flex items-center gap-3 rounded-md border px-3 py-2.5 text-sm ${meta.className}`}>
+        <div className={`flex items-center gap-3 rounded-md border px-3 py-2.5 text-sm ${count > 0 ? meta.className : 'text-muted-foreground'}`}>
             <Icon className="h-4 w-4 shrink-0" />
             <span className="font-medium">{count}</span>
             <span>{label}</span>
@@ -115,7 +115,7 @@ function OverviewTab() {
     return (
         <div className="space-y-6">
             <div className="grid grid-cols-2 gap-3 md:grid-cols-5 md:gap-4">
-                <StatCard icon={Gauge} label="Active Trips" value={data.activeTrips} />
+                <StatCard icon={Gauge} label="Active trips" value={data.activeTrips} />
                 <StatCard icon={Building2} label="Hotels" value={data.partnerCounts.hotels} />
                 <StatCard icon={Utensils} label="Restaurants" value={data.partnerCounts.restaurants} />
                 <StatCard icon={Compass} label="Guides" value={data.partnerCounts.guides} />
@@ -123,12 +123,12 @@ function OverviewTab() {
             </div>
             <Card>
                 <CardContent className="py-5 space-y-2">
-                    <p className="text-sm font-medium mb-1">Alerts</p>
-                    <AlertRow severity="critical" label="supplier confirmations missing" count={data.alerts.missingConfirmations} />
-                    <AlertRow severity="warning" label="hotel requests unavailable (declined/expired)" count={data.alerts.hotelUnavailable} />
-                    <AlertRow severity="warning" label="transport requests unavailable (declined/expired)" count={data.alerts.transportMissing} />
-                    <AlertRow severity="critical" label="guides declined" count={data.alerts.guidesCancelled} />
-                    <AlertRow severity="good" label="bookings confirmed" count={data.alerts.bookingsConfirmed} />
+                    <p className="mb-3 text-base font-semibold">Alerts</p>
+                    <AlertRow severity="critical" label={data.alerts.missingConfirmations === 1 ? 'supplier confirmation missing' : 'supplier confirmations missing'} count={data.alerts.missingConfirmations} />
+                    <AlertRow severity="warning" label={`hotel request${data.alerts.hotelUnavailable === 1 ? '' : 's'} declined or expired`} count={data.alerts.hotelUnavailable} />
+                    <AlertRow severity="warning" label={`transport request${data.alerts.transportMissing === 1 ? '' : 's'} declined or expired`} count={data.alerts.transportMissing} />
+                    <AlertRow severity="critical" label={`guide${data.alerts.guidesCancelled === 1 ? '' : 's'} declined`} count={data.alerts.guidesCancelled} />
+                    <AlertRow severity="good" label={`booking${data.alerts.bookingsConfirmed === 1 ? '' : 's'} confirmed`} count={data.alerts.bookingsConfirmed} />
                 </CardContent>
             </Card>
         </div>

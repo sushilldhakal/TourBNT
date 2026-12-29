@@ -453,7 +453,7 @@ export default function EditPostPage() {
                                 name="image"
                                 render={({ field }) => (
                                     <FormItem>
-                                        <FormLabel>Image</FormLabel>
+                                        <FormLabel>Cover image</FormLabel>
                                         {field.value ? (
                                             <div className="relative rounded-lg overflow-hidden aspect-[4/3] group mt-2">
                                                 <Link
@@ -505,7 +505,7 @@ export default function EditPostPage() {
                                                     <ImageIcon className="h-6 w-6 text-muted-foreground" />
                                                 </div>
                                                 <div className="text-center">
-                                                    <p className="text-sm font-medium text-foreground">Upload image</p>
+                                                    <p className="text-sm font-medium text-foreground">Choose image</p>
                                                     <p className="text-xs text-muted-foreground">Click to browse gallery</p>
                                                 </div>
                                             </button>
