@@ -5,17 +5,17 @@ import type {
   PostComment, PostItem, Quote, QuoteInput, ReviewItem, SavedTour, SessionUser, TourCategory, TripDay,
 } from './types';
 
-interface Data<T> {
+export interface Data<T> {
   data: T;
 }
-interface Paged<T> {
+export interface Paged<T> {
   items?: T[];
   data?: T[];
   pagination?: { page?: number; totalItems?: number | null; totalPages?: number | null };
 }
 
 /** Lists come as { items } or { data }, both with { pagination }. */
-function toPage<T>(body: Paged<T>, page: number): Page<T> {
+export function toPage<T>(body: Paged<T>, page: number): Page<T> {
   const items = body.items ?? body.data ?? [];
   return {
     items,

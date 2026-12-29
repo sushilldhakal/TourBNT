@@ -20,6 +20,8 @@ interface Options {
 }
 
 const TIMEOUT_MS = 20_000;
+/** Photos and documents over a slow connection. */
+const UPLOAD_TIMEOUT_MS = 180_000;
 let onSessionLost: (() => void) | null = null;
 /** Called when the API says the session is over, so the app can show itself signed out. */
 export const setSessionLostHandler = (handler: () => void) => {
@@ -45,7 +47,7 @@ async function request<T>(method: string, path: string, { params, body, turnstil
   const url = `${API_URL}${path}${query.size ? `?${query}` : ''}`;
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), body instanceof FormData ? UPLOAD_TIMEOUT_MS : TIMEOUT_MS);
   const cancel = () => controller.abort();
   signal?.addEventListener('abort', cancel);
 
@@ -59,10 +61,11 @@ async function request<T>(method: string, path: string, { params, body, turnstil
       signal: controller.signal,
       headers: {
         Accept: 'application/json',
-        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        // A form sets its own type, with the boundary in it.
+        ...(body !== undefined && !(body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}),
         ...(turnstileToken ? { 'X-Turnstile-Token': turnstileToken } : {}),
       },
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: body instanceof FormData ? body : body !== undefined ? JSON.stringify(body) : undefined,
     });
     text = await response.text();
   } catch (error) {
@@ -89,6 +92,7 @@ async function request<T>(method: string, path: string, { params, body, turnstil
 export const api = {
   get: <T>(path: string, params?: Params, signal?: AbortSignal) => request<T>('GET', path, { params, signal }),
   post: <T>(path: string, body: unknown = {}, turnstileToken?: string | null) => request<T>('POST', path, { body, turnstileToken }),
+  put: <T>(path: string, body: unknown = {}) => request<T>('PUT', path, { body }),
   patch: <T>(path: string, body: unknown = {}) => request<T>('PATCH', path, { body }),
   delete: <T>(path: string, body?: unknown) => request<T>('DELETE', path, { body }),
 };

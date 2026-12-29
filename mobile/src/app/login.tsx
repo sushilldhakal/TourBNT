@@ -6,6 +6,7 @@ import { HumanCheck, type HumanCheckHandle, humanCheckOn } from '@/components/Hu
 import { PrayerFlags } from '@/components/PrayerFlags';
 import { Text } from '@/components/Text';
 import { Button, Field, Notice, Screen } from '@/components/ui';
+import { isStaff } from '@/lib/access';
 import { isEmail } from '@/lib/format';
 import { useSession } from '@/store/session';
 
@@ -23,7 +24,8 @@ export default function Login() {
     },
     onSuccess: (user) => {
       setUser(user);
-      if (router.canGoBack()) router.back();
+      if (isStaff(user.roles)) router.dismissTo('/dashboard');
+      else if (router.canGoBack()) router.back();
       else router.replace('/');
     },
     onError: () => check.current?.reset(),

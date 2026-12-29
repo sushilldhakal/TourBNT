@@ -1,9 +1,13 @@
 import { Tabs } from 'expo-router/js-tabs';
-import { Compass, Heart, House, Luggage, UserRound } from 'lucide-react-native';
+import { Compass, Heart, House, LayoutDashboard, Luggage, UserRound } from 'lucide-react-native';
+import { isStaff } from '@/lib/access';
+import { useSession } from '@/store/session';
 import { font, useTheme } from '@/theme';
 
 export default function TabsLayout() {
   const theme = useTheme();
+  // Businesses get their dashboard; a traveller's own two tabs make room for it.
+  const staff = isStaff(useSession().user?.roles);
   return (
     <Tabs
       screenOptions={{
@@ -16,8 +20,9 @@ export default function TabsLayout() {
     >
       <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: ({ color, size }) => <House color={color} size={size} /> }} />
       <Tabs.Screen name="explore" options={{ title: 'Explore', tabBarIcon: ({ color, size }) => <Compass color={color} size={size} /> }} />
-      <Tabs.Screen name="saved" options={{ title: 'Saved', tabBarIcon: ({ color, size }) => <Heart color={color} size={size} /> }} />
-      <Tabs.Screen name="trips" options={{ title: 'Trips', tabBarIcon: ({ color, size }) => <Luggage color={color} size={size} /> }} />
+      <Tabs.Screen name="dashboard" options={{ href: staff ? undefined : null, title: 'Dashboard', tabBarIcon: ({ color, size }) => <LayoutDashboard color={color} size={size} /> }} />
+      <Tabs.Screen name="saved" options={{ href: staff ? null : undefined, title: 'Saved', tabBarIcon: ({ color, size }) => <Heart color={color} size={size} /> }} />
+      <Tabs.Screen name="trips" options={{ href: staff ? null : undefined, title: 'Trips', tabBarIcon: ({ color, size }) => <Luggage color={color} size={size} /> }} />
       <Tabs.Screen name="profile" options={{ title: 'Profile', tabBarIcon: ({ color, size }) => <UserRound color={color} size={size} /> }} />
     </Tabs>
   );

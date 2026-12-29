@@ -69,3 +69,20 @@ export function factValue(fact: TourFact): string {
 }
 
 export const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+
+const pad = (n: number) => String(n).padStart(2, '0');
+/** Today on this phone's calendar, "2027-01-31". */
+export const today = (date = new Date()) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+/** "31 Jan 2027, 14:05" for a moment, in the phone's own time zone. */
+export function moment(value: string | null | undefined): string {
+  const date = value ? new Date(value) : null;
+  if (!date || Number.isNaN(date.getTime())) return '';
+  return `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}, ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+/** 12345 as "12,345". */
+export const count = (n: number | null | undefined) => String(Math.round(n ?? 0)).replace(/\B(?=(\d{3})+$)/g, ',');
+/** "seller_application" as "Seller application". */
+export const words = (value: string | null | undefined) => {
+  const text = (value ?? '').replace(/[_-]+/g, ' ').trim();
+  return text.charAt(0).toUpperCase() + text.slice(1);
+};

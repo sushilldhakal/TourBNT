@@ -1,8 +1,7 @@
-import { canAccessDashboard } from '@tourbnt/shared';
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { Bell, Building2, FileText, KeyRound, LayoutDashboard, LogOut, MessageCircle, Newspaper, PenLine, Star, Trash2, UserRound, LifeBuoy } from 'lucide-react-native';
+import { Bell, Building2, FileText, Heart, KeyRound, LayoutDashboard, LogOut, MessageCircle, Newspaper, PenLine, Star, Trash2, UserRound, LifeBuoy } from 'lucide-react-native';
 import { useState } from 'react';
 import { View } from 'react-native';
 import * as Api from '@/api';
@@ -12,6 +11,7 @@ import { PrayerFlags } from '@/components/PrayerFlags';
 import { SignInFirst } from '@/components/SignInFirst';
 import { Text } from '@/components/Text';
 import { Loading, Notice, Pill, Screen, SectionTitle } from '@/components/ui';
+import { isStaff } from '@/lib/access';
 import { SITE_URL } from '@/lib/config';
 import { confirm, tell } from '@/lib/dialog';
 import { useSession } from '@/store/session';
@@ -72,9 +72,8 @@ export default function Profile() {
           <ListRow icon={Star} title="My reviews" onPress={() => router.push('/my-reviews')} />
           <ListRow icon={PenLine} title="Your details" onPress={() => router.push('/edit-profile')} />
           <ListRow icon={KeyRound} title="Change password" onPress={() => router.push('/change-password')} />
-          {canAccessDashboard(user.roles) && (
-            <ListRow icon={LayoutDashboard} title="Business dashboard" text="Opens on the website" onPress={() => open('/dashboard')} />
-          )}
+          {isStaff(user.roles) && <ListRow icon={LayoutDashboard} title="Dashboard" onPress={() => router.push('/dashboard')} />}
+          {isStaff(user.roles) && <ListRow icon={Heart} title="Saved tours" onPress={() => router.push('/saved')} />}
         </View>
       )}
       <View>

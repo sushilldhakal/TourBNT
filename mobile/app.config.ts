@@ -24,6 +24,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-font',
     'expo-image',
     'expo-web-browser',
+    ['expo-image-picker', { photosPermission: 'TourBNT uses the photos you choose for your tours, stories and profile.', cameraPermission: false, microphonePermission: false }],
     ['expo-splash-screen', { backgroundColor: '#0F2A40', image: './assets/images/splash-icon.png', imageWidth: 160 }],
   ],
   experiments: { typedRoutes: true, reactCompiler: true },
