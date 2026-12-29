@@ -13,6 +13,7 @@ import {
   applyItineraryPreset,
   applyTourTemplatePreset,
 } from '@/lib/api/tourSettingsApi';
+import { presetDates, presetDays, presetDiscount, presetOption, presetTexts, type PresetDates, type PresetOption } from '@/lib/tourPresets';
 import { useTourTemplatePresets, useContentPresets, useItineraryPresets } from '@/lib/queries/usePresets';
 import { Button } from '@/components/ui/button';
 import {
@@ -25,16 +26,6 @@ import {
 import { toast } from '@/components/ui/use-toast';
 import { LayoutTemplate, FileText, Route, Loader2, Sparkles, Settings2 } from 'lucide-react';
 import type { JSONContent } from 'novel';
-
-/** API itinerary item may include _id, destination/destinationId */
-type ItineraryPresetItem = {
-  _id?: string;
-  day?: string;
-  title?: string;
-  description?: string;
-  destination?: string;
-  destinationId?: string;
-};
 
 /** Convert plain text or HTML string to minimal Novel JSONContent */
 function stringToJSONContent(s: string | null | undefined): JSONContent | null {
@@ -115,20 +106,12 @@ export function ApplyPresetsBar() {
         try {
           if (kind === 'pricing') {
             const { pricingOptions, pricingOptionsEnabled } = await applyPricingPreset(userId, presetId);
-            const options = Array.isArray(pricingOptions) ? pricingOptions : [];
-            setValue('pricing.pricingOptions', options as never, { shouldDirty: true });
+            setValue('pricing.pricingOptions', (pricingOptions as PresetOption[]).map(presetOption), { shouldDirty: true });
             setValue('pricing.pricingOptionsEnabled', pricingOptionsEnabled, { shouldDirty: true });
           } else if (kind === 'date') {
             const { tourDates } = await applyDatePreset(userId, presetId);
             if (tourDates && typeof tourDates === 'object') {
-              const t = tourDates as Record<string, unknown>;
-              if (t.type) setValue('dates.scheduleType', t.type as string, { shouldDirty: true });
-              if (typeof t.days === 'number') setValue('dates.days', t.days, { shouldDirty: true });
-              if (typeof t.nights === 'number') setValue('dates.nights', t.nights, { shouldDirty: true });
-              if (t.dateRange) setValue('dates.dateRange', t.dateRange, { shouldDirty: true });
-              if (Array.isArray(t.departures)) setValue('dates.departures', t.departures, { shouldDirty: true });
-              if (typeof t.capacity === 'number') setValue('dates.capacity', t.capacity, { shouldDirty: true });
-              if (t.recurrence) setValue('dates.recurrence', t.recurrence, { shouldDirty: true });
+              setValue('dates', presetDates(form.getValues('dates'), tourDates as PresetDates), { shouldDirty: true });
             }
           } else if (kind === 'pax') {
             const pax = await applyPaxPreset(userId, presetId);
@@ -137,26 +120,10 @@ export function ApplyPresetsBar() {
             setValue('pricing.pricePerPerson', pax.pricePerPerson, { shouldDirty: true });
           } else if (kind === 'discount') {
             const disc = await applyDiscountPreset(userId, presetId);
-            const d = (disc as { discount?: { type?: string; value?: number; dateRange?: unknown } }).discount ?? disc;
-            const type = (d.type as 'percentage' | 'price') || 'percentage';
-            const value = typeof d.value === 'number' ? d.value : 0;
-            const dateRange = (d as { dateRange?: { from?: string; to?: string } }).dateRange;
-            setValue('pricing.discount', {
-              discountEnabled: true,
-              type,
-              value,
-              dateRange: dateRange ? { from: String(dateRange.from ?? ''), to: String(dateRange.to ?? '') } : undefined,
-            }, { shouldDirty: true });
+            setValue('pricing.discount', presetDiscount(form.getValues('pricing.discount'), disc), { shouldDirty: true });
           } else if (kind === 'itinerary') {
             const { itinerary, outline } = await applyItineraryPreset(userId, presetId);
-            const items = ((itinerary ?? []) as ItineraryPresetItem[]).map((item) => ({
-              _id: item._id,
-              day: item.day ?? '',
-              title: item.title ?? '',
-              description: item.description ?? '',
-              destination: item.destination ?? item.destinationId ?? '',
-            }));
-            setValue('itinerary', items, { shouldDirty: true });
+            setValue('itinerary.options.0', presetDays(itinerary), { shouldDirty: true });
             if (outline != null) {
               const outlineContent = parseContent(outline);
               if (outlineContent) setValue('outline', outlineContent, { shouldDirty: true });
@@ -187,22 +154,16 @@ export function ApplyPresetsBar() {
     } finally {
       setApplying(null);
     }
-  }, [templateId, userId, setValue]);
+  }, [templateId, userId, setValue, form]);
 
   const applyContent = useCallback(async () => {
     if (!contentPresetId || !userId) return;
     setApplying('content');
     try {
       const data = await applyContentPreset(userId, contentPresetId);
-      const desc = parseContent(data.description ?? data.content);
-      const inc = parseContent(data.include ?? data.content);
-      const exc = parseContent(data.exclude ?? data.content);
-      const outlineContent = parseContent(data.outline ?? data.content);
-      if (desc) setValue('description', desc, { shouldDirty: true });
-      if (inc) setValue('include', inc, { shouldDirty: true });
-      if (exc) setValue('exclude', exc, { shouldDirty: true });
-      if (outlineContent) setValue('outline', outlineContent, { shouldDirty: true });
-      if (desc || inc || exc || outlineContent) {
+      const texts = presetTexts(data);
+      for (const [kind, text] of texts) setValue(kind, parseContent(text), { shouldDirty: true });
+      if (texts.length) {
         toast({ title: 'Content preset applied' });
         setContentPresetId('');
       } else {
@@ -221,14 +182,7 @@ export function ApplyPresetsBar() {
     setApplying('itinerary');
     try {
       const { itinerary, outline } = await applyItineraryPreset(userId, itineraryPresetId);
-      const items = ((itinerary ?? []) as ItineraryPresetItem[]).map((item) => ({
-        _id: item._id,
-        day: item.day ?? '',
-        title: item.title ?? '',
-        description: item.description ?? '',
-        destination: item.destination ?? item.destinationId ?? '',
-      }));
-      setValue('itinerary', items, { shouldDirty: true });
+      setValue('itinerary.options.0', presetDays(itinerary), { shouldDirty: true });
       if (outline != null) {
         const outlineContent = parseContent(outline);
         if (outlineContent) setValue('outline', outlineContent, { shouldDirty: true });

@@ -115,30 +115,13 @@ export function TourFacts() {
             Array.isArray(factsFields) && factsFields.length > 0 &&
             Array.isArray(masterFactsData) && masterFactsData.length > 0
         ) {
+            // Only links a fact to the saved one and fills in what is missing. The tour keeps its own version.
             factsFields.forEach((field, index: number) => {
-                // Access fields from useFieldArray - they have optional properties
-                const fieldId = 'factId' in field ? field.factId : ('id' in field ? field.id : undefined);
-                const fieldName = 'name' in field ? field.name : undefined;
-
-                if (fieldId) {
-                    const matchedFact = masterFactsData.find((f: FactData) => f.id === fieldId);
-                    if (matchedFact) {
-                        setValue(`facts.${index}.factId`, matchedFact.id, { shouldDirty: false });
-                        setValue(`facts.${index}.name`, matchedFact.name, { shouldDirty: false });
-                        setValue(`facts.${index}.field_type`, matchedFact.field_type, { shouldDirty: false });
-                        setValue(`facts.${index}.icon`, matchedFact.icon, { shouldDirty: false });
-                    }
-                } else if (fieldName) {
-                    const matchedFact = masterFactsData.find((f: FactData) =>
-                        f.name === fieldName || f.name?.trim() === fieldName?.trim()
-                    );
-                    if (matchedFact) {
-                        setValue(`facts.${index}.factId`, matchedFact.id, { shouldDirty: false });
-                        setValue(`facts.${index}.name`, matchedFact.name, { shouldDirty: false });
-                        setValue(`facts.${index}.field_type`, matchedFact.field_type, { shouldDirty: false });
-                        setValue(`facts.${index}.icon`, matchedFact.icon, { shouldDirty: false });
-                    }
-                }
+                const matchedFact = masterFactsData.find((f: FactData) => (field.factId ? f.id === field.factId : !!field.name && f.name?.trim() === field.name.trim()));
+                if (!matchedFact) return;
+                if (!field.factId) setValue(`facts.${index}.factId`, matchedFact.id, { shouldDirty: false });
+                if (!field.field_type) setValue(`facts.${index}.field_type`, matchedFact.field_type, { shouldDirty: false });
+                if (!field.icon) setValue(`facts.${index}.icon`, matchedFact.icon, { shouldDirty: false });
             });
         }
     }, [factsFields, masterFactsData, setValue]);

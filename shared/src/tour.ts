@@ -94,6 +94,8 @@ export interface Itinerary {
   date?: string | Date;
   time?: string;
   destination?: string;
+  /** The listed place of this day, when one was chosen. */
+  destinationId?: string;
   outline?: string;
   partners?: ItineraryPartner[];
 }

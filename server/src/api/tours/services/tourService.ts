@@ -206,7 +206,8 @@ async function syncTourItineraryPartners(tourId: string, itinerary: unknown[] | 
     const match = existingByKey.get(keyOf(row))?.find((e) => {
       if (keepIds.has(e.id)) return false;
       if (row.openForAll) return e.openForAll === true;
-      return !e.openForAll && (e.businessPartnerId ?? null) === (row.businessPartnerId ?? null) && e.name === row.name;
+      // A listed business is known by its id (it may have changed its name since); one typed in only by its name.
+      return !e.openForAll && (e.businessPartnerId ?? null) === (row.businessPartnerId ?? null) && (!!row.businessPartnerId || e.name === row.name);
     });
     if (match) {
       keepIds.add(match.id);

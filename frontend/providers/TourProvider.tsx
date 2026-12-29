@@ -244,6 +244,7 @@ function tourToEditorValues(tour: Tour): TourEditorValues {
         title: item.title || '',
         description: item.description || '',
         destination: item.destination || '',
+        destinationId: item.destinationId,
         date: item.date,
         partners: item.partners ?? [],
     }));
@@ -349,6 +350,7 @@ function buildTourFormData(values: TourEditorValues, original: TourEditorValues 
             title: day.title || '',
             description: day.description || '',
             destination: day.destination || '',
+            ...(day.destinationId ? { destinationId: day.destinationId } : {}),
             ...(day.date ? { date: day.date } : {}),
             // Linked hotel / restaurant / guide / transport for the day.
             partners: day.partners ?? [],

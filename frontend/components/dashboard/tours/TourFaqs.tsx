@@ -107,21 +107,11 @@ export function TourFAQs() {
 
     useEffect(() => {
         if (faqFields && faqFields.length > 0 && faq && faq.length > 0) {
+            // Only links a question to the saved one. The tour keeps its own wording.
             faqFields.forEach((field: FaqData, index: number) => {
-                if (field.faqId) {
-                    const matchedFaq = faq.find((f: FaqData) => f.id === field.id || f._id === field.id);
-                    if (matchedFaq) {
-                        setValue(`faqs.${index}.question`, matchedFaq.question, { shouldDirty: false });
-                        setValue(`faqs.${index}.answer`, matchedFaq.answer, { shouldDirty: false });
-                    }
-                } else if (field.question) {
-                    const matchedFaq = faq.find((f: FaqData) => f.question === field.question || f.question.trim() === field?.question?.trim());
-                    if (matchedFaq) {
-                        setValue(`faqs.${index}.faqId`, matchedFaq.id || matchedFaq._id, { shouldDirty: false });
-                        setValue(`faqs.${index}.question`, matchedFaq.question, { shouldDirty: false });
-                        setValue(`faqs.${index}.answer`, matchedFaq.answer, { shouldDirty: false });
-                    }
-                }
+                if (field.faqId || !field.question) return;
+                const matchedFaq = faq.find((f: FaqData) => f.question.trim() === field.question.trim());
+                if (matchedFaq) setValue(`faqs.${index}.faqId`, matchedFaq.id || matchedFaq._id, { shouldDirty: false });
             });
         }
     }, [faqFields, faq, setValue]);

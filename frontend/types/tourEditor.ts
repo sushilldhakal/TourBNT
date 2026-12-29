@@ -45,6 +45,8 @@ export interface EditorItineraryDay {
     title: string;
     description: string;
     destination?: string;
+    /** The listed place, when the day has one; suppliers are suggested for it. */
+    destinationId?: string;
     date?: Date | string;
     dateTime?: Date;
     partners?: EditorItineraryPartner[];
