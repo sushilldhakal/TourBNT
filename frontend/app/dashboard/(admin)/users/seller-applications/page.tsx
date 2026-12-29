@@ -195,7 +195,7 @@ export default function ApplicationsPage() {
                             return (
                                 <TabsTrigger key={t.key} value={t.key} className="gap-1.5">
                                     {t.label}
-                                    {pending ? <span className="rounded-full bg-amber-500 px-1.5 text-xs font-semibold text-white tabular-nums">{pending}</span> : null}
+                                    {pending ? <span className="rounded-full bg-amber-700 px-1.5 text-xs font-semibold text-white tabular-nums">{pending}</span> : null}
                                 </TabsTrigger>
                             );
                         })}
