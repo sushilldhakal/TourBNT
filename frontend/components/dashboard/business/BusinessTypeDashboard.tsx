@@ -850,7 +850,9 @@ function RequestsTab({ businessPartnerId }: { businessPartnerId: string }) {
     const [statusFilter, setStatusFilter] = useState<ItineraryRequestStatus>('pending');
     const queryClient = useQueryClient();
     const { data, isLoading } = useMyItineraryRequests(businessPartnerId, statusFilter);
-    const requests = data?.data ?? [];
+    // Open requests: the one that runs out first on top.
+    const dueAt = (r: { respondByAt?: string | null; holdExpiresAt?: string | null }) => (statusFilter === 'pending' ? r.respondByAt : statusFilter === 'held' ? r.holdExpiresAt : null) ?? '9';
+    const requests = [...(data?.data ?? [])].sort((a, b) => dueAt(a).localeCompare(dueAt(b)));
 
     const [unitsDrafts, setUnitsDrafts] = useState<Record<string, string>>({});
     const [counterDrafts, setCounterDrafts] = useState<Record<string, { units?: string; date?: string; time?: string; notes?: string }>>({});
@@ -1063,11 +1065,22 @@ function RequestsTab({ businessPartnerId }: { businessPartnerId: string }) {
 }
 
 function TargetingTab({ business }: { business: BusinessPartner }) {
+    // The API only tells the current choice in answer to a change; an empty change changes nothing.
+    const { data: saved, error, dataUpdatedAt } = useQuery({
+        queryKey: ['business-partners', business.id, 'targeting'],
+        queryFn: () => updateBusinessPartnerTargeting(business.id),
+        staleTime: Infinity,
+        gcTime: 0,
+    });
+    if (!saved) return <p className="text-sm text-muted-foreground">{error ? error.message : 'Loading...'}</p>;
+    return <TargetingForm key={dataUpdatedAt} business={business} savedCategories={saved.categories.map((c) => c.id)} savedDestinations={saved.destinations.map((d) => d.id)} />;
+}
+
+function TargetingForm({ business, savedCategories, savedDestinations }: { business: BusinessPartner; savedCategories: string[]; savedDestinations: string[] }) {
     const [categories, setCategories] = useState<Array<{ id: string; name: string }>>([]);
     const [destinations, setDestinations] = useState<Array<{ id: string; name: string }>>([]);
-    const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
-    const [categoriesTouched, setCategoriesTouched] = useState(false);
-    const [selectedDestinations, setSelectedDestinations] = useState<string[]>(business.serviceDestinationIds ?? []);
+    const [selectedCategories, setSelectedCategories] = useState(savedCategories);
+    const [selectedDestinations, setSelectedDestinations] = useState(savedDestinations);
 
     useEffect(() => {
         getApprovedCategories().then((d: unknown) => {
@@ -1081,7 +1094,7 @@ function TargetingTab({ business }: { business: BusinessPartner }) {
     }, []);
 
     const mutation = useMutation({
-        mutationFn: () => updateBusinessPartnerTargeting(business.id, categoriesTouched ? selectedCategories : undefined, selectedDestinations),
+        mutationFn: () => updateBusinessPartnerTargeting(business.id, selectedCategories, selectedDestinations),
         onSuccess: () => toast({ title: 'Visibility preferences saved' }),
         onError: (error: Error) => toast({ title: 'Save failed', description: error.message, variant: 'destructive' }),
     });
@@ -1104,7 +1117,7 @@ function TargetingTab({ business }: { business: BusinessPartner }) {
                             <button
                                 type="button"
                                 key={c.id}
-                                onClick={() => { setCategoriesTouched(true); toggle(selectedCategories, setSelectedCategories, c.id); }}
+                                onClick={() => toggle(selectedCategories, setSelectedCategories, c.id)}
                                 className={`px-3 py-1.5 rounded-full text-sm border ${selectedCategories.includes(c.id) ? 'bg-primary text-primary-foreground border-primary' : 'border-border'}`}
                             >
                                 {c.name}

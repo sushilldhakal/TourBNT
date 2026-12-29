@@ -1152,8 +1152,9 @@ export class ItineraryRequestService {
 
   /**
    * True iff [startTime, endTime) on `date` overlaps no manual
-   * businessPartnerAvailabilityBlocks row and no other live
-   * (pending/held/confirmed/countered) request for this partner — the
+   * businessPartnerAvailabilityBlocks row and no other request this partner
+   * holds or confirmed. Unanswered requests don't count: two for the same
+   * time would block each other, and neither could be accepted. This is the
    * guide-appropriate replacement for getAvailableCapacity's pooled-count
    * math, since a single person's calendar is a conflict check, not a
    * subtraction. A block/request with a missing time is treated as
@@ -1173,7 +1174,7 @@ export class ItineraryRequestService {
     const conditions = [
       eq(itineraryPartnerRequests.businessPartnerId, businessPartnerId),
       eq(itineraryPartnerRequests.serviceDate, date),
-      inArray(itineraryPartnerRequests.status, ['pending', 'held', 'confirmed', 'countered']),
+      inArray(itineraryPartnerRequests.status, ['held', 'confirmed']),
     ];
     if (excludingRequestId) conditions.push(ne(itineraryPartnerRequests.id, excludingRequestId));
 

@@ -30,7 +30,7 @@ function PromoCodes() {
             <Card key={p.id} style={{ gap: space.m }}>
               <View style={styles.row}>
                 <Text kind="strong" selectable style={{ flex: 1 }}>{p.code}</Text>
-                <Pill tone={tone} label={label} />
+                <View><Pill tone={tone} label={label} /></View>
                 <More title={p.code} actions={[{
                   title: 'Delete', icon: Trash2, danger: true,
                   onPress: () => void act(() => Library.deletePromoCode(p.id), { title: `Delete ${p.code}?`, text: 'Nobody can use it any more. Bookings that already used it keep their discount.', action: 'Delete' }),

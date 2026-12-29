@@ -47,7 +47,7 @@ export function useCapacityOverrides(businessPartnerId: string | undefined, enab
 export function useMyItineraryRequests(businessPartnerId: string | undefined, status?: ItineraryRequestStatus, enabled = true) {
     return useQuery({
         queryKey: queryKeys.businessPartners.requests(businessPartnerId ?? '', status),
-        queryFn: () => getMyItineraryRequests(businessPartnerId!, { status }),
+        queryFn: () => getMyItineraryRequests(businessPartnerId!, { status, limit: 100 }),
         enabled: enabled && !!businessPartnerId,
         staleTime: 30 * 1000,
     });

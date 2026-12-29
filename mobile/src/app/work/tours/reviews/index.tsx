@@ -51,7 +51,7 @@ function ReviewCard({ review: r, onReply }: { review: Library.ManagedReview; onR
           <Text kind="strong">{r.user?.name ?? 'Former user'}</Text>
           <Text kind="small" color="muted">{day(r.createdAt)}</Text>
         </View>
-        <StatusPill status={r.status} />
+        <View><StatusPill status={r.status} label={r.status === 'pending' ? 'Waiting' : undefined} /></View>
       </View>
       <View style={[styles.row, { flexWrap: 'wrap' }]}>
         <View accessible accessibilityLabel={`${r.rating} of 5 stars`} style={{ flexDirection: 'row' }}>

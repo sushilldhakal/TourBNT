@@ -57,6 +57,8 @@ export interface Contact {
   lastActive: Date
   unread: number
   isBroadcast?: boolean
+  /** An announcement only its sender and admins may write in. */
+  readOnly?: boolean
   groupName?: string
   directUserId?: string
   isOnline?: boolean
@@ -442,10 +444,10 @@ export function EnhancedChatInterface({
     try {
       const groupNameLabel =
         broadcastAudience === "sellers"
-          ? "All sellers"
+          ? "All businesses"
           : broadcastAudience === "users"
             ? "All users"
-            : "All users & sellers"
+            : "All users & businesses"
       await createBroadcastConversation({
         subject: subject || groupNameLabel,
         message: broadcastMessage.trim(),
@@ -1111,7 +1113,7 @@ function ChatView({
       </div>
 
       <div className="border-t bg-background px-3 py-3">
-        {contact.isBroadcast && !isAdmin ? (
+        {contact.readOnly && !isAdmin ? (
           <div className="flex items-center justify-center py-2 text-sm text-muted-foreground">
             Replies are disabled for this announcement
           </div>
@@ -1468,10 +1470,10 @@ function NewMessageDrawer(props: NewMessageDrawerProps) {
     const subject =
       groupName.trim() ||
       (broadcastAudience === "sellers"
-        ? "All sellers"
+        ? "All businesses"
         : broadcastAudience === "users"
           ? "All users"
-          : "All users & sellers")
+          : "All users & businesses")
     handleCreateBroadcast(e, { subject })
     setGroupName("")
     setDrawerView("list")
@@ -1620,9 +1622,9 @@ function NewMessageDrawer(props: NewMessageDrawerProps) {
                   <div className="flex flex-col gap-2">
                     {(
                       [
-                        { value: "sellers" as const, label: "All sellers" },
+                        { value: "sellers" as const, label: "All businesses" },
                         { value: "users" as const, label: "All users" },
-                        { value: "all" as const, label: "All sellers & users" },
+                        { value: "all" as const, label: "All businesses & users" },
                       ]
                     ).map(({ value, label }) => (
                       <button

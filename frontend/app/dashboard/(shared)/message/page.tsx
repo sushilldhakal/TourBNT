@@ -36,6 +36,7 @@ function conversationToContact(c: Conversation, currentUserId: string | null): C
         lastActive: new Date(c.lastMessageAt ?? c.updatedAt),
         unread: c.unreadCount ?? 0,
         isBroadcast: c.isBroadcast,
+        readOnly: !!c.isBroadcast && !c.allowParticipantReplies && String((c.fromUserId as { id?: string } | undefined)?.id ?? '') !== String(currentUserId ?? ''),
         groupName: c.groupName,
         // For now we just pass through isArchived so the Archive filter can work
         // (server already maintains archivedBy/isArchived per user)

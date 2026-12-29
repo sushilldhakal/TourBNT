@@ -79,6 +79,10 @@ export const NEW_PRESET: { [K in PresetKind]: Draft<K> } = {
   'tour-template': { name: '' },
 };
 
+/** Dates of older presets may lack a number that the form asks for. */
+export const startDraft = (kind: PresetKind, preset: Draft<PresetKind>): Draft<PresetKind> =>
+  kind === 'date' ? { ...(preset as Draft<'date'>), config: { ...NEW_PRESET.date.config, ...(preset as Draft<'date'>).config } } : preset;
+
 const whole = (n: number | null | undefined, from: number) => n != null && Number.isInteger(n) && n >= from;
 
 /** What is still wrong with a preset, in words, or null. */

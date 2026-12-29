@@ -7,14 +7,14 @@ import { QueryView } from '@/components/QueryView';
 import { Text } from '@/components/Text';
 import { Button, Empty, Field, Notice, Screen } from '@/components/ui';
 import { workScreen } from '@/components/work';
-import { type Draft, NEW_PRESET, PRESET_KINDS, presetInput, presetProblem } from '@/features/library/logic';
+import { type Draft, NEW_PRESET, PRESET_KINDS, presetInput, presetProblem, startDraft } from '@/features/library/logic';
 import { PresetFields } from '@/features/library/PresetFields';
 import { useSession } from '@/store/session';
 
 function PresetForm({ kind, preset }: { kind: Library.PresetKind; preset?: Library.Preset }) {
   const user = useSession().user!;
   const client = useQueryClient();
-  const [draft, setDraft] = useState<Draft<Library.PresetKind>>(preset ?? NEW_PRESET[kind]);
+  const [draft, setDraft] = useState<Draft<Library.PresetKind>>(preset ? startDraft(kind, preset) : NEW_PRESET[kind]);
   const change = (part: object) => setDraft((d) => ({ ...d, ...part }));
   const problem = presetProblem(kind, draft);
   const save = useMutation({

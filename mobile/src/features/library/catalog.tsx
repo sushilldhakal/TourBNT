@@ -264,6 +264,7 @@ function CatalogForm({ kind, admin, entry }: { kind: Library.CatalogKind; admin:
         </>
       )}
     >
+      {admin && !entry && <Notice>It first waits in the list, like the ones operators suggest. Approve it there to put it to use.</Notice>}
       {!admin && <Notice tone="warn">{entry && entry.approvalStatus !== 'pending' ? 'An admin reviews your change. Until then you can\'t use it in a tour.' : 'An admin reviews it before you can use it in a tour.'}</Notice>}
       <PhotoField label="Photo" value={form.photo} onChange={(photo) => set({ photo })} />
       {place && <PlaceSearch onPick={(hit) => set(fromHit(hit, form.name))} />}

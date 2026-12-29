@@ -1160,6 +1160,19 @@ async fn add_to_list(user: User, kind: Of, req: Req) -> Reply {
 async fn toggle_active(user: User, kind: Of, req: Req) -> Reply {
     let not_found = |text: String| refuse(StatusCode::NOT_FOUND, text);
     let id = req.param("id");
+    // An admin has no list of their own: the button switches the destination itself on or off.
+    if *kind.0 == DESTINATION && user.is_admin() {
+        let sql = "update global_destinations set is_active = not is_active, updated_at = now() where id = $1 returning *";
+        let changed = db::first(&req.app.db, sqlx::query(sql).bind(id)).await?;
+        let changed = changed.ok_or_else(|| not_found("Destination not found".into()))?;
+        let done = if changed["isActive"] == true {
+            "activated"
+        } else {
+            "deactivated"
+        };
+        let data = json!({ "id": id, "name": changed["name"], "isActive": changed["isActive"], "approvalStatus": changed["approvalStatus"] });
+        return http::ok(data, &format!("Destination {done} successfully"));
+    }
     let seller = Seller::load(&req.app, &kind, &user.id).await?;
     let mut seller = seller.ok_or_else(|| not_found("User not found".into()))?;
     if seller.info.is_none() && seller.role != "seller" {

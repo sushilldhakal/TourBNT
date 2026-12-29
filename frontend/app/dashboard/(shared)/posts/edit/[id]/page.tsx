@@ -201,17 +201,11 @@ export default function EditPostPage() {
         formData.append('title', values.title);
         formData.append('status', values.status);
         formData.append('content', JSON.stringify(editorContent ?? initialEditorValue ?? values.content));
-        // Only append image if it exists and has a value
-        if (values.image && values.image.trim().length > 0) {
-            formData.append('image', values.image);
-        }
+        // Sent empty too: leaving them out would keep the old picture and tags.
+        formData.append('image', values.image?.trim() ?? '');
+        formData.append('tags', JSON.stringify(values.tags ?? []));
         if (values.enableComments !== undefined) {
             formData.append('enableComments', values.enableComments.toString());
-        }
-        if (values.tags) {
-            values.tags.forEach((tag) => {
-                formData.append('tags[]', tag);
-            });
         }
         updatePostMutation.mutate(formData);
     };

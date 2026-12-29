@@ -168,7 +168,8 @@ pub async fn left(
     Ok(db::count(&app.db, query).await?)
 }
 
-/// Whether a guide has nothing else between two times. Work without a time takes the whole day.
+/// Whether a guide has nothing else between two times. Work without a time takes the whole day. Unanswered requests
+/// don't count: two for the same time would block each other.
 async fn is_time_free(
     app: &App,
     request: &Value,
@@ -180,7 +181,7 @@ async fn is_time_free(
         "select not exists (select 1 from ( \
              select start_time as s, end_time as e from business_partner_availability_blocks where business_partner_id = $1 and date = $2::date \
              union all select service_time, service_end_time from {REQUESTS} \
-               where business_partner_id = $1 and service_date = $2::date and status in {LIVE} and id <> $5) busy \
+               where business_partner_id = $1 and service_date = $2::date and status in ('held', 'confirmed') and id <> $5) busy \
            where coalesce(s, '') = '' or coalesce(e, '') = '' or not (e collate \"C\" <= $3 or s collate \"C\" >= $4))"
     );
     let query = sqlx::query_scalar(AssertSqlSafe(sql))

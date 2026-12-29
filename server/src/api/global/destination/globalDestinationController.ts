@@ -830,6 +830,23 @@ export const toggleDestinationActiveStatus = async (req: Request, res: Response)
       return res.status(404).json({ success: false, message: 'User not found' });
     }
 
+    // An admin has no list of their own: the button switches the destination itself on or off.
+    if (user.role === 'admin') {
+      const [changed] = await db
+        .update(globalDestinations)
+        .set({ isActive: sql`not ${globalDestinations.isActive}`, updatedAt: new Date() })
+        .where(eq(globalDestinations.id, destinationId))
+        .returning();
+      if (!changed) {
+        return res.status(404).json({ success: false, message: 'Destination not found' });
+      }
+      return res.json({
+        success: true,
+        message: `Destination ${changed.isActive ? 'activated' : 'deactivated'} successfully`,
+        data: { id: changed.id, name: changed.name, isActive: changed.isActive, approvalStatus: changed.approvalStatus },
+      });
+    }
+
     let sellerInfo = user.sellerInfo as SellerInfo | null;
     if (!sellerInfo) {
       if (user.role !== 'seller') {

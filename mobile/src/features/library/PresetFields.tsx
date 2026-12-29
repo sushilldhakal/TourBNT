@@ -53,7 +53,7 @@ function Dates({ draft: { type, config }, change }: { draft: Draft<'date'>; chan
   const set = (part: Partial<typeof config>) => change({ config: { ...config, ...part } });
   return (
     <>
-      <Select label="Dates" options={choices(DATE_TYPES)} value={type} onChange={(next) => change({ type: next, config: { defaultDays: 1, defaultNights: 0, defaultCapacity: 10, ...config } })} />
+      <Select label="Dates" options={choices(DATE_TYPES)} value={type} onChange={(next) => change({ type: next })} />
       {type === 'flexible' ? (
         <Pair>
           <NumberField whole label="Days" value={config.defaultDays} onChange={(n) => set({ defaultDays: typed(n) })} />
