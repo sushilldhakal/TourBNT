@@ -1,4 +1,4 @@
-// Bugs that the Node API still has, checked against the Rust API on a throwaway database with tests/seed.sql.
+// Bugs that both APIs once had, checked against one of them (RUST_URL can be the Node API's address too) on a throwaway database with tests/seed.sql.
 //   RUST_URL=... RUST_DB=postgres://... JWT_SECRET=... node tests/bug-fixes.mjs
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -79,6 +79,10 @@ const checks = {
     assert.equal((await call(admin, 'PATCH', `/users/${buyer}`, { password: 'x' })).status, 400);
     assert.equal((await call(null, 'GET', '/business-partners?q=%25')).items.length, 0);
     assert.equal((await call(null, 'GET', '/tours/search?keyword=%25')).status, 200);
+  },
+  'an account with bookings is kept, and says why': async () => {
+    assert.equal((await call(admin, 'DELETE', `/users/${buyer}`)).status, 409);
+    assert.equal(sql(`select count(*) from users where id = '${buyer}'`), '1');
   },
   'the same category twice counts once': async () => {
     const reply = await call(other, 'PATCH', '/business-partners/cmp-bus/targeting', { categoryIds: ['cmp-cat', 'cmp-cat'] });
