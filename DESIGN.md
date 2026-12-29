@@ -18,11 +18,11 @@ https://tourbnt.com. Read this, open the live site, then read the files named he
 | --- | --- | --- |
 | Home page | Done (PR #15) | `frontend/components/home/` |
 | Tours list, single tour, destinations, categories, blog, agencies, partners, about, contact, help, legal, apply pages | Done (PR #16) | `frontend/app/(public)/`, `frontend/components/tours/` |
-| Cart, checkout, confirmation, bookings, account, enquiry, profile, sign-in, invoice, partner profile, unsubscribe, error pages | Done (PR #17 and #19) | `frontend/components/{cart,checkout,confirmation,account}/`, `frontend/app/auth/` |
+| Cart, checkout, confirmation, bookings, account, enquiry, profile, sign-in, invoice, partner profile, unsubscribe, error pages | Done (PR #17 and #20) | `frontend/components/{cart,checkout,confirmation,account}/`, `frontend/app/auth/` |
 | Mobile app, including its dashboard | Done, in the website's colours and fonts | `mobile/` |
 | Website dashboard (`/dashboard`) | Done (PR #18) | `frontend/app/dashboard/`, `frontend/components/dashboard/`, `frontend/app/dashboard.css` |
 
-`gh pr view 15` to `19` show what changed and why.
+`gh pr view 15` to `18` and `20` show what changed and why.
 
 ## Website: colour and type
 
