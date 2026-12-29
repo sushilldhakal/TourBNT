@@ -127,11 +127,11 @@ impl Order<'_> {
         let on_sale = tour["saleEnabled"] == true && !tour["salePrice"].is_null();
         let usual = amount(&tour[if on_sale { "salePrice" } else { "price" }]);
         // A sale price already is the discount.
-        let reduced = |subtotal| {
+        let reduced = |price| {
             if on_sale {
-                subtotal
+                price
             } else {
-                discounted(subtotal, &tour["discount"])
+                discounted(price, &tour["discount"])
             }
         };
         let people = self.people;
@@ -155,7 +155,7 @@ impl Order<'_> {
             let child = options.iter().find(|option| option["category"] == "child");
             let child = child.unwrap_or(adult);
             let cost = |option: &Value, count| {
-                discounted(amount(&option["price"]) * count, &option["discount"])
+                discounted(amount(&option["price"]), &option["discount"]) * count
             };
             (
                 amount(&adult["price"]),
@@ -163,14 +163,13 @@ impl Order<'_> {
                 cost(child, people.children),
             )
         } else {
-            let (adults, children) = (usual * people.adults, usual * CHILD_SHARE * people.children);
-            let before = adults + children;
-            let ratio = if before > 0.0 {
-                reduced(before) / before
-            } else {
-                1.0
-            };
-            (usual, adults * ratio, children * ratio)
+            // Children pay their share of what an adult pays.
+            let one = reduced(usual);
+            (
+                usual,
+                one * people.adults,
+                one * CHILD_SHARE * people.children,
+            )
         };
         let (adults, children) = (cents(adults), cents(children));
         let total = cents(adults + children);
@@ -254,19 +253,21 @@ fn amount(value: &Value) -> f64 {
     http::number(value).unwrap_or(0.0).max(0.0)
 }
 
-fn discounted(subtotal: f64, discount: &Value) -> f64 {
+/// One person's price (or the group's) after its discount: "$40 off" comes off each person.
+fn discounted(price: f64, discount: &Value) -> f64 {
     let now = Utc::now();
     let day = |name: &str| promo::date(str(&discount["discountDateRange"][name]));
     if !is_truthy(&discount["discountEnabled"])
         || day("from").is_some_and(|from| now < from)
-        || day("to").is_some_and(|to| now > to)
+        // `to` is the start of the last day, and that day still counts.
+        || day("to").is_some_and(|to| now >= to + chrono::Duration::days(1))
     {
-        return subtotal;
+        return price;
     }
     let reduced = if is_truthy(&discount["percentageOrPrice"]) {
-        subtotal * (1.0 - amount(&discount["discountPercentage"]) / 100.0)
+        price * (1.0 - amount(&discount["discountPercentage"]) / 100.0)
     } else {
-        subtotal - amount(&discount["discountPrice"])
+        price - amount(&discount["discountPrice"])
     };
     reduced.max(0.0)
 }
@@ -301,6 +302,24 @@ mod tests {
             (&json!(50), &json!(150))
         );
         assert_eq!(price["promo"], json!({ "code": "TEN", "amount": 43 }));
+    }
+
+    #[test]
+    fn a_fixed_discount_comes_off_each_person_and_runs_through_its_last_day() {
+        let tour = |hours_ago| {
+            let to = Utc::now() - chrono::Duration::hours(hours_ago);
+            json!({ "price": 300, "discount": { "discountEnabled": true, "discountPrice": 40, "discountDateRange": { "to": to.to_rfc3339() } } })
+        };
+        // Two adults and a child, who pays 70%.
+        let total = |tour: &Value| {
+            order(tour, "full_payment").price().unwrap().json()["totalPrice"].clone()
+        };
+        assert_eq!(total(&tour(12)), 702);
+        assert_eq!(total(&tour(25)), 810);
+        let mut options = tour(12);
+        options["pricingOptionsEnabled"] = json!(true);
+        options["pricingOptions"] = json!([{ "id": "a", "category": "adult", "price": 300, "discount": options["discount"] }]);
+        assert_eq!(total(&options), 780);
     }
 
     #[test]

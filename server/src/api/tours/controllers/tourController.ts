@@ -6,11 +6,12 @@ import { asyncAuthHandler } from '../../../utils/routeWrapper';
 import { optionalViewer } from '../../../middlewares/optionalViewer';
 import { RESPONSE_MESSAGES } from '../utils/constants';
 import { generateUniqueCode } from '../utils/codeGenerator';
-import { errorMessage, errorStatus } from '../../../utils/errors';
+import { failureStatus, publicErrorMessage } from '../../../utils/errors';
 import type { StoredTourFact } from '../tourTypes';
+import { parseLimit, parsePage } from '../../../utils/paginationUtils';
 
 /** ?limit= as a whole number from 1 to 100; missing or nonsense means 10. */
-const clampLimit = (value: unknown) => Math.min(100, Math.max(1, parseInt(String(value)) || 10));
+const clampLimit = (value: unknown) => parseLimit(value);
 
 /**
  * Tour Controller
@@ -54,7 +55,7 @@ export const getAllTours = asyncAuthHandler(async (req: Request, res: Response) 
       ...(result.nextCursor !== undefined ? { nextCursor: result.nextCursor } : {}),
     }, 'Tours retrieved successfully');
   } catch (error) {
-    return sendError(res, errorMessage(error) || 'Failed to fetch tours', HTTP_STATUS.INTERNAL_SERVER_ERROR);
+    return sendError(res, publicErrorMessage(error, 'Failed to fetch tours'), failureStatus(error));
   }
 });
 
@@ -161,7 +162,7 @@ export const searchTours = asyncAuthHandler(async (req: Request, res: Response) 
     const parsed = new Date(`${day}T00:00:00Z`);
     return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === day ? day : undefined;
   };
-  const page = Math.max(1, parseInt(req.query.page as string) || 1);
+  const page = parsePage(req.query.page);
   const limit = clampLimit(req.query.limit);
 
   const searchParams = {
@@ -254,7 +255,7 @@ export const getMyTours = asyncAuthHandler(async (req: Request, res: Response) =
   const userId = req.user!.id;
   const isAdmin = req.user?.roles?.includes('admin') || false;
 
-  const page = Math.max(1, parseInt(req.query.page as string) || 1);
+  const page = parsePage(req.query.page);
   const limitParam = req.query.limit as string;
   // `all` used to mean unbounded; cap it so one request can't read the whole table.
   const limit = limitParam === 'all' ? 100 : clampLimit(limitParam);
@@ -377,7 +378,7 @@ export const getTourRouteMap = async (req: Request, res: Response) => {
   try {
     return sendSuccess(res, await buildTourRouteMap(req.params.tourId), 'Route map retrieved successfully');
   } catch (err) {
-    return sendError(res, errorMessage(err) ?? 'Could not build route map', errorStatus(err) ?? HTTP_STATUS.INTERNAL_SERVER_ERROR);
+    return sendError(res, publicErrorMessage(err, 'Could not build route map'), failureStatus(err));
   }
 };
 
@@ -387,6 +388,6 @@ export const getTourBusinessInfo = async (req: Request, res: Response) => {
   try {
     return sendSuccess(res, await getTourBusiness(req.params.tourId), 'Business retrieved successfully');
   } catch (err) {
-    return sendError(res, errorMessage(err) ?? 'Could not load business', errorStatus(err) ?? HTTP_STATUS.INTERNAL_SERVER_ERROR);
+    return sendError(res, publicErrorMessage(err, 'Could not load business'), failureStatus(err));
   }
 };

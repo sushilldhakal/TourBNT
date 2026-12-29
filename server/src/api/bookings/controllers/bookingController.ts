@@ -7,6 +7,7 @@ import { forTraveller } from '../services/travellerView';
 import { optionalViewer } from '../../../middlewares/optionalViewer';
 import { HTTP_STATUS, sendSuccess, sendPaginatedResponse } from '../../../utils/apiResponse';
 import createHttpError from 'http-errors';
+import { parseLimit, parsePage } from '../../../utils/paginationUtils';
 
 /**
  * Create a new booking
@@ -21,7 +22,7 @@ export const createBooking = async (req: Request
         if (!tourId || !departureDate || !participants || !contactInfo) {
             throw createHttpError(400, 'Missing required booking information');
         }
-        if (!contactInfo.fullName || !contactInfo.email || !contactInfo.phone) {
+        if (![contactInfo.fullName, contactInfo.email, contactInfo.phone].every((v) => typeof v === 'string' && v.trim())) {
             throw createHttpError(400, 'Contact name, email and phone are required');
         }
 
@@ -213,8 +214,8 @@ export const getUserBookings = async (req: Request, res: Response, next: NextFun
         const result = await BookingService.getUserBookings(
             userId,
             {
-                page: Math.max(1, Math.floor(Number(page)) || 1),
-                limit: Math.min(100, Math.max(1, Math.floor(Number(limit)) || 10)),
+                page: parsePage(page),
+                limit: parseLimit(limit),
                 sortBy: 'createdAt',
                 sortOrder: 'desc',
             },
@@ -248,8 +249,8 @@ export const getTourBookings = async (req: Request, res: Response, next: NextFun
         const result = await BookingService.getTourBookings(
             tourId,
             {
-                page: Math.max(1, Math.floor(Number(page)) || 1),
-                limit: Math.min(100, Math.max(1, Math.floor(Number(limit)) || 10)),
+                page: parsePage(page),
+                limit: parseLimit(limit),
                 sortBy: 'createdAt',
                 sortOrder: 'desc'
             },

@@ -375,6 +375,7 @@ async fn save_links(
     let mut existing = db::all(&mut *conn, query.bind(tour)).await?;
     let mut new = Vec::new();
     for row in rows {
+        // A listed business is known by its id (it may have changed its name since); one typed in only by its name.
         let same = |old: &Value| {
             let either = ["dayId", "role", "openForAll"]
                 .iter()
@@ -382,7 +383,7 @@ async fn save_links(
             either
                 && (row["openForAll"] == true
                     || (old["businessPartnerId"] == row["businessPartnerId"]
-                        && old["name"] == row["name"]))
+                        && (!row["businessPartnerId"].is_null() || old["name"] == row["name"])))
         };
         let Some(at) = existing.iter().position(same) else {
             new.push(row);

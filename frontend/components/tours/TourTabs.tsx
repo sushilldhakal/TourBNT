@@ -1,5 +1,6 @@
 'use client';
 
+import { getTourPricing } from '@/lib/tourPricing';
 import type { Departure, RichText, Tour } from '@/types/types';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import RichTextRenderer from '@/components/RichTextRenderer';
@@ -15,6 +16,7 @@ import {
 } from '@/components/ui/accordion';
 import { CalendarDays, CheckCircle2, CircleHelp, FileText, Route, XCircle } from 'lucide-react';
 import { SectionHeading } from '@/components/common/SectionHeading';
+import { calendarDay } from '@/lib/calendarDay';
 import { requestBookDate } from '@/lib/bookDateEvent';
 
 interface TourTabsProps {
@@ -25,6 +27,8 @@ interface TourTabsProps {
 }
 
 export function TourTabs({ tour, onBookNow, destinations }: TourTabsProps) {
+    // The same numbers as the tour card and the booking form, so the page never quotes two prices.
+    const { originalPrice, displayPrice, hasDiscount } = getTourPricing(tour);
     return (
         <Tabs defaultValue="description" className="w-full">
             <TabsList className="w-full grid grid-cols-4 h-auto gap-1 rounded-xl border bg-secondary p-1.5" role="tablist" aria-label="Tour information tabs">
@@ -101,9 +105,9 @@ export function TourTabs({ tour, onBookNow, destinations }: TourTabsProps) {
             <TabsContent value="pricing" className="space-y-4 sm:space-y-6 mt-4 sm:mt-6" role="tabpanel">
                 {/* Base Pricing */}
                 <BasePricing
-                    basePrice={tour.price}
-                    saleEnabled={tour.saleEnabled}
-                    salePrice={tour.salePrice}
+                    basePrice={originalPrice}
+                    saleEnabled={hasDiscount}
+                    salePrice={displayPrice}
                     pricePerPerson={tour.pricePerPerson}
                     priceLockDate={tour.priceLockDate ?? undefined}
                 />
@@ -119,13 +123,14 @@ export function TourTabs({ tour, onBookNow, destinations }: TourTabsProps) {
                         <SectionHeading as="h3" icon={CalendarDays} id="departures-heading" className="mb-5">Available Departure Dates</SectionHeading>
                         <DepartureManager
                             tourDates={tour.tourDates}
-                            basePrice={tour.price}
-                            salePrice={tour.salePrice}
-                            saleEnabled={tour.saleEnabled}
-                            pricingOptions={tour.pricingOptions}
+                            basePrice={originalPrice}
+                            salePrice={displayPrice}
+                            saleEnabled={hasDiscount}
+                            pricingOptions={tour.pricingOptionsEnabled ? tour.pricingOptions : undefined}
                             pricePerPerson={tour.pricePerPerson}
                             onBookNow={(departure) => {
-                                requestBookDate(new Date(departure.dateRange.from));
+                                const day = calendarDay(departure.dateRange.from);
+                                if (day) requestBookDate(day);
                                 onBookNow?.(departure);
                             }}
                         />

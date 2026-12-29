@@ -37,12 +37,14 @@ cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
 database loaded with `tests/seed.sql`, and compares replies, every table, emails and uploaded files.
 `tests/compare-with-node.mjs` does it for public pages, with both servers on one database and one Redis.
 
-`tests/bug-fixes.mjs` checks bugs that Node still has, against the Rust API alone.
+`tests/bug-fixes.mjs` checks bugs that both APIs once had. `RUST_URL` can be either API.
 
 Not covered by them: currency rates, Turnstile, a successful Google or Facebook sign-in, a successful answer
 from an AI provider, and Sentry.
 
 ## Different from Node on purpose
+
+Node has since got most of these fixes too; what is left is mainly the form of a few replies.
 
 Replies to bad input:
 

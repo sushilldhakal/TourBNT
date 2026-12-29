@@ -1,6 +1,6 @@
 'use client';
 
-import { format } from 'date-fns';
+import { formatCalendarDay } from '@/lib/calendarDay';
 import { CalendarCheck, DollarSign, MapPin, Star, MessageSquare, Clock } from 'lucide-react';
 import type { SellerHomeSummary } from '@/lib/api/adminLists';
 import { Empty, Section, StatCard, StatusBadge, money, num } from './HomeShared';
@@ -32,7 +32,7 @@ export function SellerHome({ data }: { data: SellerHomeSummary }) {
                         <ul className="divide-y">
                             {data.upcomingDepartures.map((d) => (
                                 <li key={`${d.tourId}-${d.departure}`} className="flex items-center justify-between py-2 text-sm">
-                                    <div><div className="font-medium">{d.title}</div><div className="text-xs text-muted-foreground">{format(new Date(d.departure), 'EEE, MMM dd yyyy')}</div></div>
+                                    <div><div className="font-medium">{d.title}</div><div className="text-xs text-muted-foreground">{formatCalendarDay(d.departure, 'EEE, MMM dd yyyy')}</div></div>
                                     <div className="text-right text-xs text-muted-foreground">{d.bookings} booking{d.bookings === 1 ? '' : 's'}<br />{d.pax} traveller{d.pax === 1 ? '' : 's'}</div>
                                 </li>
                             ))}

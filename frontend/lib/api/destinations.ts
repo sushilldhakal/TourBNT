@@ -138,7 +138,8 @@ export const removeExistingDestinationFromSeller = async (destinationId: string)
 
 export const addDestination = async (destinationData: FormData) => {
     try {
-        const response = await api.post('/global/destinations', destinationData, {
+        // Open to every signed-in account: businesses add their place here too, not only sellers and admins.
+        const response = await api.post('/global/destinations/submit', destinationData, {
             headers: { 'Content-Type': 'multipart/form-data' },
         });
         return extractResponseData(response);

@@ -16,6 +16,7 @@ import {
     calculateDeparturePrice,
     generateDepartureInstances,
 } from '@/lib/tourUtils';
+import { calendarDay } from '@/lib/calendarDay';
 
 interface DepartureManagerProps {
     tourDates: TourDates;
@@ -46,14 +47,14 @@ export function DepartureManager({
         const today = new Date();
         today.setHours(0, 0, 0, 0);
         return generateDepartureInstances(tourDates).filter((departure) => {
-            const from = new Date(departure.dateRange.from);
-            return isNaN(from.getTime()) || from >= today;
+            const from = calendarDay(departure.dateRange.from);
+            return !from || from >= today;
         });
     }, [tourDates]);
 
     const selectedMonth = useMemo(() => {
         if (chosenMonth) return chosenMonth;
-        const times = allDepartures.map((d) => new Date(d.dateRange.from).getTime()).filter((t) => !isNaN(t));
+        const times = allDepartures.flatMap((d) => calendarDay(d.dateRange.from)?.getTime() ?? []);
         const first = times.length ? new Date(Math.min(...times)) : new Date();
         return new Date(first.getFullYear(), first.getMonth(), 1);
     }, [chosenMonth, allDepartures]);
@@ -63,8 +64,8 @@ export function DepartureManager({
     const availableMonths = useMemo(() => {
         const months = new Set<string>();
         allDepartures.forEach(dep => {
-            const date = new Date(dep.dateRange.from);
-            if (!isNaN(date.getTime())) {
+            const date = calendarDay(dep.dateRange.from);
+            if (date) {
                 months.add(`${date.getFullYear()}-${date.getMonth()}`);
             }
         });
@@ -74,8 +75,8 @@ export function DepartureManager({
     // Filter departures by selected month
     const filteredDepartures = useMemo(() => {
         return allDepartures.filter(dep => {
-            const depDate = new Date(dep.dateRange.from);
-            if (isNaN(depDate.getTime())) return false;
+            const depDate = calendarDay(dep.dateRange.from);
+            if (!depDate) return false;
 
             return (
                 depDate.getFullYear() === selectedMonth.getFullYear() &&
@@ -304,9 +305,8 @@ function DepartureCard({
     }, [departure.selectedPricingOptions, pricingOptions]);
 
     // Format date range
-    const fromDate = new Date(departure.dateRange.from);
-    const toDate = new Date(departure.dateRange.to);
-    const isValidDates = !isNaN(fromDate.getTime()) && !isNaN(toDate.getTime());
+    const fromDate = calendarDay(departure.dateRange.from);
+    const toDate = calendarDay(departure.dateRange.to);
 
     return (
         <Card className="py-0 shadow-none transition-shadow hover:shadow-md" role="listitem">
@@ -317,7 +317,7 @@ function DepartureCard({
                         <div className="flex items-start gap-2 sm:gap-3">
                             <Calendar className="h-4 w-4 sm:h-5 sm:w-5 text-primary mt-0.5 shrink-0" aria-hidden="true" />
                             <div className="min-w-0 flex-1">
-                                {isValidDates ? (
+                                {fromDate && toDate ? (
                                     <>
                                         <div className="font-semibold text-base break-words">
                                             {formatDate(fromDate)} - {formatDate(toDate)}
@@ -389,7 +389,7 @@ function DepartureCard({
                             onClick={onBookNow}
                             className="w-full sm:w-auto min-h-[44px]"
                             size="lg"
-                            aria-label={`Book tour departing ${isValidDates ? formatDate(fromDate) : departure.label}`}
+                            aria-label={`Book tour departing ${fromDate ? formatDate(fromDate) : departure.label}`}
                         >
                             Book Now
                         </Button>

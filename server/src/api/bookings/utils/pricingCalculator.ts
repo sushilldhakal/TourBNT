@@ -45,6 +45,12 @@ export interface CalculatedBookingPricing {
  * default rather than a silently invented number. */
 const DEFAULT_CHILD_PRICE_RATIO = 0.7;
 
+/** Rounded to whole cents: percentages and the child ratio otherwise leave fractions no one can pay. */
+const cents = (amount: number): number => Math.floor(amount * 100 + 0.5) / 100;
+
+/** A stored amount as a number, never negative: a mistyped price must not become money owed to the traveller. */
+const amountOf = (value: unknown): number => Math.max(0, Number(value) || 0);
+
 const DEFAULT_PAYMENT_OPTIONS = { fullPaymentEnabled: true, depositEnabled: false, depositPercentage: 20, payOnArrivalEnabled: false };
 
 function isDiscountActive(discount: DiscountConfig | undefined, now: Date): boolean {
@@ -52,23 +58,24 @@ function isDiscountActive(discount: DiscountConfig | undefined, now: Date): bool
   const from = discount.discountDateRange?.from ? new Date(discount.discountDateRange.from) : null;
   const to = discount.discountDateRange?.to ? new Date(discount.discountDateRange.to) : null;
   if (from && now < from) return false;
-  if (to && now > to) return false;
+  // `to` is the start of the last day, and that day still counts.
+  if (to && now.getTime() >= to.getTime() + 86_400_000) return false;
   return true;
 }
 
-/** Applies a discount ONCE to a subtotal (not per unit) — matches "$X off" / "Y% off" coupon semantics. */
-function applyDiscountToSubtotal(subtotal: number, discount: DiscountConfig | undefined, now: Date): number {
-  if (!isDiscountActive(discount, now)) return subtotal;
+/** One person's price (or the group's) after its discount: "$40 off" comes off each person, as the tour page shows it. */
+function discounted(price: number, discount: DiscountConfig | undefined, now: Date): number {
+  if (!isDiscountActive(discount, now)) return price;
   if (discount!.percentageOrPrice) {
-    return Math.max(0, subtotal * (1 - (discount!.discountPercentage || 0) / 100));
+    return Math.max(0, price * (1 - amountOf(discount!.discountPercentage) / 100));
   }
-  return Math.max(0, subtotal - (discount!.discountPrice || 0));
+  return Math.max(0, price - amountOf(discount!.discountPrice));
 }
 
 /** The tour's flat per-unit price before any per-category pricing options — sale price takes precedence over the discount config. */
 function baseUnitPrice(tour: TourRow): number {
-  if (tour.saleEnabled && tour.salePrice != null) return tour.salePrice;
-  return tour.price ?? 0;
+  if (tour.saleEnabled && tour.salePrice != null) return amountOf(tour.salePrice);
+  return amountOf(tour.price);
 }
 
 /**
@@ -89,16 +96,17 @@ export function calculateBookingPricing(
 
   // Take the promo off the total and recompute what is due now / later against the new total. The line items
   // shrink proportionally so they still add up to the total (same approach as the tour's own discounts).
-  const amount = Math.min(promo.amount, base.totalPrice);
-  const totalPrice = Math.max(0, base.totalPrice - amount);
+  const amount = cents(Math.min(promo.amount, base.totalPrice));
+  const totalPrice = Math.max(0, cents(base.totalPrice - amount));
   const ratio = base.totalPrice > 0 ? totalPrice / base.totalPrice : 1;
+  const adultPrice = cents(base.adultPrice * ratio);
   return {
     ...base,
-    adultPrice: base.adultPrice * ratio,
-    childPrice: base.childPrice * ratio,
+    adultPrice,
+    childPrice: cents(totalPrice - adultPrice),
     totalPrice,
     ...computeDueAmounts(totalPrice, paymentType, tour),
-    promo: { code: promo.code, amount: Math.round(amount * 100) / 100 },
+    promo: { code: promo.code, amount },
   };
 }
 
@@ -115,8 +123,9 @@ function calculateBasePricing(
     // Flat group price — participant counts don't multiply the price.
     let groupPrice = baseUnitPrice(tour);
     if (!(tour.saleEnabled && tour.salePrice != null)) {
-      groupPrice = applyDiscountToSubtotal(groupPrice, tour.discount as DiscountConfig, now);
+      groupPrice = discounted(groupPrice, tour.discount as DiscountConfig, now);
     }
+    groupPrice = cents(groupPrice);
     return {
       basePrice: groupPrice,
       adultPrice: groupPrice,
@@ -146,36 +155,29 @@ function calculateBasePricing(
       throw createHttpError(400, 'This tour has pricing options enabled but no matching adult pricing option was found');
     }
 
-    adultUnit = adultOption.price;
-    adultSubtotal = applyDiscountToSubtotal(adultUnit * participants.adults, adultOption.discount, now);
+    adultUnit = amountOf(adultOption.price);
+    adultSubtotal = discounted(adultUnit, adultOption.discount, now) * participants.adults;
 
-    childUnit = childOption ? childOption.price : adultUnit;
-    childSubtotal = childOption
-      ? applyDiscountToSubtotal(childUnit * participants.children, childOption.discount, now)
-      : applyDiscountToSubtotal(childUnit * participants.children, adultOption.discount, now);
+    childUnit = childOption ? amountOf(childOption.price) : adultUnit;
+    childSubtotal = discounted(childUnit, (childOption ?? adultOption).discount, now) * participants.children;
   } else {
     adultUnit = baseUnitPrice(tour);
-    childUnit = adultUnit * DEFAULT_CHILD_PRICE_RATIO;
-
-    const rawSubtotal = adultUnit * participants.adults + childUnit * participants.children;
-    const discountedSubtotal = (tour.saleEnabled && tour.salePrice != null)
-      ? rawSubtotal
-      : applyDiscountToSubtotal(rawSubtotal, tour.discount as DiscountConfig, now);
-
-    // Split the (possibly discounted) combined subtotal back proportionally
-    // so adultPrice/childPrice remain meaningful line items that sum to the total.
-    const ratio = rawSubtotal > 0 ? discountedSubtotal / rawSubtotal : 1;
-    adultSubtotal = adultUnit * participants.adults * ratio;
-    childSubtotal = childUnit * participants.children * ratio;
+    // A sale price already is the discount. Children pay their share of what an adult pays.
+    const unit = tour.saleEnabled && tour.salePrice != null ? adultUnit : discounted(adultUnit, tour.discount as DiscountConfig, now);
+    adultSubtotal = unit * participants.adults;
+    childSubtotal = unit * DEFAULT_CHILD_PRICE_RATIO * participants.children;
   }
 
   const infantPrice = 0; // infants travel free — no pricing-option category exists for them today.
-  const totalPrice = adultSubtotal + childSubtotal + infantPrice;
+  // Rounded before adding up, so the lines shown always sum to the total charged.
+  const adultPrice = cents(adultSubtotal);
+  const childPrice = cents(childSubtotal);
+  const totalPrice = cents(adultPrice + childPrice + infantPrice);
 
   return {
     basePrice: adultUnit,
-    adultPrice: adultSubtotal,
-    childPrice: childSubtotal,
+    adultPrice,
+    childPrice,
     infantPrice,
     totalPrice,
     currency,
@@ -202,8 +204,9 @@ function computeDueAmounts(totalPrice: number, paymentType: PaymentType, tour: T
     case 'pay_on_arrival':
       return { amountDueNow: 0, amountDueLater: totalPrice };
     case 'deposit_percentage': {
-      const amountDueNow = Math.round(totalPrice * (options.depositPercentage / 100) * 100) / 100;
-      return { amountDueNow, amountDueLater: Math.round((totalPrice - amountDueNow) * 100) / 100, depositPercentage: options.depositPercentage };
+      const depositPercentage = options.depositPercentage ?? DEFAULT_PAYMENT_OPTIONS.depositPercentage;
+      const amountDueNow = cents(totalPrice * (depositPercentage / 100));
+      return { amountDueNow, amountDueLater: cents(totalPrice - amountDueNow), depositPercentage };
     }
   }
 }

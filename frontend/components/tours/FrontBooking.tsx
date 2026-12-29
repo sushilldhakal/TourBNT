@@ -2,9 +2,9 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { createBooking, quoteBooking, BookingData, type QuotedPricing } from '@/lib/api/bookings';
+import { createBooking, getDepartureAvailability, quoteBooking, BookingData, type QuotedPricing } from '@/lib/api/bookings';
 import { createConversation } from '@/lib/api/conversations';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { Button } from '@/components/ui/button';
@@ -14,24 +14,25 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { CalendarIcon } from 'lucide-react';
-import { format } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 import { cn } from '@/lib/utils';
 import type { Tour } from '@/types/types';
 import type { PriceableOption } from '@/lib/tourUtils';
+import { signInLink } from '@/lib/signInRedirect';
 import { addToCart } from '@/lib/cartUtils';
 import {
-    generateDepartureInstances,
-    calculateDeparturePrice,
     calculateBookingPricingPreview,
+    defaultPricingOption,
+    getBookableDays,
     BookingPaymentType,
 } from '@/lib/tourUtils';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 
 /** The tour fields the booking form uses; both frontend Tour shapes satisfy it. */
-type BookableTour = Pick<Tour, 'id' | 'title' | 'code' | 'price' | 'salePrice' | 'saleEnabled' | 'pricePerPerson' | 'paymentOptions' | 'tourDates' | 'enquiry'> & {
+type BookableTour = Pick<Tour, 'id' | 'title' | 'code' | 'price' | 'salePrice' | 'saleEnabled' | 'pricePerPerson' | 'paymentOptions' | 'tourDates' | 'enquiry' | 'pricingOptionsEnabled'> & {
     coverImage?: string | null;
-    pricingOptions?: PriceableOption[];
+    pricingOptions?: (PriceableOption & { name?: string; category?: string })[];
 };
 
 interface FrontBookingProps {
@@ -104,44 +105,18 @@ export function FrontBooking({ tourData, prefilledDate }: FrontBookingProps) {
         ? chosenPaymentType
         : availablePaymentTypes[0].value;
 
-    // Generate available dates and price map
-    const { availableDates, datePriceMap } = useMemo(() => {
-        const dates: Date[] = [];
-        const priceMap = new Map<string, { price: number; discountedPrice?: number }>();
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
+    // Every day the tour can be booked for.
+    const availableDates = useMemo(() => getBookableDays(tourData.tourDates).map(({ day }) => day), [tourData.tourDates]);
+    const availableDays = useMemo(() => new Set(availableDates.map((day) => format(day, 'yyyy-MM-dd'))), [availableDates]);
 
-        if (!tourData.tourDates?.departures) {
-            return { availableDates: dates, datePriceMap: priceMap };
-        }
-
-        // Generate all departure instances
-        const allDepartures = generateDepartureInstances(tourData.tourDates);
-
-        allDepartures.forEach((departure) => {
-            const departureDate = new Date(departure.dateRange.from);
-            if (departureDate >= today) {
-                const dateKey = format(departureDate, 'yyyy-MM-dd');
-                dates.push(departureDate);
-
-                // Calculate pricing for this departure
-                const pricing = calculateDeparturePrice(
-                    departure,
-                    tourData.price ?? 0,
-                    tourData.salePrice,
-                    tourData.saleEnabled,
-                    tourData.pricingOptions
-                );
-
-                priceMap.set(dateKey, {
-                    price: pricing.originalPrice,
-                    discountedPrice: pricing.hasDiscount ? pricing.displayPrice : undefined
-                });
-            }
-        });
-
-        return { availableDates: dates, datePriceMap: priceMap };
-    }, [tourData]);
+    // A tour without an "adult" option (e.g. shared or private room) needs the traveller to choose which one prices it.
+    const adultOptions = tourData.pricePerPerson !== false && tourData.pricingOptionsEnabled
+        ? (tourData.pricingOptions ?? []).filter((o) => o.category !== 'child')
+        : [];
+    const mustChooseOption = adultOptions.length > 0 && !adultOptions.some((o) => o.category === 'adult');
+    const [chosenOptionId, setChosenOptionId] = useState<string | undefined>(undefined);
+    const chosenOption = adultOptions.find((o) => (o.id || o._id) === chosenOptionId) ?? defaultPricingOption(adultOptions);
+    const pricingOptionId = mustChooseOption ? chosenOption?.id || chosenOption?._id : undefined;
 
     // A date picked outside the form (e.g. "Book" on a departure) fills it in. Adjusted while rendering,
     // keyed on the date's time so a new Date for the same day doesn't re-apply it.
@@ -161,36 +136,43 @@ export function FrontBooking({ tourData, prefilledDate }: FrontBookingProps) {
         setDateRange({ from: prefilledDate, to: endDate });
     }
 
+    // Suppliers still have to confirm some departures; say so now, not after the whole form is filled in.
+    const { data: places } = useQuery({
+        queryKey: ['departure-availability', tourData.id, bookingForm.departureDate],
+        queryFn: () => getDepartureAvailability(tourData.id, bookingForm.departureDate),
+        enabled: !!bookingForm.departureDate,
+        staleTime: 15_000,
+    });
+    const dateProblem = !places ? null
+        : places.reason === 'logistics_pending' ? 'This departure is waiting for its hotels, guides or transport to confirm, so it can’t be booked yet. Please pick another date.'
+        : !places.available ? 'This departure is fully booked. Please pick another date.'
+        : bookingForm.adults + bookingForm.children > places.remainingCapacity ? `Only ${places.remainingCapacity} ${places.remainingCapacity === 1 ? 'place is' : 'places are'} left on this date.`
+        : null;
+
     // Calculate pricing — mirrors the server's authoritative calculation
     // (server/src/api/bookings/utils/pricingCalculator.ts) so what the
     // traveler sees here matches what they're actually charged. Uses each
     // pricing-option category's own price/discount instead of a hardcoded
     // child discount, and respects flat/group pricing (pricePerPerson=false).
-    const pricing = useMemo(() => {
-        const preview = calculateBookingPricingPreview(
-            // Tour.discount's declared type is a generic {type,value} shape that
-            // doesn't reflect the actual discountEnabled/discountPrice/... object
-            // the API returns (see server schema) — cast to the real runtime shape.
-            tourData as unknown as Parameters<typeof calculateBookingPricingPreview>[0],
-            { adults: bookingForm.adults, children: bookingForm.children, infants: 0 },
-            paymentType
-        );
+    const preview = calculateBookingPricingPreview(
+        // Tour.discount's declared type is a generic {type,value} shape that
+        // doesn't reflect the actual discountEnabled/discountPrice/... object
+        // the API returns (see server schema) — cast to the real runtime shape.
+        tourData as unknown as Parameters<typeof calculateBookingPricingPreview>[0],
+        { adults: bookingForm.adults, children: bookingForm.children, infants: 0 },
+        paymentType,
+        pricingOptionId
+    );
 
-        // originalPrice (pre-discount) is still useful for the "was $X" strike-through display.
-        let originalPrice = tourData.price || 0;
-        if (selectedDate) {
-            const dateKey = format(selectedDate, 'yyyy-MM-dd');
-            const priceInfo = datePriceMap.get(dateKey);
-            if (priceInfo) originalPrice = priceInfo.price;
-        }
+    // originalPrice (pre-discount) is still useful for the "was $X" strike-through display.
+    const originalPrice = chosenOption?.price ?? tourData.price ?? 0;
 
-        // What one adult pays after any discount, so the headline price agrees with the lines under it.
-        const unitPrice = tourData.pricePerPerson !== false && bookingForm.adults > 0
-            ? preview.adultPrice / bookingForm.adults
-            : preview.basePrice;
+    // What one adult pays after any discount, so the headline price agrees with the lines under it.
+    const unitPrice = tourData.pricePerPerson !== false && bookingForm.adults > 0
+        ? preview.adultPrice / bookingForm.adults
+        : preview.basePrice;
 
-        return { ...preview, unitPrice, originalPrice: Math.max(originalPrice, preview.basePrice) };
-    }, [tourData, bookingForm.adults, bookingForm.children, paymentType, selectedDate, datePriceMap]);
+    const pricing = { ...preview, unitPrice, originalPrice: Math.max(originalPrice, preview.basePrice) };
 
     // Format price
     const formatPrice = (price: number): string => {
@@ -212,6 +194,7 @@ export function FrontBooking({ tourData, prefilledDate }: FrontBookingProps) {
             tourId: tourData.id,
             participants: { adults: bookingForm.adults, children: bookingForm.children, infants: 0 },
             paymentType,
+            pricingOptionId,
             promoCode: code,
         });
     };
@@ -246,10 +229,10 @@ export function FrontBooking({ tourData, prefilledDate }: FrontBookingProps) {
         let cancelled = false;
         quoteWithCode(appliedCode)
             .then((q) => { if (!cancelled) setPromoQuote(q); })
-            .catch((err) => { if (!cancelled) { setPromoError((err as Error).message); removePromo(); } });
+            .catch((err) => { if (!cancelled) { removePromo(); setPromoError((err as Error).message); } });
         return () => { cancelled = true; };
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [appliedCode, bookingForm.adults, bookingForm.children, paymentType]);
+    }, [appliedCode, bookingForm.adults, bookingForm.children, paymentType, pricingOptionId]);
 
     // What the summary shows: the server's quote when a code is applied, otherwise the local preview.
     const summary = promoQuote?.promo ? { ...pricing, ...promoQuote } : pricing;
@@ -331,7 +314,7 @@ export function FrontBooking({ tourData, prefilledDate }: FrontBookingProps) {
         }
 
         // Date validation
-        const selectedDate = new Date(bookingForm.departureDate);
+        const selectedDate = parseISO(bookingForm.departureDate);
         const today = new Date();
         today.setHours(0, 0, 0, 0);
 
@@ -359,6 +342,7 @@ export function FrontBooking({ tourData, prefilledDate }: FrontBookingProps) {
                 infants: 0,
             },
             paymentType,
+            pricingOptionId,
             promoCode: appliedCode ?? undefined,
             contactInfo: {
                 fullName: bookingForm.fullName,
@@ -467,12 +451,14 @@ export function FrontBooking({ tourData, prefilledDate }: FrontBookingProps) {
                     </div>
 
                     <div>
-                        <label htmlFor="departureDate" className="block text-sm font-medium mb-1">
+                        <label id="departureDateLabel" htmlFor="departureDate" className="block text-sm font-medium mb-1">
                             Departure Date <span className="text-destructive">*</span>
                         </label>
                         <Popover>
                             <PopoverTrigger asChild>
                                 <Button
+                                    id="departureDate"
+                                    aria-labelledby="departureDateLabel departureDate"
                                     variant="outline"
                                     className={cn(
                                         "h-11 w-full justify-start rounded-lg text-left text-base font-normal",
@@ -493,7 +479,7 @@ export function FrontBooking({ tourData, prefilledDate }: FrontBookingProps) {
                             <PopoverContent className="w-max !animate-none p-0" style={{ width: "max-content", padding: 0, animation: "none" }} align="start">
                                 <Calendar
                                     mode="single"
-                                    defaultMonth={availableDates.length > 0 ? availableDates[0] : new Date()}
+                                    defaultMonth={selectedDate ?? availableDates[0] ?? new Date()}
                                     selected={selectedDate}
                                     onSelect={(date) => {
                                         if (date) {
@@ -518,23 +504,31 @@ export function FrontBooking({ tourData, prefilledDate }: FrontBookingProps) {
                                         // Disable past dates
                                         if (date < today) return true;
 
-                                        // Disable dates that are not in availableDates
-                                        const isAvailable = availableDates.some(
-                                            availDate => {
-                                                const checkDate = new Date(availDate);
-                                                checkDate.setHours(0, 0, 0, 0);
-                                                return checkDate.getTime() === date.getTime();
-                                            }
-                                        );
-
-                                        return !isAvailable;
+return !availableDays.has(format(date, 'yyyy-MM-dd'));
                                     }}
                                     fromMonth={new Date()}
                                     toMonth={availableDates.length > 0 ? new Date(Math.max(...availableDates.map(d => d.getTime()))) : new Date(new Date().setFullYear(new Date().getFullYear() + 2))}
                                 />
                             </PopoverContent>
                         </Popover>
+                        {dateProblem && <p role="alert" className="mt-1 text-sm text-destructive">{dateProblem}</p>}
                     </div>
+
+                    {mustChooseOption && adultOptions.length > 1 && (
+                        <div>
+                            <label htmlFor="pricingOption" className="block text-sm font-medium mb-1">Price Option</label>
+                            <select
+                                id="pricingOption"
+                                className="min-h-11 w-full rounded-lg border border-input bg-background px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                value={pricingOptionId}
+                                onChange={(e) => setChosenOptionId(e.target.value)}
+                            >
+                                {adultOptions.map((option) => (
+                                    <option key={option.id || option._id} value={option.id || option._id}>{option.name} (${formatPrice(option.price)})</option>
+                                ))}
+                            </select>
+                        </div>
+                    )}
 
                     <div className="grid grid-cols-2 gap-4">
                         <div>
@@ -696,7 +690,7 @@ export function FrontBooking({ tourData, prefilledDate }: FrontBookingProps) {
                         className="h-12 w-full text-base font-semibold"
                         size="lg"
                         onClick={handleBookingSubmit}
-                        disabled={bookingMutation.isPending}
+                        disabled={bookingMutation.isPending || !!dateProblem}
                     >
                         {bookingMutation.isPending ? 'Processing...' : 'Book Now'}
                     </Button>
@@ -713,10 +707,10 @@ export function FrontBooking({ tourData, prefilledDate }: FrontBookingProps) {
                                 </p>
                                 <div className="flex flex-wrap gap-3 justify-center">
                                     <Button asChild variant="default">
-                                        <Link href="/auth/login">Sign in</Link>
+                                        <Link href={signInLink(`/tours/${tourData.id}`)}>Sign in</Link>
                                     </Button>
                                     <Button asChild variant="outline">
-                                        <Link href="/auth/signup">Sign up</Link>
+                                        <Link href={signInLink(`/tours/${tourData.id}`, 'signup')}>Sign up</Link>
                                     </Button>
                                 </div>
                             </div>

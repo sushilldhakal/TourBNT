@@ -224,6 +224,7 @@ export function DualRangeSlider({
                             </span>
                             <input
                                 type="number"
+                                aria-label="Minimum"
                                 value={inputValues[0]}
                                 onChange={(e) => handleInputChange("min", e.target.value)}
                                 onBlur={() => setDrafts((prev) => [null, prev[1]])}
@@ -245,6 +246,7 @@ export function DualRangeSlider({
                             </span>
                             <input
                                 type="number"
+                                aria-label="Maximum"
                                 value={inputValues[1]}
                                 onChange={(e) => handleInputChange("max", e.target.value)}
                                 onBlur={() => setDrafts((prev) => [prev[0], null])}

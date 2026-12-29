@@ -65,6 +65,18 @@ interface ApplicationCard {
     documents: Array<{ label: string; url: string }>;
 }
 
+/** Real applications keep the files by kind; older records have one list. */
+const sellerDocuments = (documents: unknown): ApplicationCard['documents'] => {
+    type Stored = { type?: string; url?: string; secure_url?: string };
+    const files = Array.isArray(documents)
+        ? (documents as Stored[]).map((f) => [f.type ?? 'document', f] as const)
+        : Object.entries((documents ?? {}) as Record<string, Stored[] | null>).flatMap(([kind, list]) => (list ?? []).map((f) => [kind, f] as const));
+    return files.flatMap(([kind, f]) => {
+        const url = f.secure_url ?? f.url;
+        return url ? [{ label: kind.replace(/_/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase(), url }] : [];
+    });
+};
+
 const fromSeller = (a: SellerApplication): ApplicationCard => {
     const s = a.sellerInfo ?? {};
     const addr = s.businessAddress;
@@ -86,7 +98,7 @@ const fromSeller = (a: SellerApplication): ApplicationCard => {
             ['Company type', s.companyType ?? '—'],
             ['Tax ID', s.taxId ?? '—'],
         ],
-        documents: (s.documents ?? []).filter((d) => d.url).map((d) => ({ label: (d.type ?? 'document').replace(/_/g, ' '), url: d.url! })),
+        documents: sellerDocuments(s.documents),
     };
 };
 

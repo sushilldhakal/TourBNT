@@ -5,6 +5,8 @@ import { eq, and, ne, desc, asc, count, sql, type SQL } from 'drizzle-orm';
 import { canModeratePost } from './commentController';
 import { optionalViewer } from '../../middlewares/optionalViewer';
 import { HTTP_STATUS, sendSuccess, sendPaginatedResponse, sendNotFoundError, sendForbiddenError } from '../../utils/apiResponse';
+import { failure } from '../../utils/errors';
+import { parseLimit } from '../../utils/paginationUtils';
 
 const SORTABLE = new Set(['createdAt', 'updatedAt', 'title', 'views']);
 
@@ -59,7 +61,7 @@ export const addPost = async (req: Request, res: Response, next: NextFunction): 
     sendSuccess(res, savedPost, 'Post created successfully', HTTP_STATUS.CREATED);
   } catch (err) {
     console.error(err);
-    next(createHttpError(500, 'Failed to add post'));
+    next(failure(err, 'Failed to add post'));
   }
 };
 
@@ -104,7 +106,7 @@ export const getAllPosts = async (req: Request, res: Response, next: NextFunctio
     }, 'Posts retrieved successfully');
   } catch (err) {
     console.error('Error fetching posts:', err);
-    next(createHttpError(500, 'Failed to get posts'));
+    next(failure(err, 'Failed to get posts'));
   }
 };
 
@@ -123,7 +125,7 @@ export const getAllUserPosts = async (req: Request, res: Response, next: NextFun
     sendSuccess(res, items.map(({ post, author, commentsCount }) => ({ ...post, author, commentsCount })), 'User posts retrieved successfully');
   } catch (err) {
     console.error('Error fetching posts:', err);
-    next(createHttpError(500, 'Failed to get posts'));
+    next(failure(err, 'Failed to get posts'));
   }
 };
 
@@ -149,33 +151,7 @@ export const getPost = async (req: Request, res: Response, next: NextFunction): 
     sendSuccess(res, { post: postObject, breadcrumbs }, 'Post retrieved successfully');
   } catch (err) {
     console.error('Error in getPost:', err);
-    next(createHttpError(500, 'Failed to get post'));
-  }
-};
-
-export const getUserPost = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-  try {
-    const { postId } = req.params;
-    const isAdmin = req.user?.roles.includes('admin') || false;
-
-    const where = isAdmin ? eq(posts.id, postId) : and(eq(posts.id, postId), eq(posts.authorId, req.user!.id));
-    const [row] = await db
-      .select({ post: posts, author: authorSelect })
-      .from(posts)
-      .leftJoin(users, eq(posts.authorId, users.id))
-      .where(where);
-
-    if (!row) {
-      return sendNotFoundError(res, 'Post not found');
-    }
-
-    const post = { ...row.post, author: row.author };
-    const breadcrumbs = [{ label: post.title, url: `/${postId}` }];
-
-    sendSuccess(res, { post, breadcrumbs }, 'User post retrieved successfully');
-  } catch (err) {
-    console.error('Error getting post:', err);
-    next(createHttpError(500, 'Failed to get post'));
+    next(failure(err, 'Failed to get post'));
   }
 };
 
@@ -247,7 +223,7 @@ export const editPost = async (req: Request, res: Response, next: NextFunction):
     sendSuccess(res, { ...(row?.post ?? updatedPostDoc), author: row?.author }, 'Post updated successfully');
   } catch (err) {
     console.error('Error editing post:', err);
-    next(createHttpError(500, 'Failed to edit post'));
+    next(failure(err, 'Failed to edit post'));
   }
 };
 
@@ -259,7 +235,7 @@ export const editPost = async (req: Request, res: Response, next: NextFunction):
 export const getRelatedPosts = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const { postId } = req.params;
-    const limit = Math.min(Math.max(parseInt(String(req.query.limit ?? '3'), 10) || 3, 1), 12);
+    const limit = parseLimit(req.query.limit, 3, 12);
 
     const [current] = await db.select({ tags: posts.tags }).from(posts).where(eq(posts.id, postId)).limit(1);
     if (!current) return sendNotFoundError(res, 'Post not found');
@@ -280,6 +256,6 @@ export const getRelatedPosts = async (req: Request, res: Response, next: NextFun
     sendSuccess(res, rows, 'Related posts');
   } catch (err) {
     console.error('Error fetching related posts:', err);
-    next(createHttpError(500, 'Failed to get related posts'));
+    next(failure(err, 'Failed to get related posts'));
   }
 };

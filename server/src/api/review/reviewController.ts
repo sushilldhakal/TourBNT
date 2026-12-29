@@ -4,6 +4,9 @@ import { eq, and, or, ilike, desc, asc, avg, count, inArray, sql, type SQLWrappe
 import { sendSuccess } from '../../utils/apiResponse';
 import { invalidateTour } from '../../services/cacheInvalidation';
 import { optionalViewer } from '../../middlewares/optionalViewer';
+import { failureStatus, publicErrorMessage } from '../../utils/errors';
+import { parseLimit, parsePage } from '../../utils/paginationUtils';
+import { containsPattern } from '../../utils/likePattern';
 
 // No email: these rows go out on public pages (tour reviews, replies, the reviews feed), and listed every
 // reviewer's email address to anyone.
@@ -49,6 +52,13 @@ async function withReplies(reviewIds: string[] | SQLWrapper) {
   return byReview;
 }
 
+async function canSeeUnapproved(review: { userId: string; tourId: string }, viewer: { id: string; isAdmin: boolean } | null): Promise<boolean> {
+  if (!viewer) return false;
+  if (viewer.isAdmin || viewer.id === review.userId) return true;
+  const [author] = await db.select({ userId: tourAuthors.userId }).from(tourAuthors).where(and(eq(tourAuthors.tourId, review.tourId), eq(tourAuthors.userId, viewer.id))).limit(1);
+  return !!author;
+}
+
 // Get average rating for a tour
 export const getTourRating = async (req: Request, res: Response) => {
   try {
@@ -60,7 +70,7 @@ export const getTourRating = async (req: Request, res: Response) => {
       numberOfReviews: tour?.reviewCount || 0,
     }, 'Tour rating retrieved successfully');
   } catch (error) {
-    res.status(500).json({ message: 'Error calculating tour rating', error });
+    res.status(failureStatus(error)).json({ message: 'Error calculating tour rating' });
   }
 };
 
@@ -102,8 +112,8 @@ export const getAllApprovedReviews = async (req: Request, res: Response) => {
     res.json({ reviews: allReviews, total, page, limit: pageLimit, totalPages: Math.ceil(total / pageLimit) });
   } catch (error) {
     console.error("Error fetching reviews:", error);
-    res.status(500).json({
-      error: { code: 'INTERNAL_SERVER_ERROR', message: 'Error fetching reviews', details: error instanceof Error ? error.message : String(error), timestamp: new Date().toISOString(), path: req.path }
+    res.status(failureStatus(error)).json({
+      error: { code: 'INTERNAL_SERVER_ERROR', message: 'Error fetching reviews', details: publicErrorMessage(error), timestamp: new Date().toISOString(), path: req.path }
     });
   }
 };
@@ -141,7 +151,7 @@ export const getReviewEligibility = async (req: Request, res: Response) => {
     res.json({ success: true, data: result });
   } catch (error) {
     console.error('Error checking review eligibility:', error);
-    res.status(500).json({ message: 'Could not check review eligibility' });
+    res.status(failureStatus(error)).json({ message: 'Could not check review eligibility' });
   }
 };
 
@@ -205,7 +215,7 @@ export const addReview = async (req: Request, res: Response) => {
     });
   } catch (error) {
     console.error('Error in addReview:', error);
-    res.status(500).json({ message: 'Failed to add review' });
+    res.status(failureStatus(error)).json({ message: 'Failed to add review' });
   }
 };
 
@@ -213,8 +223,8 @@ export const addReview = async (req: Request, res: Response) => {
 export const getTourReviews = async (req: Request, res: Response) => {
   try {
     const { tourId } = req.params;
-    const page = Math.max(1, parseInt(req.query.page as string) || 1);
-    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit as string) || 10));
+    const page = parsePage(req.query.page);
+    const limit = parseLimit(req.query.limit);
     const skip = (page - 1) * limit;
     const requested = typeof req.query.status === 'string' ? req.query.status : 'approved';
 
@@ -268,7 +278,7 @@ export const getTourReviews = async (req: Request, res: Response) => {
     });
   } catch (error) {
     console.error('Error in getTourReviews:', error);
-    res.status(500).json({ message: 'Failed to get reviews' });
+    res.status(failureStatus(error)).json({ message: 'Failed to get reviews' });
   }
 };
 
@@ -280,8 +290,8 @@ export const getPendingReviews = async (req: Request, res: Response) => {
       return res.status(401).json({ error: { code: 'AUTHENTICATION_REQUIRED', message: 'You must be logged in to view pending reviews', timestamp: new Date().toISOString(), path: req.path } });
     }
 
-    const page = parseInt(req.query.page as string) || 1;
-    const limit = parseInt(req.query.limit as string) || 10;
+    const page = parsePage(req.query.page);
+    const limit = parseLimit(req.query.limit);
     const skip = (page - 1) * limit;
     const isAdmin = req.user?.roles.includes('admin') || false;
 
@@ -307,7 +317,7 @@ export const getPendingReviews = async (req: Request, res: Response) => {
     res.status(200).json({ reviews: pendingReviews, total, page, limit, totalPages: Math.ceil(total / limit) });
   } catch (error) {
     console.error('Error in getPendingReviews:', error);
-    res.status(500).json({ error: { code: 'INTERNAL_SERVER_ERROR', message: 'Failed to get pending reviews', details: error instanceof Error ? error.message : String(error), timestamp: new Date().toISOString(), path: req.path } });
+    res.status(failureStatus(error)).json({ error: { code: 'INTERNAL_SERVER_ERROR', message: 'Failed to get pending reviews', details: publicErrorMessage(error), timestamp: new Date().toISOString(), path: req.path } });
   }
 };
 
@@ -319,8 +329,8 @@ export const getAllReviews = async (req: Request, res: Response) => {
       return res.status(401).json({ message: 'You must be logged in to view reviews' });
     }
 
-    const page = parseInt(req.query.page as string) || 1;
-    const limit = parseInt(req.query.limit as string) || 50;
+    const page = parsePage(req.query.page);
+    const limit = parseLimit(req.query.limit, 50);
     const skip = (page - 1) * limit;
     const isAdmin = req.user?.roles.includes('admin') || false;
 
@@ -348,7 +358,7 @@ export const getAllReviews = async (req: Request, res: Response) => {
     });
   } catch (error) {
     console.error('Error in getAllReviews:', error);
-    res.status(500).json({ message: 'Failed to get reviews' });
+    res.status(failureStatus(error)).json({ message: 'Failed to get reviews' });
   }
 };
 
@@ -384,7 +394,7 @@ export const updateReviewStatus = async (req: Request, res: Response) => {
     res.status(200).json({ review: updated, averageRating: tour?.averageRating, reviewCount: tour?.reviewCount, approvedReviewCount: tour?.approvedReviewCount || 0 });
   } catch (error) {
     console.error('Error in updateReviewStatus:', error);
-    res.status(500).json({ error: { code: 'INTERNAL_SERVER_ERROR', message: 'Failed to update review status', details: error instanceof Error ? error.message : String(error), timestamp: new Date().toISOString(), path: req.path } });
+    res.status(failureStatus(error)).json({ error: { code: 'INTERNAL_SERVER_ERROR', message: 'Failed to update review status', details: publicErrorMessage(error), timestamp: new Date().toISOString(), path: req.path } });
   }
 };
 
@@ -398,7 +408,7 @@ export const addReviewReply = async (req: Request, res: Response) => {
     if (!userId) {
       return res.status(401).json({ error: { code: 'AUTHENTICATION_REQUIRED', message: 'You must be logged in to reply to a review', timestamp: new Date().toISOString(), path: req.path } });
     }
-    if (!comment || comment.trim() === '') {
+    if (typeof comment !== 'string' || comment.trim() === '') {
       return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'Reply comment is required', timestamp: new Date().toISOString(), path: req.path } });
     }
 
@@ -413,7 +423,7 @@ export const addReviewReply = async (req: Request, res: Response) => {
     res.status(201).json({ reply: { ...reply, user } });
   } catch (error) {
     console.error('Error in addReviewReply:', error);
-    res.status(500).json({ error: { code: 'INTERNAL_SERVER_ERROR', message: 'Failed to add reply', details: error instanceof Error ? error.message : String(error), timestamp: new Date().toISOString(), path: req.path } });
+    res.status(failureStatus(error)).json({ error: { code: 'INTERNAL_SERVER_ERROR', message: 'Failed to add reply', details: publicErrorMessage(error), timestamp: new Date().toISOString(), path: req.path } });
   }
 };
 
@@ -434,7 +444,7 @@ export const likeReview = async (req: Request, res: Response) => {
     res.status(200).json({ message: 'Review liked successfully' });
   } catch (error) {
     console.error('Error in likeReview:', error);
-    res.status(500).json({ error: { code: 'INTERNAL_SERVER_ERROR', message: 'Failed to like review', details: error instanceof Error ? error.message : String(error), timestamp: new Date().toISOString(), path: req.path } });
+    res.status(failureStatus(error)).json({ error: { code: 'INTERNAL_SERVER_ERROR', message: 'Failed to like review', details: publicErrorMessage(error), timestamp: new Date().toISOString(), path: req.path } });
   }
 };
 
@@ -455,7 +465,7 @@ export const likeReviewReply = async (req: Request, res: Response) => {
     res.status(200).json({ success: true, message: 'Reply liked successfully' });
   } catch (error) {
     console.error('Error in likeReviewReply:', error);
-    res.status(500).json({ message: 'Failed to like reply', error });
+    res.status(failureStatus(error)).json({ message: 'Failed to like reply' });
   }
 };
 
@@ -470,7 +480,7 @@ export const incrementReviewView = async (req: Request, res: Response) => {
     res.status(200).json({ success: true, message: 'Review view count incremented' });
   } catch (error) {
     console.error('Error in incrementReviewView:', error);
-    res.status(500).json({ message: 'Failed to increment view count', error });
+    res.status(failureStatus(error)).json({ message: 'Failed to increment view count' });
   }
 };
 
@@ -485,7 +495,7 @@ export const incrementReplyView = async (req: Request, res: Response) => {
     res.status(200).json({ success: true, message: 'Reply view count incremented' });
   } catch (error) {
     console.error('Error in incrementReplyView:', error);
-    res.status(500).json({ message: 'Failed to increment view count', error });
+    res.status(failureStatus(error)).json({ message: 'Failed to increment view count' });
   }
 };
 
@@ -501,7 +511,8 @@ export const getReviewById = async (req: Request, res: Response) => {
       .leftJoin(tours, eq(reviews.tourId, tours.id))
       .where(eq(reviews.id, reviewId));
 
-    if (!row) {
+    // Public route: a review waiting for moderation, or rejected, is only for its writer, the tour's authors and admins.
+    if (!row || (row.review.status !== 'approved' && !(await canSeeUnapproved(row.review, await optionalViewer(req))))) {
       return res.status(404).json({ error: { code: 'REVIEW_NOT_FOUND', message: 'Review not found', timestamp: new Date().toISOString(), path: req.path } });
     }
 
@@ -517,7 +528,7 @@ export const getReviewById = async (req: Request, res: Response) => {
     });
   } catch (error) {
     console.error('Error in getReviewById:', error);
-    res.status(500).json({ error: { code: 'INTERNAL_SERVER_ERROR', message: 'Failed to get review', details: error instanceof Error ? error.message : String(error), timestamp: new Date().toISOString(), path: req.path } });
+    res.status(failureStatus(error)).json({ error: { code: 'INTERNAL_SERVER_ERROR', message: 'Failed to get review', details: publicErrorMessage(error), timestamp: new Date().toISOString(), path: req.path } });
   }
 };
 
@@ -533,8 +544,8 @@ export const listManagedReviews = async (req: Request, res: Response) => {
     const userId = req.user?.id;
     if (!userId) return res.status(401).json({ message: 'You must be logged in to view reviews' });
 
-    const page = Math.max(1, parseInt(req.query.page as string) || 1);
-    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit as string) || 10));
+    const page = parsePage(req.query.page);
+    const limit = parseLimit(req.query.limit);
     const status = typeof req.query.status === 'string' ? req.query.status : 'all';
     const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
     const isAdmin = req.user?.roles.includes('admin') || false;
@@ -544,7 +555,7 @@ export const listManagedReviews = async (req: Request, res: Response) => {
     if (scope) conditions.push(scope);
     if (['pending', 'approved', 'rejected'].includes(status)) conditions.push(eq(reviews.status, status as 'pending' | 'approved' | 'rejected'));
     if (q) {
-      const like = `%${q}%`;
+      const like = containsPattern(q);
       conditions.push(or(ilike(reviews.comment, like), ilike(tours.title, like), ilike(users.name, like)));
     }
     const where = conditions.length ? and(...conditions) : undefined;
@@ -583,6 +594,6 @@ export const listManagedReviews = async (req: Request, res: Response) => {
     res.status(200).json({ success: true, items, counts, pagination: { page, limit, totalItems, totalPages: Math.ceil(totalItems / limit) } });
   } catch (error) {
     console.error('Error in listManagedReviews:', error);
-    res.status(500).json({ message: 'Failed to get reviews' });
+    res.status(failureStatus(error)).json({ message: 'Failed to get reviews' });
   }
 };

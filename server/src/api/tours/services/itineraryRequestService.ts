@@ -18,6 +18,7 @@ import {
 import { eq, and, or, inArray, sql, ne, lt } from 'drizzle-orm';
 import createHttpError from 'http-errors';
 import * as notifications from '../../notifications/notificationController';
+import { invalidateTour } from '../../../services/cacheInvalidation';
 import { ITINERARY_ROLE_TO_PARTNER_TYPES } from '../../businessPartners/businessPartnerTypes';
 
 type TourRow = typeof tours.$inferSelect;
@@ -838,7 +839,9 @@ export class ItineraryRequestService {
    * the request it had) instead of the delete-and-reinsert a normal tour
    * save does, which would silently cascade-delete any live request.
    * Declines any live request against the old partner (with an event note)
-   * and hands every one of those dates to the new business as a fresh ask.
+   * and hands every one of those dates to the new business as a fresh ask,
+   * together with the coming dates that were declined or never answered:
+   * those are usually why the supplier is being replaced.
    */
   static async replaceSupplier(tourItineraryPartnerId: string, requester: { id: string; isAdmin: boolean }, businessPartnerId: string, name: string) {
     const [link] = await db.select().from(tourItineraryPartners).where(eq(tourItineraryPartners.id, tourItineraryPartnerId)).limit(1);
@@ -863,6 +866,16 @@ export class ItineraryRequestService {
         inArray(itineraryPartnerRequests.status, ['pending', 'held', 'countered']),
       ));
 
+    const lostRequests = await db
+      .select({ id: itineraryPartnerRequests.id })
+      .from(itineraryPartnerRequests)
+      .where(and(
+        eq(itineraryPartnerRequests.tourItineraryPartnerId, tourItineraryPartnerId),
+        inArray(itineraryPartnerRequests.status, ['declined', 'expired']),
+        ne(itineraryPartnerRequests.businessPartnerId, businessPartnerId),
+        sql`${itineraryPartnerRequests.serviceDate} >= current_date`,
+      ));
+
     for (const oldRequest of liveRequests) {
       const [oldPartner] = await db.select({ ownerId: businessPartners.ownerId }).from(businessPartners).where(eq(businessPartners.id, oldRequest.businessPartnerId)).limit(1);
       await updateRequestWithVersion(oldRequest.id, oldRequest.version, {
@@ -885,10 +898,24 @@ export class ItineraryRequestService {
 
     // unitTypeId names one of the old business's room/vehicle types, so it can't follow the swap.
     await db.update(tourItineraryPartners).set({ businessPartnerId, name, unitTypeId: null, updatedAt: new Date() }).where(eq(tourItineraryPartners.id, tourItineraryPartnerId));
+    // The tour's own itinerary names the supplier too. Left as it was, the page showed the old business and the next
+    // save of the tour brought it back, deleting this link and its requests. An open day stays open.
+    if (!link.openForAll) {
+      await db.execute(sql`
+        update tours set itinerary = (
+          select jsonb_agg(case when d->>'id' = ${link.dayId} and jsonb_typeof(d->'partners') = 'array' then jsonb_set(d, '{partners}', (
+            select coalesce(jsonb_agg(case when p->>'role' = ${link.role} and coalesce(p->>'businessPartnerId', '') = ${link.businessPartnerId ?? ''} and (p ? 'businessPartnerId' or p->>'name' = ${link.name})
+              then (p - 'unitTypeId') || jsonb_build_object('businessPartnerId', ${businessPartnerId}::text, 'name', ${name}::text) else p end order by i), '[]'::jsonb)
+            from jsonb_array_elements(d->'partners') with ordinality as partner(p, i)))
+            else d end order by n)
+          from jsonb_array_elements(itinerary) with ordinality as day(d, n))
+        where id = ${link.tourId} and jsonb_typeof(itinerary) = 'array' and jsonb_array_length(itinerary) > 0`);
+      await invalidateTour(link.tourId);
+    }
 
     // Carry every date forward by reopening its request for the new business. There is one request per link, date
     // and time, so creating a second one always failed. The swap already stands: one bad date must not hide the rest.
-    for (const { id } of liveRequests) {
+    for (const { id } of [...liveRequests, ...lostRequests]) {
       try {
         await ItineraryRequestService.reassignClosedRequest(id, requester, businessPartnerId);
       } catch (err) {
@@ -1125,8 +1152,9 @@ export class ItineraryRequestService {
 
   /**
    * True iff [startTime, endTime) on `date` overlaps no manual
-   * businessPartnerAvailabilityBlocks row and no other live
-   * (pending/held/confirmed/countered) request for this partner — the
+   * businessPartnerAvailabilityBlocks row and no other request this partner
+   * holds or confirmed. Unanswered requests don't count: two for the same
+   * time would block each other, and neither could be accepted. This is the
    * guide-appropriate replacement for getAvailableCapacity's pooled-count
    * math, since a single person's calendar is a conflict check, not a
    * subtraction. A block/request with a missing time is treated as
@@ -1146,7 +1174,7 @@ export class ItineraryRequestService {
     const conditions = [
       eq(itineraryPartnerRequests.businessPartnerId, businessPartnerId),
       eq(itineraryPartnerRequests.serviceDate, date),
-      inArray(itineraryPartnerRequests.status, ['pending', 'held', 'confirmed', 'countered']),
+      inArray(itineraryPartnerRequests.status, ['held', 'confirmed']),
     ];
     if (excludingRequestId) conditions.push(ne(itineraryPartnerRequests.id, excludingRequestId));
 

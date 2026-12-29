@@ -168,7 +168,8 @@ pub async fn left(
     Ok(db::count(&app.db, query).await?)
 }
 
-/// Whether a guide has nothing else between two times. Work without a time takes the whole day.
+/// Whether a guide has nothing else between two times. Work without a time takes the whole day. Unanswered requests
+/// don't count: two for the same time would block each other.
 async fn is_time_free(
     app: &App,
     request: &Value,
@@ -180,7 +181,7 @@ async fn is_time_free(
         "select not exists (select 1 from ( \
              select start_time as s, end_time as e from business_partner_availability_blocks where business_partner_id = $1 and date = $2::date \
              union all select service_time, service_end_time from {REQUESTS} \
-               where business_partner_id = $1 and service_date = $2::date and status in {LIVE} and id <> $5) busy \
+               where business_partner_id = $1 and service_date = $2::date and status in ('held', 'confirmed') and id <> $5) busy \
            where coalesce(s, '') = '' or coalesce(e, '') = '' or not (e collate \"C\" <= $3 or s collate \"C\" >= $4))"
     );
     let query = sqlx::query_scalar(AssertSqlSafe(sql))
@@ -1002,6 +1003,12 @@ pub async fn replace_supplier(
         "select * from itinerary_partner_requests where tour_itinerary_partner_id = $1 and status in ('pending', 'held', 'countered')",
     );
     let open = db::all(&app.db, query.bind(str(&link["id"]))).await?;
+    // Coming dates they declined or never answered go along: usually why they are being replaced.
+    let query = sqlx::query(
+        "select * from itinerary_partner_requests where tour_itinerary_partner_id = $1 and status in ('declined', 'expired') \
+         and business_partner_id <> $2 and service_date >= current_date",
+    );
+    let lost = db::all(&app.db, query.bind(str(&link["id"])).bind(new)).await?;
     for request in &open {
         let fields = json!({ "status": "declined", "capacityConfirmed": null, "holdExpiresAt": null, "responseNotes": "Replaced by agency" });
         change(app, request, without_counter(fields)).await?;
@@ -1028,7 +1035,32 @@ pub async fn replace_supplier(
     let id = str(&link["id"]);
     let fields = json!({ "businessPartnerId": new, "name": name, "unitTypeId": null });
     db::update(&app.db, "tour_itinerary_partners", id, &fields).await?;
-    for request in &open {
+    // The tour's own itinerary names the supplier too. Left as it was, the page showed the old business and the next
+    // save of the tour brought it back, deleting this link and its requests. An open day stays open.
+    if link["openForAll"] != true {
+        sqlx::query(
+            "update tours set itinerary = ( \
+               select jsonb_agg(case when d->>'id' = $2 and jsonb_typeof(d->'partners') = 'array' then jsonb_set(d, '{partners}', ( \
+                 select coalesce(jsonb_agg(case when p->>'role' = $3 and coalesce(p->>'businessPartnerId', '') = coalesce($4, '') and (p ? 'businessPartnerId' or p->>'name' = $5) \
+                   then (p - 'unitTypeId') || jsonb_build_object('businessPartnerId', $6::text, 'name', $7::text) else p end order by i), '[]'::jsonb) \
+                 from jsonb_array_elements(d->'partners') with ordinality as partner(p, i))) \
+                 else d end order by n) \
+               from jsonb_array_elements(itinerary) with ordinality as day(d, n)) \
+             where id = $1 and jsonb_typeof(itinerary) = 'array' and jsonb_array_length(itinerary) > 0",
+        )
+        .bind(str(&link["tourId"]))
+        .bind(str(&link["dayId"]))
+        .bind(role)
+        .bind(link["businessPartnerId"].as_str())
+        .bind(str(&link["name"]))
+        .bind(new)
+        .bind(http::text(name))
+        .execute(&app.db)
+        .await?;
+        app.invalidate_tours(&[str(&link["tourId"]).to_owned()], None)
+            .await;
+    }
+    for request in open.iter().chain(&lost) {
         if let Err(error) = hand_over(app, str(&request["id"]), user, new).await {
             tracing::error!(
                 ?error,

@@ -938,6 +938,13 @@ async fn remove(user: User, req: Req) -> Reply {
         .execute(&req.app.db)
         .await;
     let deleted = deleted.map_err(|error| {
+        // Bookings, payouts and the like keep their account.
+        let code = error.as_database_error().and_then(|cause| cause.code());
+        if matches!(code.as_deref(), Some("23503" | "23001")) {
+            return ApiError::conflict(
+                "This account has bookings or other records, so it can't be deleted automatically. Contact us and we'll close it for you.",
+            );
+        }
         tracing::error!(%error, "user not deleted");
         ApiError::status(
             StatusCode::INTERNAL_SERVER_ERROR,

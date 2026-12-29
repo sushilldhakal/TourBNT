@@ -1,5 +1,5 @@
 import nodemailer from 'nodemailer';
-import { config } from "../config/config";
+import { siteUrl } from '../services/emailService';
 
 /**
  * The name is whatever was typed at sign-up, and the email can be sent to any address someone signs up with,
@@ -258,7 +258,7 @@ export const sendVerificationEmail = async (
 ): Promise<string> => {
     try {
         const transporter = createMailerooTransporter();
-        const verificationUrl = `${config.frontendDomain}/auth/login?token=${token}`;
+        const verificationUrl = `${siteUrl()}/auth/login?token=${token}`;
         const { html, text } = getWelcomeEmailTemplate(userName, verificationUrl);
 
         const fromEmail = process.env.MAILEROO_FROM_EMAIL || process.env.MAILEROO_SMTP_USER || "info@tourbnt.com";
@@ -293,7 +293,7 @@ export const sendResetPasswordEmail = async (
 ): Promise<string> => {
     try {
         const transporter = createMailerooTransporter();
-        const resetUrl = `${config.frontendDomain}/auth/login?forgottoken=${token}`;
+        const resetUrl = `${siteUrl()}/auth/login?forgottoken=${token}`;
         const { html, text } = getPasswordResetTemplate(userName, resetUrl);
 
         const fromEmail = process.env.MAILEROO_FROM_EMAIL || process.env.MAILEROO_SMTP_USER || "info@tourbnt.com";

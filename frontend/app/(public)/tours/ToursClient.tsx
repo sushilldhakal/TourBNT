@@ -15,11 +15,12 @@ import { Loader2, MapPin, SearchX, SlidersHorizontal, TriangleAlert } from 'luci
 import type { Category, Destination, Tour } from '@/types/types';
 import { listFrom } from '@/lib/api/apiClient';
 import type { TourListFilters } from '@/lib/api/tours';
-import { PRICE_MAX, PRICE_MIN } from '@/lib/tourSearchUrl';
+import { buildTourSearchUrl, PRICE_MAX, PRICE_MIN } from '@/lib/tourSearchUrl';
 import { getPriceBands, priceLabel } from '@/lib/priceBands';
 import { getTourPricing } from '@/lib/tourPricing';
 import { formatDay } from '@/lib/tourDisplay';
 import { cn } from '@/lib/utils';
+import { parseISO } from 'date-fns';
 
 type UrlFilters = { destination: string; category: string; keyword: string; priceRange: string; startDate: string; endDate: string };
 
@@ -75,6 +76,23 @@ export function ToursClient() {
         setPriceRange(pr);
         setDates({ start: startDate, end: endDate });
     }, []);
+
+    // A filter changed on the page goes in the URL too, so Back from a tour returns to the same list.
+    const changeFilters = (change: Partial<UrlFilters>) => {
+        const next: UrlFilters = {
+            destination: selectedDestination, category: selectedCategory, keyword, priceRange, startDate: dates.start, endDate: dates.end, ...change,
+        };
+        applyUrlFilters(next);
+        const [min, max] = next.priceRange === 'all' ? [PRICE_MIN, PRICE_MAX] : next.priceRange.split('-').map(Number);
+        window.history.replaceState(null, '', buildTourSearchUrl({
+            keyword: next.keyword,
+            destinationId: next.destination === 'all' ? undefined : next.destination,
+            categoryId: next.category === 'all' ? undefined : next.category,
+            from: next.startDate ? parseISO(next.startDate) : undefined,
+            to: next.endDate ? parseISO(next.endDate) : undefined,
+            priceRange: [min, max],
+        }));
+    };
 
     // View mode state
     const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
@@ -292,11 +310,11 @@ export function ToursClient() {
                                 categories={categories}
                                 destinations={destinations}
                                 priceRanges={priceRanges}
-                                onCategoryChange={setSelectedCategory}
-                                onDestinationChange={setSelectedDestination}
-                                onPriceRangeChange={setPriceRange}
-                                onKeywordClear={() => setKeyword('')}
-                                onDatesClear={() => setDates({ start: '', end: '' })}
+                                onCategoryChange={(category) => changeFilters({ category })}
+                                onDestinationChange={(destination) => changeFilters({ destination })}
+                                onPriceRangeChange={(range) => changeFilters({ priceRange: range })}
+                                onKeywordClear={() => changeFilters({ keyword: '' })}
+                                onDatesClear={() => changeFilters({ startDate: '', endDate: '' })}
                                 onViewModeChange={setViewMode}
                                 onSortChange={setSortOption}
                                 onReset={handleResetFilters}

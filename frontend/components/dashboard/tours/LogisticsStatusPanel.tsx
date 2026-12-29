@@ -1,5 +1,6 @@
 'use client';
 
+import { formatCalendarDay } from '@/lib/calendarDay';
 import { DatePickerField } from '@/components/ui/date-picker';
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -211,7 +212,7 @@ function RequestRow({ tourId, row, tourDestinationId }: { tourId: string; row: T
                     <p className="text-xs text-violet-900">
                         Proposed instead:
                         {row.counterUnits != null && ` ${row.counterUnits} ${row.unitType || 'unit(s)'}`}
-                        {row.counterDate && ` on ${format(new Date(row.counterDate), 'MMM d, yyyy')}`}
+                        {row.counterDate && ` on ${formatCalendarDay(row.counterDate, 'MMM d, yyyy')}`}
                         {row.counterTime && ` at ${row.counterTime}`}
                         {row.counterNotes && ` — "${row.counterNotes}"`}
                     </p>
@@ -377,7 +378,7 @@ export function LogisticsStatusPanel() {
                 )}
                 {dated.map(([date, rows]) => (
                     <div key={date} className="space-y-2">
-                        <p className="text-sm font-medium">{format(new Date(date), 'EEEE, MMM d, yyyy')}</p>
+                        <p className="text-sm font-medium">{formatCalendarDay(date, 'EEEE, MMM d, yyyy')}</p>
                         <DateVerdict rows={rows} />
                         <div className="space-y-1.5">
                             {rows.map((r) => (

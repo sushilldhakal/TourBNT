@@ -1,3 +1,4 @@
+import { differenceInCalendarDays } from 'date-fns';
 import type { EditorDeparture, EditorItineraryDay, EditorPricingOption } from '@/types/tourEditor';
 
 /**
@@ -56,6 +57,7 @@ export const getDefaultDeparture = (departure?: Partial<EditorDeparture>): Edito
  * Days and nights spanned by a date range (a 3-day trip has 2 nights).
  */
 export const calculateDaysNights = (from: Date, to: Date): { days: number; nights: number } => {
-    const days = Math.ceil(Math.abs(to.getTime() - from.getTime()) / (1000 * 60 * 60 * 24));
+    // Both ends count: 10–14 January is 5 days and 4 nights.
+    const days = Math.abs(differenceInCalendarDays(to, from)) + 1;
     return { days, nights: Math.max(0, days - 1) };
 };

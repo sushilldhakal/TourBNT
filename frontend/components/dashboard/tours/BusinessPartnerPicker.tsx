@@ -88,12 +88,15 @@ export function BusinessPartnerPicker({ basePath, role, label, placeholder }: Bu
 
     const upsert = (patch: Partial<ItineraryPartner> | null) => {
         const existing: ItineraryPartner[] = getValues(partnersPath) ?? [];
-        const withoutRole = existing.filter((p) => p?.role !== role);
+        // This picker shows the day's first supplier of the role; any others stay as they are.
+        const at = existing.findIndex((p) => p?.role === role);
+        const others = existing.filter((_, i) => i !== at);
         if (patch === null) {
-            setValue(partnersPath, withoutRole, { shouldDirty: true });
+            setValue(partnersPath, others, { shouldDirty: true });
             return;
         }
-        setValue(partnersPath, [...withoutRole, { role, name: '', ...patch }], { shouldDirty: true });
+        const next = { role, name: '', ...patch };
+        setValue(partnersPath, at < 0 ? [...existing, next] : existing.map((p, i) => (i === at ? next : p)), { shouldDirty: true });
     };
 
     const setOpenForAll = (open: boolean) => {

@@ -5,6 +5,9 @@ import type { SellerInfo } from '@tourbnt/shared';
 import * as notifications from '../../notifications/notificationController';
 import { isApprovalStatus } from '../../../db/enums';
 import { clearCachedUser } from '../../user/userRepo.pg';
+import { failureStatus } from '../../../utils/errors';
+import { parseLimit, parsePage } from '../../../utils/paginationUtils';
+import { containsPattern, escapeLike } from '../../../utils/likePattern';
 
 // Get all approved destinations (public)
 /**
@@ -32,12 +35,12 @@ export const getApprovedDestinations = async (req: Request, res: Response): Prom
     // dropdowns) plus ?page. Previously every approved row came back.
     const explicitLimit = req.query.limit !== undefined;
     const limit = Math.min(Math.max(parseInt(String(req.query.limit)) || 0, 0), explicitLimit ? 100 : 500) || (explicitLimit ? 10 : 500);
-    const page = Math.max(parseInt(String(req.query.page)) || 1, 1);
+    const page = parsePage(req.query.page);
 
     const conditions = [eq(globalDestinations.isActive, true), eq(globalDestinations.isApproved, true), eq(globalDestinations.approvalStatus, 'approved')];
-    if (country && typeof country === 'string') conditions.push(ilike(globalDestinations.country, `%${country}%`));
-    if (region && typeof region === 'string') conditions.push(ilike(globalDestinations.region, `%${region}%`));
-    if (search && typeof search === 'string') conditions.push(or(ilike(globalDestinations.name, `%${search}%`), ilike(globalDestinations.description, `%${search}%`))!);
+    if (country && typeof country === 'string') conditions.push(ilike(globalDestinations.country, containsPattern(country)));
+    if (region && typeof region === 'string') conditions.push(ilike(globalDestinations.region, containsPattern(region)));
+    if (search && typeof search === 'string') conditions.push(or(ilike(globalDestinations.name, containsPattern(search)), ilike(globalDestinations.description, containsPattern(search)))!);
     const where = and(...conditions);
 
     const [destinations, [{ total }]] = await Promise.all([
@@ -58,7 +61,7 @@ export const getApprovedDestinations = async (req: Request, res: Response): Prom
       pagination: { page, limit, totalItems: total, totalPages: Math.ceil(total / limit) },
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error fetching approved destinations' });
+    res.status(failureStatus(error)).json({ success: false, message: 'Error fetching approved destinations' });
   }
 };
 
@@ -89,7 +92,7 @@ export const getDestinationById = async (req: Request, res: Response): Promise<v
     res.json({ success: true, message: 'Destination retrieved successfully', data: { ...destination, tours: destinationTours } });
   } catch (error) {
     console.error('Error fetching destination by ID:', error);
-    res.status(500).json({ success: false, message: 'Failed to fetch destination' });
+    res.status(failureStatus(error)).json({ success: false, message: 'Failed to fetch destination' });
   }
 };
 
@@ -100,11 +103,11 @@ export const getDestinationsByCountry = async (req: Request, res: Response): Pro
     const destinations = await db
       .select()
       .from(globalDestinations)
-      .where(and(ilike(globalDestinations.country, `%${country}%`), eq(globalDestinations.isActive, true), eq(globalDestinations.isApproved, true), eq(globalDestinations.approvalStatus, 'approved')));
+      .where(and(ilike(globalDestinations.country, containsPattern(country)), eq(globalDestinations.isActive, true), eq(globalDestinations.isApproved, true), eq(globalDestinations.approvalStatus, 'approved')));
 
     res.json({ success: true, message: 'Destinations by country retrieved successfully', data: destinations });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error fetching destinations by country' });
+    res.status(failureStatus(error)).json({ success: false, message: 'Error fetching destinations by country' });
   }
 };
 
@@ -147,7 +150,7 @@ export const getSellerDestinations = async (req: Request, res: Response) => {
 
     res.json({ success: true, data: combined, count: combined.length, message: 'Seller destinations retrieved successfully' });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error fetching seller destinations' });
+    res.status(failureStatus(error)).json({ success: false, message: 'Error fetching seller destinations' });
   }
 };
 
@@ -164,13 +167,13 @@ export const searchDestinations = async (req: Request, res: Response) => {
       eq(globalDestinations.isActive, true),
       or(and(eq(globalDestinations.isApproved, true), eq(globalDestinations.approvalStatus, 'approved')), eq(globalDestinations.createdBy, sellerId))!,
     ];
-    if (query && typeof query === 'string') conditions.push(or(ilike(globalDestinations.name, `%${query}%`), ilike(globalDestinations.description, `%${query}%`))!);
-    if (country && typeof country === 'string') conditions.push(ilike(globalDestinations.country, `%${country}%`));
-    if (region && typeof region === 'string') conditions.push(ilike(globalDestinations.region, `%${region}%`));
-    if (city && typeof city === 'string') conditions.push(ilike(globalDestinations.city, `%${city}%`));
+    if (query && typeof query === 'string') conditions.push(or(ilike(globalDestinations.name, containsPattern(query)), ilike(globalDestinations.description, containsPattern(query)))!);
+    if (country && typeof country === 'string') conditions.push(ilike(globalDestinations.country, containsPattern(country)));
+    if (region && typeof region === 'string') conditions.push(ilike(globalDestinations.region, containsPattern(region)));
+    if (city && typeof city === 'string') conditions.push(ilike(globalDestinations.city, containsPattern(city)));
 
     const rows = await db
-      .select({ destination: globalDestinations, creator: { id: users.id, name: users.name, email: users.email } })
+      .select({ destination: globalDestinations, creator: { id: users.id, name: users.name } })
       .from(globalDestinations)
       .leftJoin(users, eq(globalDestinations.createdBy, users.id))
       .where(and(...conditions))
@@ -180,7 +183,7 @@ export const searchDestinations = async (req: Request, res: Response) => {
     const destinations = rows.map(({ destination, creator }) => ({ ...destination, createdBy: creator }));
     res.json({ success: true, message: 'Destinations search completed successfully', data: destinations });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error searching destinations' });
+    res.status(failureStatus(error)).json({ success: false, message: 'Error searching destinations' });
   }
 };
 
@@ -208,7 +211,7 @@ export const getEnabledDestinations = async (req: Request, res: Response) => {
     const enabledDestinations = rows.map(({ pref, destination }) => ({ ...pref, destination }));
     res.json({ success: true, data: enabledDestinations, count: enabledDestinations.length });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error fetching enabled destinations' });
+    res.status(failureStatus(error)).json({ success: false, message: 'Error fetching enabled destinations' });
   }
 };
 
@@ -235,7 +238,7 @@ export const getFavoriteDestinations = async (req: Request, res: Response) => {
     const favoriteDestinations = rows.map((r) => r.destination);
     res.json({ success: true, data: favoriteDestinations, count: favoriteDestinations.length });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error fetching favorite destinations' });
+    res.status(failureStatus(error)).json({ success: false, message: 'Error fetching favorite destinations' });
   }
 };
 
@@ -263,7 +266,7 @@ export const submitDestination = async (req: Request, res: Response) => {
     const [existingDestination] = await db
       .select()
       .from(globalDestinations)
-      .where(and(ilike(globalDestinations.name, name), ilike(globalDestinations.country, country), eq(globalDestinations.isActive, true), city ? ilike(globalDestinations.city, city) : isNull(globalDestinations.city)))
+      .where(and(ilike(globalDestinations.name, escapeLike(name)), ilike(globalDestinations.country, escapeLike(country)), eq(globalDestinations.isActive, true), city ? ilike(globalDestinations.city, escapeLike(city)) : isNull(globalDestinations.city)))
       .limit(1);
 
     if (existingDestination) {
@@ -310,7 +313,7 @@ export const submitDestination = async (req: Request, res: Response) => {
 
     res.status(201).json({ success: true, message: 'Destination submitted for approval', data: destination });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error submitting destination' });
+    res.status(failureStatus(error)).json({ success: false, message: 'Error submitting destination' });
   }
 };
 
@@ -331,7 +334,7 @@ export const getPendingDestinations = async (req: Request, res: Response) => {
     const pendingDestinations = rows.map(({ destination, creator }) => ({ ...destination, createdBy: creator }));
     res.json({ success: true, message: 'Pending destinations retrieved successfully', data: pendingDestinations });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error fetching pending destinations' });
+    res.status(failureStatus(error)).json({ success: false, message: 'Error fetching pending destinations' });
   }
 };
 
@@ -344,8 +347,8 @@ export const getAllDestinationsAdmin = async (req: Request, res: Response) => {
       return res.status(403).json({ success: false, message: 'Admin access required' });
     }
     const { approvalStatus } = req.query;
-    const limit = Math.min(Math.max(parseInt(String(req.query.limit ?? '200'), 10) || 200, 1), 500);
-    const page = Math.max(parseInt(String(req.query.page ?? '1'), 10) || 1, 1);
+    const limit = parseLimit(req.query.limit, 200, 500);
+    const page = parsePage(req.query.page);
     const where = isApprovalStatus(approvalStatus) ? eq(globalDestinations.approvalStatus, approvalStatus) : undefined;
 
     const [rows, [{ count }]] = await Promise.all([
@@ -363,7 +366,7 @@ export const getAllDestinationsAdmin = async (req: Request, res: Response) => {
     const data = rows.map(({ item, creator }) => ({ ...item, createdBy: creator }));
     res.json({ success: true, data, count: data.length, pagination: { page, limit, totalItems: count, totalPages: Math.ceil(count / limit) } });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error fetching destinations' });
+    res.status(failureStatus(error)).json({ success: false, message: 'Error fetching destinations' });
   }
 };
 
@@ -436,7 +439,7 @@ export const approveDestination = async (req: Request, res: Response) => {
 
     res.json({ success: true, message: 'Destination approved successfully', data: updated });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error approving destination' });
+    res.status(failureStatus(error)).json({ success: false, message: 'Error approving destination' });
   }
 };
 
@@ -488,7 +491,7 @@ export const rejectDestination = async (req: Request, res: Response) => {
 
     res.json({ success: true, message: 'Destination rejected successfully', data: updated });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error rejecting destination' });
+    res.status(failureStatus(error)).json({ success: false, message: 'Error rejecting destination' });
   }
 };
 
@@ -536,7 +539,7 @@ export const getDestinationUsage = async (req: Request, res: Response) => {
     const usage = await computeDestinationUsage(destinationId);
     res.json({ success: true, data: usage });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error fetching destination usage' });
+    res.status(failureStatus(error)).json({ success: false, message: 'Error fetching destination usage' });
   }
 };
 
@@ -567,7 +570,7 @@ export const deleteDestination = async (req: Request, res: Response) => {
     await db.delete(globalDestinations).where(eq(globalDestinations.id, destinationId));
     res.json({ success: true, message: 'Destination permanently deleted from database' });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error deleting destination' });
+    res.status(failureStatus(error)).json({ success: false, message: 'Error deleting destination' });
   }
 };
 
@@ -591,7 +594,7 @@ export const updateDestination = async (req: Request, res: Response) => {
       return res.status(403).json({ success: false, message: 'You can only update destinations you created' });
     }
 
-    const { name, description, coverImage, country, region, city, isActive, popularity, metadata } = req.body;
+    const { name, description, coverImage, country, region, city, isActive, popularity, metadata, reason } = req.body;
     const coordinates = readCoordinates(req.body);
     if (coordinates === null) {
       return res.status(400).json({ success: false, message: 'The map position is not valid. Place the pin on the map again.' });
@@ -608,7 +611,7 @@ export const updateDestination = async (req: Request, res: Response) => {
     const [duplicate] = await db
       .select()
       .from(globalDestinations)
-      .where(and(ne(globalDestinations.id, destinationId), ilike(globalDestinations.name, name), ilike(globalDestinations.country, country), city ? ilike(globalDestinations.city, city) : isNull(globalDestinations.city)))
+      .where(and(ne(globalDestinations.id, destinationId), ilike(globalDestinations.name, escapeLike(name)), ilike(globalDestinations.country, escapeLike(country)), city ? ilike(globalDestinations.city, escapeLike(city)) : isNull(globalDestinations.city)))
       .limit(1);
 
     if (duplicate) {
@@ -635,6 +638,7 @@ export const updateDestination = async (req: Request, res: Response) => {
       longitude: coordinates?.longitude ?? destination.longitude,
       isActive: isActive !== undefined ? isActive : destination.isActive,
       popularity: popularity !== undefined ? popularity : destination.popularity,
+      reason: reason !== undefined ? reason : destination.reason,
       metadata: metadata ?? destination.metadata,
       updatedAt: new Date(),
     };
@@ -668,7 +672,7 @@ export const updateDestination = async (req: Request, res: Response) => {
       data: updated,
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error updating destination' });
+    res.status(failureStatus(error)).json({ success: false, message: 'Error updating destination' });
   }
 };
 
@@ -718,7 +722,7 @@ export const updateDestinationPreferences = async (req: Request, res: Response) 
     const rows = await db.select().from(sellerDestinationPreferences).where(eq(sellerDestinationPreferences.sellerId, sellerId));
     res.json({ success: true, message: 'Destination preferences updated successfully', data: rows });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error updating destination preferences' });
+    res.status(failureStatus(error)).json({ success: false, message: 'Error updating destination preferences' });
   }
 };
 
@@ -746,7 +750,7 @@ export const toggleFavoriteDestination = async (req: Request, res: Response) => 
     const rows = await db.select().from(sellerDestinationPreferences).where(eq(sellerDestinationPreferences.sellerId, sellerId));
     res.json({ success: true, message: 'Destination favorite status updated', data: rows });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error updating favorite status' });
+    res.status(failureStatus(error)).json({ success: false, message: 'Error updating favorite status' });
   }
 };
 
@@ -808,7 +812,7 @@ export const addExistingDestinationToSeller = async (req: Request, res: Response
     const prefs = await db.select().from(sellerDestinationPreferences).where(eq(sellerDestinationPreferences.sellerId, sellerId));
     res.json({ success: true, message: 'Destination added to your list successfully', data: { destination, preferences: prefs } });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error adding destination to your list' });
+    res.status(failureStatus(error)).json({ success: false, message: 'Error adding destination to your list' });
   }
 };
 
@@ -824,6 +828,23 @@ export const toggleDestinationActiveStatus = async (req: Request, res: Response)
     const [user] = await db.select().from(users).where(eq(users.id, sellerId)).limit(1);
     if (!user) {
       return res.status(404).json({ success: false, message: 'User not found' });
+    }
+
+    // An admin has no list of their own: the button switches the destination itself on or off.
+    if (user.role === 'admin') {
+      const [changed] = await db
+        .update(globalDestinations)
+        .set({ isActive: sql`not ${globalDestinations.isActive}`, updatedAt: new Date() })
+        .where(eq(globalDestinations.id, destinationId))
+        .returning();
+      if (!changed) {
+        return res.status(404).json({ success: false, message: 'Destination not found' });
+      }
+      return res.json({
+        success: true,
+        message: `Destination ${changed.isActive ? 'activated' : 'deactivated'} successfully`,
+        data: { id: changed.id, name: changed.name, isActive: changed.isActive, approvalStatus: changed.approvalStatus },
+      });
     }
 
     let sellerInfo = user.sellerInfo as SellerInfo | null;
@@ -878,7 +899,7 @@ export const toggleDestinationActiveStatus = async (req: Request, res: Response)
     });
   } catch (error) {
     console.error('Error in toggleDestinationActiveStatus:', error);
-    res.status(500).json({ success: false, message: 'Error toggling destination status' });
+    res.status(failureStatus(error)).json({ success: false, message: 'Error toggling destination status' });
   }
 };
 
@@ -943,7 +964,7 @@ export const getUserDestinations = async (req: Request, res: Response) => {
     res.json({ success: true, data: userDestinations, count: userDestinations.length, message: 'User destinations retrieved successfully' });
   } catch (error) {
     console.error('Error in getUserDestinations:', error);
-    res.status(500).json({ success: false, message: 'Error fetching user destinations' });
+    res.status(failureStatus(error)).json({ success: false, message: 'Error fetching user destinations' });
   }
 };
 
@@ -968,7 +989,7 @@ export const fixDeletedApprovedDestinations = async (req: Request, res: Response
 
     res.json({ success: true, message: `Fixed ${broken.length} destinations with conflicting deletion/approval status`, data: { found: broken.length, fixed: broken.length } });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error fixing destinations' });
+    res.status(failureStatus(error)).json({ success: false, message: 'Error fixing destinations' });
   }
 };
 
@@ -982,10 +1003,11 @@ export const removeExistingDestinationFromSeller = async (req: Request, res: Res
       return;
     }
 
+    // One that was never approved is not active yet, but is still theirs to take back.
     const [sellerCreatedDestination] = await db
       .select()
       .from(globalDestinations)
-      .where(and(eq(globalDestinations.id, destinationId), eq(globalDestinations.createdBy, sellerId), eq(globalDestinations.isActive, true)))
+      .where(and(eq(globalDestinations.id, destinationId), eq(globalDestinations.createdBy, sellerId), or(eq(globalDestinations.isActive, true), ne(globalDestinations.approvalStatus, 'approved'))))
       .limit(1);
 
     if (sellerCreatedDestination) {
@@ -1059,6 +1081,6 @@ export const removeExistingDestinationFromSeller = async (req: Request, res: Res
     const prefs = await db.select().from(sellerDestinationPreferences).where(eq(sellerDestinationPreferences.sellerId, sellerId));
     res.json({ success: true, message: 'Destination removed from your list successfully', data: prefs });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error removing destination from your list' });
+    res.status(failureStatus(error)).json({ success: false, message: 'Error removing destination from your list' });
   }
 };

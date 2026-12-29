@@ -99,11 +99,11 @@ export const updateMyBusinessPartner = async (businessPartnerId: string, formDat
     }
 };
 
-/** Leave `categoryIds` undefined to keep the business's categories as they are. */
-export const updateBusinessPartnerTargeting = async (businessPartnerId: string, categoryIds: string[] | undefined, destinationIds: string[]) => {
+/** What is left out stays as it is. Answers with the choice as it is now. */
+export const updateBusinessPartnerTargeting = async (businessPartnerId: string, categoryIds?: string[], destinationIds?: string[]) => {
     try {
         const response = await api.patch(`/business-partners/${businessPartnerId}/targeting`, { categoryIds, destinationIds });
-        return extractResponseData(response);
+        return extractResponseData<{ categories: Array<{ id: string }>; destinations: Array<{ id: string }> }>(response);
     } catch (error) {
         throw handleApiError(error, 'updating targeting preferences');
     }

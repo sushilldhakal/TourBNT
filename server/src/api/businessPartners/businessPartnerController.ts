@@ -15,13 +15,14 @@ import {
 import { eq, and, ilike, desc, count, inArray, sql } from 'drizzle-orm';
 import { isSingleDestinationType, servesDestination } from './partnerDestinations';
 import { HTTP_STATUS, sendSuccess, sendPaginatedResponse, sendValidationError, sendNotFoundError, sendForbiddenError, handleUnauthorized } from '../../utils/apiResponse';
-import { uploadBusinessDocuments, deleteBusinessDocuments } from '../../services/businessDocumentService';
+import { uploadBusinessPhotos, uploadBusinessDocuments, deleteBusinessDocuments } from '../../services/businessDocumentService';
 import { ensureMediaFolder } from '../../services/mediaFolderService';
 import * as notifications from '../notifications/notificationController';
 import type { BusinessPartnerType } from './businessPartnerTypes';
 import { invalidateBusinessPartner } from '../../services/cacheInvalidation';
 import { clearCachedUser } from '../user/userRepo.pg';
 import { optionalViewer } from '../../middlewares/optionalViewer';
+import { containsPattern } from '../../utils/likePattern';
 
 type BusinessPartnerRow = typeof businessPartners.$inferSelect;
 
@@ -77,7 +78,7 @@ async function syncBusinessCategories(businessPartnerId: string, categoryIds: st
   if (categoryIds === undefined) return;
   await db.delete(businessPartnerCategories).where(eq(businessPartnerCategories.businessPartnerId, businessPartnerId));
   if (categoryIds.length > 0) {
-    await db.insert(businessPartnerCategories).values(categoryIds.map((categoryId) => ({ businessPartnerId, categoryId })));
+    await db.insert(businessPartnerCategories).values([...new Set(categoryIds)].map((categoryId) => ({ businessPartnerId, categoryId })));
   }
 }
 
@@ -85,7 +86,7 @@ async function syncBusinessDestinations(businessPartnerId: string, destinationId
   if (destinationIds === undefined) return;
   await db.delete(businessPartnerDestinations).where(eq(businessPartnerDestinations.businessPartnerId, businessPartnerId));
   if (destinationIds.length > 0) {
-    await db.insert(businessPartnerDestinations).values(destinationIds.map((destinationId) => ({ businessPartnerId, destinationId })));
+    await db.insert(businessPartnerDestinations).values([...new Set(destinationIds)].map((destinationId) => ({ businessPartnerId, destinationId })));
   }
 }
 
@@ -104,11 +105,14 @@ export const applyAsBusinessPartner = async (req: Request, res: Response, next: 
     if (!type || !VALID_TYPES.includes(type)) {
       return sendValidationError(res, 'Validation failed', [{ field: 'type', message: `type must be one of: ${VALID_TYPES.join(', ')}` }]);
     }
-    if (!name) {
+    if (typeof name !== 'string' || !name.trim()) {
       return sendValidationError(res, 'Validation failed', [{ field: 'name', message: 'name is required' }]);
     }
 
     const slug = await generateUniqueSlug(name);
+
+    const { logo: _logo, coverImage: _cover, ...papers } = (req.files ?? {}) as Record<string, Express.Multer.File[]>;
+    const photos = await uploadBusinessPhotos(req.files as Record<string, Express.Multer.File[]> | undefined);
 
     const [partner] = await db.insert(businessPartners).values({
       ownerId,
@@ -122,11 +126,11 @@ export const applyAsBusinessPartner = async (req: Request, res: Response, next: 
       address: address ?? null,
       destinationId,
       details: details ?? null,
+      ...photos,
     }).returning();
 
-    const files = req.files as { [fieldname: string]: Express.Multer.File[] } | undefined;
-    if (files && Object.keys(files).length > 0) {
-      const uploaded = await uploadBusinessDocuments(files);
+    if (Object.keys(papers).length > 0) {
+      const uploaded = await uploadBusinessDocuments(papers);
       if (uploaded.length > 0) {
         await db.insert(businessDocuments).values(uploaded.map((doc) => ({
           businessPartnerId: partner.id,
@@ -202,6 +206,10 @@ export const getBusinessPartnerBySlug = async (req: Request, res: Response, next
 export const searchBusinessPartners = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { type, destinationId, q, categoryId } = req.query as { type?: string; destinationId?: string; q?: string; categoryId?: string };
+    // A parameter given twice arrives as a list.
+    if ([type, destinationId, q, categoryId].some((v) => v !== undefined && typeof v !== 'string')) {
+      return sendValidationError(res, 'Each filter can be given once');
+    }
     const { page, limit, skip } = req.pagination || { page: 1, limit: 10, skip: 0 };
     const pageLimit = typeof limit === 'number' ? limit : 10;
 
@@ -212,7 +220,7 @@ export const searchBusinessPartners = async (req: Request, res: Response, next: 
     if (types.length === 1) conditions.push(eq(businessPartners.type, types[0]));
     else if (types.length > 1) conditions.push(inArray(businessPartners.type, types));
     if (destinationId) conditions.push(servesDestination(destinationId));
-    if (q) conditions.push(ilike(businessPartners.name, `%${q}%`));
+    if (q) conditions.push(ilike(businessPartners.name, containsPattern(q)));
     if (categoryId) {
       conditions.push(inArray(
         businessPartners.id,
@@ -250,14 +258,17 @@ export const updateMyBusinessPartner = async (req: Request, res: Response, next:
     const details = req.body.details !== undefined ? parseJson(req.body.details, existing.details) : undefined;
     const destinationId = req.body.destinationId !== undefined ? req.body.destinationId || null : undefined;
 
+    const { logo: _logo, coverImage: _cover, ...papers } = (req.files ?? {}) as Record<string, Express.Multer.File[]>;
+    const photos = await uploadBusinessPhotos(req.files as Record<string, Express.Multer.File[]> | undefined);
+
     const [updated] = await db.update(businessPartners).set({
       name: name ?? existing.name,
       description: description ?? existing.description,
       email: email ?? existing.email,
       phone: phone ?? existing.phone,
       website: website ?? existing.website,
-      logo: logo ?? existing.logo,
-      coverImage: coverImage ?? existing.coverImage,
+      logo: photos.logo ?? logo ?? existing.logo,
+      coverImage: photos.coverImage ?? coverImage ?? existing.coverImage,
       ...(address !== undefined && { address }),
       ...(details !== undefined && { details }),
       ...(destinationId !== undefined && { destinationId }),
@@ -270,9 +281,8 @@ export const updateMyBusinessPartner = async (req: Request, res: Response, next:
     }
     await invalidateBusinessPartner(businessPartnerId);
 
-    const files = req.files as { [fieldname: string]: Express.Multer.File[] } | undefined;
-    if (files && Object.keys(files).length > 0) {
-      const uploaded = await uploadBusinessDocuments(files);
+    if (Object.keys(papers).length > 0) {
+      const uploaded = await uploadBusinessDocuments(papers);
       if (uploaded.length > 0) {
         await db.insert(businessDocuments).values(uploaded.map((doc) => ({
           businessPartnerId,
@@ -300,6 +310,11 @@ export const updateBusinessPartnerTargeting = async (req: Request, res: Response
     if (!isOwnerOrAdmin(existing, req)) return sendForbiddenError(res, 'Not authorized to update this business');
 
     const { categoryIds, destinationIds } = req.body as { categoryIds?: string[]; destinationIds?: string[] };
+    for (const [field, ids] of Object.entries({ categoryIds, destinationIds })) {
+      if (ids !== undefined && !(Array.isArray(ids) && ids.every((id) => typeof id === 'string'))) {
+        return sendValidationError(res, 'Validation failed', [{ field, message: `${field} must be a list of ids` }]);
+      }
+    }
     // A guesthouse is a single building: one destination (its home one), never a list.
     if (isSingleDestinationType(existing.type) && destinationIds !== undefined) {
       const extras = destinationIds.filter((id) => id !== existing.destinationId);
@@ -336,7 +351,7 @@ export const getPendingBusinessPartners = async (req: Request, res: Response, ne
     const approvalStatus = status === 'all' ? null : (['pending', 'approved', 'rejected'].includes(status ?? '') ? status : 'pending');
     if (approvalStatus) conditions.push(eq(businessPartners.approvalStatus, approvalStatus as 'pending' | 'approved' | 'rejected'));
     if (type && VALID_TYPES.includes(type as BusinessPartnerType)) conditions.push(eq(businessPartners.type, type as BusinessPartnerType));
-    if (q && q.trim()) conditions.push(ilike(businessPartners.name, `%${q.trim()}%`));
+    if (q && q.trim()) conditions.push(ilike(businessPartners.name, containsPattern(q.trim())));
     const where = conditions.length ? and(...conditions) : undefined;
 
     const [rows, [{ value: totalItems }]] = await Promise.all([
@@ -451,6 +466,8 @@ export const rejectBusinessPartner = async (req: Request, res: Response, next: N
       rejectionReason: reason,
       approvedBy: null,
       approvedAt: null,
+      // Otherwise the owner could still "explain" the old hold and lift the rejection.
+      approvalHoldReason: null,
       updatedAt: new Date(),
     }).where(eq(businessPartners.id, businessPartnerId)).returning();
     await invalidateBusinessPartner(businessPartnerId);

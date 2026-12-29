@@ -76,7 +76,6 @@ export interface EpgRequestAgg {
 
 const DAY_ISSUE_STATUSES = new Set(['declined', 'expired', 'countered', 'pending']);
 
-const MAX_RECURRENCE = 120;
 const DEFAULT_LIMIT = 400;
 
 interface Partner {
@@ -201,7 +200,18 @@ function nextOccurrence(iso: string, pattern: string, interval: number): string 
     default:
       return null;
   }
-  return dt.toISOString().slice(0, 10);
+  // A huge interval runs past the dates JavaScript can hold.
+  return Number.isNaN(dt.getTime()) ? null : dt.toISOString().slice(0, 10);
+}
+
+const DAYS_PER_STEP: Record<string, number> = { daily: 1, weekly: 7, biweekly: 14 };
+
+/** The last start before the window (or `start` itself), so a tour that began years ago isn't walked day by day. */
+function skipToWindow(start: string, pattern: string, interval: number, windowFrom: string, duration: number): string {
+  const step = Math.trunc((DAYS_PER_STEP[pattern] ?? 0) * Math.max(1, interval || 1));
+  if (step < 1) return start;
+  const daysBefore = diffIsoDays(start, windowFrom) - Math.max(duration, 1);
+  return daysBefore > step ? addIsoDays(start, Math.floor(daysBefore / step) * step) : start;
 }
 
 function expandStarts(
@@ -217,16 +227,15 @@ function expandStarts(
   if (!recurring || !pattern) return [start];
   const limit = recurrenceEnd && recurrenceEnd >= start ? recurrenceEnd : start;
   const starts: string[] = [];
-  let cursor: string | null = start;
-  let guard = 0;
-  while (cursor && guard < MAX_RECURRENCE) {
+  let cursor: string | null = skipToWindow(start, pattern, interval ?? 1, windowFrom, duration);
+  // Ends at windowTo: every step moves the date forward.
+  while (cursor) {
     if (cursor > limit || cursor > windowTo) break;
     const end = addIsoDays(cursor, Math.max(duration, 1) - 1);
     if (end >= windowFrom) starts.push(cursor);
     const next = nextOccurrence(cursor, pattern, interval ?? 1);
     if (!next || next <= cursor) break;
     cursor = next;
-    guard += 1;
   }
   return starts.length > 0 ? starts : [start].filter((s) => addIsoDays(s, Math.max(duration, 1) - 1) >= windowFrom && s <= windowTo);
 }

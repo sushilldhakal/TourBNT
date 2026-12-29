@@ -5550,8 +5550,8 @@
     }
    },
    "post": {
-    "summary": "Create new category (Admin only)",
-    "description": "Create a new category (admin only)",
+    "summary": "Create new category",
+    "description": "Suggest a new category. It waits for an admin's approval (admins and sellers)",
     "tags": [
      "Global"
     ],
@@ -5621,8 +5621,8 @@
   },
   "/api/v1/global/categories/{id}": {
    "patch": {
-    "summary": "Update category (Admin only)",
-    "description": "Update a category (admin only)",
+    "summary": "Update category",
+    "description": "Update a category. Sellers can change only their own, which then goes back for review (admins and sellers)",
     "tags": [
      "Global"
     ],
@@ -6014,8 +6014,8 @@
     }
    },
    "post": {
-    "summary": "Create new destination (Admin only)",
-    "description": "Create a new destination (admin only)",
+    "summary": "Create new destination",
+    "description": "Suggest a new destination. It waits for an admin's approval (admins and sellers)",
     "tags": [
      "Global"
     ],
@@ -6088,8 +6088,8 @@
   },
   "/api/v1/global/destinations/{id}": {
    "patch": {
-    "summary": "Update destination (Admin only)",
-    "description": "Update a destination (admin only)",
+    "summary": "Update destination",
+    "description": "Update a destination. Sellers can change only their own, which then goes back for review (admins and sellers)",
     "tags": [
      "Global"
     ],

@@ -1,5 +1,5 @@
 import { db, users } from '../../db';
-import { eq, sql } from 'drizzle-orm';
+import { eq, sql, type SQLWrapper } from 'drizzle-orm';
 import type { SellerInfo, SellerStatus } from '@tourbnt/shared';
 import { cacheGet, cacheSet, cacheDel } from '../../config/redisClient';
 import { invalidateUser } from '../../services/cacheInvalidation';
@@ -94,8 +94,19 @@ export async function removeUser(id: string): Promise<PgUser | undefined> {
 export function computeSellerStatus(sellerInfo: SellerInfo | null | undefined): SellerStatus {
   if (!sellerInfo) return 'none';
   if (sellerInfo.isApproved) return 'approved';
-  if (sellerInfo.rejectionReason) return 'rejected';
-  return 'pending';
+  // The reason is optional, so a rejection without one is recognised by its date.
+  if (sellerInfo.rejectionReason || sellerInfo.rejectedAt) return 'rejected';
+  // sellerInfo also holds other things (bank details, a hotel's submitted destinations); without a company
+  // there is no application.
+  return sellerInfo.companyName ? 'pending' : 'none';
+}
+
+/** The rules of computeSellerStatus as SQL conditions on a seller_info column. Keep the two in step. */
+export function sellerStatusSql(info: SQLWrapper) {
+  const approved = sql`((${info}->>'isApproved')::boolean IS TRUE)`;
+  const rejected = sql`(${info} IS NOT NULL AND NOT ${approved} AND (coalesce(${info}->>'rejectionReason', '') <> '' OR ${info}->>'rejectedAt' IS NOT NULL))`;
+  const pending = sql`(${info} IS NOT NULL AND NOT ${approved} AND NOT ${rejected} AND coalesce(${info}->>'companyName', '') <> '')`;
+  return { approved, rejected, pending };
 }
 
 /** Strips the password hash before a user row goes into an API response. */

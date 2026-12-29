@@ -45,15 +45,17 @@ function getClientIp(req: Request): string {
     return req.ip || req.socket.remoteAddress || 'unknown';
 }
 
+const AUTH_LIMIT = process.env.NODE_ENV === 'development' ? 100 : 10; // more lenient in development
+
 /**
  * Rate limiter for authentication endpoints
  * Development: 100 requests per 15 minutes per IP address
- * Production: 5 requests per 15 minutes per IP address
+ * Production: 10 requests per 15 minutes per IP address
  * Applied to: /api/auth/* endpoints
  */
 export const authLimiter = rateLimit({
     windowMs: 15 * 60 * 1000, // 15 minutes
-    max: process.env.NODE_ENV === 'development' ? 100 : 10, // More lenient in development
+    max: AUTH_LIMIT,
     store: makeStore('rl:auth:'),
     passOnStoreError: true, // Redis down => skip limiting, don't 500 the request
     message: 'Too many authentication attempts, please try again later',
@@ -65,7 +67,7 @@ export const authLimiter = rateLimit({
             endpoint: req.path,
             clientIp: getClientIp(req),
             timestamp: new Date().toISOString(),
-            limit: 5,
+            limit: AUTH_LIMIT,
             windowMs: 900000
         });
 
@@ -75,7 +77,7 @@ export const authLimiter = rateLimit({
                 message: 'Too many authentication attempts, please try again later',
                 details: {
                     retryAfter: 900, // 15 minutes in seconds
-                    limit: 5,
+                    limit: AUTH_LIMIT,
                     windowMs: 900000
                 },
                 timestamp: new Date().toISOString(),

@@ -101,8 +101,8 @@ router.get('/', cacheRoute('categories', 120), paginationMiddleware(), getApprov
  * @swagger
  * /api/v1/global/categories:
  *   post:
- *     summary: Create new category (Admin only)
- *     description: Create a new category (admin only)
+ *     summary: Create new category
+ *     description: Suggest a new category. It waits for an admin's approval (admins and sellers)
  *     tags: [Global]
  *     security:
  *       - bearerAuth: []
@@ -142,14 +142,14 @@ router.get('/', cacheRoute('categories', 120), paginationMiddleware(), getApprov
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.post('/', authenticate, authorizeRoles('admin'), uploadNone, submitCategory);
+router.post('/', authenticate, authorizeRoles('admin', 'seller'), uploadNone, submitCategory);
 
 /**
  * @swagger
  * /api/v1/global/categories/{id}:
  *   patch:
- *     summary: Update category (Admin only)
- *     description: Update a category (admin only)
+ *     summary: Update category
+ *     description: Update a category. Sellers can change only their own, which then goes back for review (admins and sellers)
  *     tags: [Global]
  *     security:
  *       - bearerAuth: []
@@ -197,7 +197,7 @@ router.post('/', authenticate, authorizeRoles('admin'), uploadNone, submitCatego
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.patch('/:id', authenticate, authorizeRoles('admin'), uploadNone, updateCategoryById);
+router.patch('/:id', authenticate, authorizeRoles('admin', 'seller'), uploadNone, updateCategoryById);
 
 /**
  * @swagger
@@ -391,9 +391,10 @@ router.get('/:categoryId', getCategoryById);
 // author tour categories; unlike destinations, they have no analogous
 // "location" use for a category. See globalDestinationRoutes.ts.
 router.post('/submit', uploadNone, authorizeRoles('admin', 'seller'), submitCategory);
+// Before /:categoryId, which would take "preferences" for an id.
+router.put('/preferences', authorizeRoles('admin', 'seller'), updateCategoryPreferences);
 router.put('/:categoryId', uploadNone, authorizeRoles('admin', 'seller'), updateCategory);
 router.patch('/:categoryId', uploadNone, authorizeRoles('admin', 'seller'), updateCategory);
-router.put('/preferences', authorizeRoles('admin', 'seller'), updateCategoryPreferences);
 router.put('/:categoryId/favorite', toggleFavoriteCategory);
 router.patch('/:categoryId/toggle-active', toggleCategoryActiveStatus);
 router.post('/:categoryId/add-to-list', authenticate, addExistingCategoryToSeller);

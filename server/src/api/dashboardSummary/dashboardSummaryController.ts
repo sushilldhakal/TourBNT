@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { db } from '../../db';
 import { sql } from 'drizzle-orm';
 import { sendSuccess } from '../../utils/apiResponse';
+import { sellerStatusSql } from '../user/userRepo.pg';
 
 /**
  * Role-aware dashboard home data. One endpoint, and the server decides which
@@ -20,7 +21,7 @@ async function adminSummary() {
       count(*) filter (where role in ('guide','hotel','guesthouse','restaurant','transport','advertiser'))::int partners from users`),
     one(sql`select
       (select count(*) from business_partners where approval_status = 'pending')::int partners,
-      (select count(*) from users where seller_info is not null and (seller_info->>'isApproved')::boolean is not true and (seller_info->>'rejectionReason') is null)::int sellers`),
+      (select count(*) from users where ${sellerStatusSql(sql`seller_info`).pending})::int sellers`),
     one(sql`select count(*)::int total, count(*) filter (where tour_status = 'Published')::int published, count(*) filter (where tour_status = 'Draft')::int draft from tours`),
     one(sql`select count(*)::int total, count(*) filter (where status = 'pending')::int pending, count(*) filter (where status = 'confirmed')::int confirmed,
       coalesce(sum((pricing->>'totalPrice')::float) filter (where status <> 'cancelled'), 0) revenue, coalesce(sum(paid_amount), 0) collected,
@@ -35,7 +36,7 @@ async function adminSummary() {
       select bp.id, bp.name, bp.type::text as type, bp.submitted_at as "submittedAt" from business_partners bp where bp.approval_status = 'pending'
       union all
       select u.id, coalesce(u.seller_info->>'companyName', u.name), 'seller'::text, coalesce((u.seller_info->>'appliedAt')::timestamptz, u.created_at) from users u
-        where u.seller_info is not null and (u.seller_info->>'isApproved')::boolean is not true and (u.seller_info->>'rejectionReason') is null
+        where ${sellerStatusSql(sql`u.seller_info`).pending}
     ) a order by "submittedAt" desc limit 5`),
   ]);
   return {

@@ -201,17 +201,11 @@ export default function EditPostPage() {
         formData.append('title', values.title);
         formData.append('status', values.status);
         formData.append('content', JSON.stringify(editorContent ?? initialEditorValue ?? values.content));
-        // Only append image if it exists and has a value
-        if (values.image && values.image.trim().length > 0) {
-            formData.append('image', values.image);
-        }
+        // Sent empty too: leaving them out would keep the old picture and tags.
+        formData.append('image', values.image?.trim() ?? '');
+        formData.append('tags', JSON.stringify(values.tags ?? []));
         if (values.enableComments !== undefined) {
             formData.append('enableComments', values.enableComments.toString());
-        }
-        if (values.tags) {
-            values.tags.forEach((tag) => {
-                formData.append('tags[]', tag);
-            });
         }
         updatePostMutation.mutate(formData);
     };
@@ -299,7 +293,7 @@ export default function EditPostPage() {
                         onClick: () => router.push('/dashboard/posts')
                     }}
                     actions={
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                             <Button size="sm" variant="outline" disabled={deletePostMutation.isPending} asChild>
                                 <Link href={`/blog/${postId}`} target="_blank">
                                     <ExternalLink className="h-4 w-4 mr-2" />

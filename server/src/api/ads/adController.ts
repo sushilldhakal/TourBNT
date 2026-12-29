@@ -19,6 +19,7 @@ import { claimOnce } from '../../config/redisClient';
 import { findMatchingAds, invalidateLiveAds, toPublicAd, previewAdPlacements, resolveNearbyContext, resolveSearchContext, resolveTourContext, type AdContext } from './adTargeting';
 import { optionalViewer } from '../../middlewares/optionalViewer';
 import { addMonths, getAdPricing, normaliseAdOrder, priceAdOrder, updateAdPricing } from './adPricing';
+import { parseLimit } from '../../utils/paginationUtils';
 
 type AdRow = typeof advertisements.$inferSelect;
 
@@ -170,6 +171,10 @@ export const createAdCampaign = async (req: Request, res: Response, next: NextFu
     if (!VALID_SLOTS.includes(placementSlot)) {
       return sendValidationError(res, 'Validation failed', [{ field: 'placementSlot', message: `placementSlot must be one of: ${VALID_SLOTS.join(', ')}` }]);
     }
+    const startDate = req.body.startDate ? new Date(req.body.startDate) : undefined;
+    if (startDate && Number.isNaN(startDate.getTime())) {
+      return sendValidationError(res, 'Validation failed', [{ field: 'startDate', message: 'startDate must be a date' }]);
+    }
     const order = normaliseAdOrder(req.body);
     if (typeof order === 'string') return sendValidationError(res, 'Validation failed', [{ field: 'billing', message: order }]);
     if (!(await assertOwnerOrAdmin(businessPartnerId, req))) {
@@ -191,7 +196,7 @@ export const createAdCampaign = async (req: Request, res: Response, next: NextFu
       ...order,
       priceAmount: priceAdOrder(order, pricing),
       currency: pricing.currency,
-      startDate: req.body.startDate ? new Date(req.body.startDate) : undefined,
+      startDate,
       approvalStatus: 'pending',
       submittedAt: new Date(),
     }).returning();
@@ -528,7 +533,7 @@ export const rejectAd = async (req: Request, res: Response, next: NextFunction) 
 export const getAdsForPlacement = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const placementSlot = req.query.placementSlot as string | undefined;
-    const limit = Math.min(parseInt(req.query.limit as string) || 3, 10);
+    const limit = parseLimit(req.query.limit, 3, 10);
     if (!placementSlot || !VALID_SLOTS.includes(placementSlot as typeof VALID_SLOTS[number])) {
       return sendValidationError(res, 'Validation failed', [{ field: 'placementSlot', message: `placementSlot must be one of: ${VALID_SLOTS.join(', ')}` }]);
     }

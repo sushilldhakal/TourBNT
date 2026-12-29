@@ -12,7 +12,8 @@ export const queryClientConfig = {
             staleTime: 5 * 60 * 1000, // 5 minutes
             gcTime: 10 * 60 * 1000, // 10 minutes
             refetchOnWindowFocus: false,
-            refetchOnMount: false,
+            // On: only stale data is fetched again. Off, a list marked stale by a save elsewhere never updated.
+            refetchOnMount: true,
             refetchOnReconnect: false,
             // One more try, but not for a record that does not exist.
             retry: (failures: number, error: unknown) => failures < 1 && apiErrorStatus(error) !== 404,
@@ -21,8 +22,8 @@ export const queryClientConfig = {
             networkMode: 'online' as const,
         },
         mutations: {
-            retry: 1,
-            retryDelay: 1000,
+            // Never repeat a write by itself: a booking whose answer was slow would be made twice.
+            retry: false,
             networkMode: 'online' as const,
         },
     },

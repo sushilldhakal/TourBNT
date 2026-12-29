@@ -13,6 +13,7 @@ import {
 } from '../../../utils/apiResponse';
 import { invalidateTours } from '../../../services/cacheInvalidation';
 import { patchTourSnapshots } from '../../tours/utils/tourSnapshots';
+import { parseLimit, parsePage } from '../../../utils/paginationUtils';
 
 /** The dashboard and saved tours call this field `field_type`; the table column comes back as `fieldType`. */
 const toFact = (fact: typeof facts.$inferSelect) => ({ ...fact, field_type: fact.fieldType });
@@ -33,8 +34,8 @@ export const getUserFacts = async (req: Request, res: Response, next: NextFuncti
 
     // Bounded: never load an unbounded list. Callers may pass page/limit; the default
     // (and ceiling) is 200 rows per request.
-    const limit = Math.min(Math.max(parseInt(String(req.query.limit ?? '200'), 10) || 200, 1), 200);
-    const page = Math.max(parseInt(String(req.query.page ?? '1'), 10) || 1, 1);
+    const limit = parseLimit(req.query.limit, 200, 200);
+    const page = parsePage(req.query.page);
     const items = await db.select().from(facts).where(eq(facts.userId, requestedUserId)).orderBy(desc(facts.createdAt)).limit(limit).offset((page - 1) * limit);
     sendSuccess(res, items.map(toFact), 'Facts retrieved successfully');
   } catch (error) {

@@ -1,14 +1,6 @@
-"use client";
+import { redirect } from "next/navigation";
 
-import { useRouter } from "next/navigation";
-
+/** The login page holds the sign-up form. */
 export default function SignupPage() {
-    const router = useRouter();
-
-    // Redirect to login page with signup form
-    if (typeof window !== 'undefined') {
-        router.push('/auth/login?form=signup');
-    }
-
-    return null;
+    redirect('/auth/login?form=signup');
 }

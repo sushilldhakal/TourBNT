@@ -718,6 +718,54 @@ async fn enquiry_created(app: &App, id: &str) -> Result<Vec<Email>, ApiError> {
     Ok(emails)
 }
 
+/// A guest has no inbox on the site, so an answer to their message goes out by email.
+pub fn answer_guest(app: &AppState, id: &str, answer: &str) {
+    let (app, id, answer) = (app.clone(), id.to_owned(), answer.to_owned());
+    tokio::spawn(async move {
+        match guest_answer(&app, &id, &answer).await {
+            Ok(Some(email)) => {
+                send(&app, email).await;
+            }
+            Ok(None) => {}
+            Err(error) => tracing::error!(?error, "answer to a guest not written"),
+        }
+    });
+}
+
+async fn guest_answer(app: &App, id: &str, answer: &str) -> Result<Option<Email>, ApiError> {
+    let site = app.config.site_url.as_str();
+    let query = sqlx::query(
+        "select subject, tour_id, coalesce(guest_name, 'there') as name, guest_email as email from conversations \
+         where id = $1 and from_user_id is null and guest_email <> ''",
+    );
+    let Some(c) = db::first(&app.db, query.bind(id)).await? else {
+        return Ok(None);
+    };
+    let subject = text(&c["subject"]);
+    let layout = Layout {
+        heading: "You have an answer",
+        intro: format!(
+            r#"Hi {}, here is the answer to your message:<br><br><span style="white-space:pre-wrap;">{}</span>"#,
+            esc(&text(&c["name"])),
+            esc(answer)
+        ),
+        rows: vec![("Your subject", esc(&subject))],
+        button: Some(match c["tourId"].as_str() {
+            Some(tour_id) => ("Back to the tour", format!("{site}/tours/{tour_id}")),
+            None => ("Write to us again", format!("{site}/contact")),
+        }),
+        outro:
+            "Answers to this email are not read. To write back, send a new message on our website."
+                .to_owned(),
+        footer: None,
+    };
+    Ok(Some(Email {
+        to: vec![text(&c["email"])],
+        subject: format!("Re: {subject}"),
+        ..layout.write(site)
+    }))
+}
+
 /// `body` is plain text; an empty line starts a new paragraph.
 pub fn newsletter(
     site: &str,

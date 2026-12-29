@@ -208,11 +208,12 @@ const CategoryTableView = ({ categories, isLoading, onRefresh }: CategoryTableVi
                                 </p>
                             </div>
                         )}
-                        <div className="flex items-center gap-2">
+                        {/* On/off is each seller's own choice; the admin's global list has none. */}
+                        {category.isActive !== undefined && (
                             <span className="text-xs text-muted-foreground">
                                 {category.isActive ? 'Active' : 'Inactive'}
                             </span>
-                        </div>
+                        )}
                     </div>
                 );
             },

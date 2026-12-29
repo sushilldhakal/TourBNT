@@ -9,22 +9,14 @@ Create a tour by sending a JSON payload to the API.
 Use either method below. The token is a JWT; use it as `AUTH_TOKEN` when running the script.
 
 **Option A – Login API (recommended)**  
-The login response includes `token` in the body. From the project root:
+The login answer sets the token as a cookie; it is not in the body. This prints it:
 
 ```bash
 # Replace with your admin or seller email/password
-curl -s -X POST http://localhost:8000/api/v1/users/login \
+curl -s -o /dev/null -c - -X POST http://localhost:8000/api/v1/auth/login \
   -H "Content-Type: application/json" \
-  -d '{"email":"your@email.com","password":"yourpassword","keepMeSignedIn":false}'
-```
-
-Then copy the `token` value from the response (e.g. `response.data.token` or `data.token` depending on wrapper). Example with `jq`:
-
-```bash
-curl -s -X POST http://localhost:8000/api/v1/users/login \
-  -H "Content-Type: application/json" \
-  -d '{"email":"your@email.com","password":"yourpassword","keepMeSignedIn":false}' \
-  | jq -r '.data.token'
+  -d '{"email":"your@email.com","password":"yourpassword"}' \
+  | awk '$6 == "token" { print $7 }'
 ```
 
 **Option B – From the browser**  

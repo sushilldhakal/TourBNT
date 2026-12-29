@@ -7,7 +7,8 @@ import type { Category, Tour } from '@/types/types';
 import { Price } from '@/components/common/Price';
 import { RatingStars } from '@/components/home/RatingStars';
 import { getTourPricing } from '@/lib/tourPricing';
-import { formatDay, getTourDuration, getTourSummary, isPastDay } from '@/lib/tourDisplay';
+import { getTourDuration, getTourSummary, isPastDay } from '@/lib/tourDisplay';
+import { formatCalendarDay } from '@/lib/calendarDay';
 import { cn } from '@/lib/utils';
 
 interface TourCardProps {
@@ -21,8 +22,8 @@ export default function TourCard({ tour, viewMode }: TourCardProps) {
     const { originalPrice, displayPrice, hasDiscount, discountPercentage } = getTourPricing(tour);
     const duration = getTourDuration(tour);
     const range = tour.tourDates?.defaultDateRange;
-    const from = formatDay(range?.from);
-    const to = formatDay(range?.to);
+    const from = formatCalendarDay(range?.from, 'd MMM yyyy');
+    const to = formatCalendarDay(range?.to, 'd MMM yyyy');
     // Dates that have already passed would only put people off; the tour page has the current departures.
     const datesPassed = isPastDay(range?.to);
     const summary = getTourSummary(tour as { excerpt?: string; description?: unknown });

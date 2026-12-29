@@ -1,4 +1,4 @@
-// Bugs that the Node API still has, checked against the Rust API on a throwaway database with tests/seed.sql.
+// Bugs that both APIs once had, checked against one of them (RUST_URL can be the Node API's address too) on a throwaway database with tests/seed.sql.
 //   RUST_URL=... RUST_DB=postgres://... JWT_SECRET=... node tests/bug-fixes.mjs
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -80,9 +80,50 @@ const checks = {
     assert.equal((await call(null, 'GET', '/business-partners?q=%25')).items.length, 0);
     assert.equal((await call(null, 'GET', '/tours/search?keyword=%25')).status, 200);
   },
+  'an account with bookings is kept, and says why': async () => {
+    assert.equal((await call(admin, 'DELETE', `/users/${buyer}`)).status, 409);
+    assert.equal(sql(`select count(*) from users where id = '${buyer}'`), '1');
+  },
   'the same category twice counts once': async () => {
     const reply = await call(other, 'PATCH', '/business-partners/cmp-bus/targeting', { categoryIds: ['cmp-cat', 'cmp-cat'] });
     assert.deepEqual([reply.status, reply.data?.categories.length], [200, 1]);
+  },
+  'a guide asked twice for the same time can accept one, and only one': async () => {
+    const day = sql("select current_date + 40");
+    sql(`insert into business_partners (id, owner_id, type, name, slug, is_approved, approval_status) values ('fix-guide', '${other}', 'guide', 'Fix guide', 'fix-guide', true, 'approved');
+      insert into tour_itinerary_partners (id, tour_id, day_id, role, business_partner_id, name) select 'fix-link', tour_id, 'fix-day', 'guide', 'fix-guide', 'Fix guide' from tour_itinerary_partners limit 1;
+      insert into itinerary_partner_requests (id, tour_id, tour_itinerary_partner_id, business_partner_id, role, service_date, service_time, service_end_time, headcount, units_requested, status, respond_by_at)
+        select 'fix-ask-' || n, tour_id, id, 'fix-guide', 'guide', '${day}', '0' || n || ':00', '17:00', 2, 2, 'pending', now() + interval '1 day' from tour_itinerary_partners, generate_series(8, 9) n where id = 'fix-link'`);
+    const confirm = async (id) => (await call(other, 'PATCH', `/business-partners/fix-guide/requests/${id}`, { action: 'confirm', units: 2 })).status;
+    assert.deepEqual([await confirm('fix-ask-8'), await confirm('fix-ask-9')], [200, 400]);
+  },
+  'replacing a supplier asks the new one for coming dates the old one turned down': async () => {
+    sql(`insert into business_partners (id, owner_id, type, name, slug, is_approved, approval_status) values ('fix-guide-2', '${other}', 'guide', 'Second guide', 'fix-guide-2', true, 'approved');
+      update itinerary_partner_requests set status = 'declined' where id = 'fix-ask-9';
+      insert into itinerary_partner_requests (id, tour_id, tour_itinerary_partner_id, business_partner_id, role, service_date, headcount, units_requested, status)
+        select 'fix-ask-old', tour_id, id, 'fix-guide', 'guide', current_date - 3, 2, 2, 'expired' from tour_itinerary_partners where id = 'fix-link'`);
+    const tour = sql("select tour_id from tour_itinerary_partners where id = 'fix-link'");
+    assert.equal((await call(admin, 'PATCH', `/tours/${tour}/itinerary-partners/fix-link/replace`, { businessPartnerId: 'fix-guide-2', name: 'Second guide' })).status, 200);
+    const asked = sql("select id, business_partner_id, status from itinerary_partner_requests where id like 'fix-ask-%' order by id");
+    assert.equal(asked, 'fix-ask-8|fix-guide|confirmed\nfix-ask-9|fix-guide-2|pending\nfix-ask-old|fix-guide|expired');
+  },
+  'sellers edit only their own destinations, and admins switch any on or off': async () => {
+    sql(`insert into global_destinations (id, name, description, country, created_by, is_approved, is_active, approval_status) values ('fix-place', 'Fix place', 'Text', 'Nepal', '${seller}', true, true, 'approved')`);
+    const edit = async (as) => (await call(as, 'PATCH', '/global/destinations/fix-place', { name: 'Fix place', description: 'New', country: 'Nepal' })).status;
+    assert.deepEqual([await edit(other), await edit(buyer), await edit(seller)], [403, 403, 200]);
+    assert.equal(sql("select approval_status from global_destinations where id = 'fix-place'"), 'pending');
+    const { status, data } = await call(admin, 'PATCH', '/global/destinations/fix-place/toggle-active');
+    assert.deepEqual([status, data.isActive], [200, false]);
+  },
+  'a business that changes its name keeps its requests when the tour is saved': async () => {
+    const asked = () => sql("select count(*) from itinerary_partner_requests where tour_itinerary_partner_id = 'cmp-link-stay'");
+    const before = asked();
+    sql("update business_partners set name = 'Lake Lodge and Spa' where id = 'cmp-lodge'");
+    const { data } = await call(null, 'GET', '/tours/cmp-trip');
+    const { itinerary } = data.tour ?? data;
+    assert.equal(itinerary[0].partners[0].name, 'Lake Lodge and Spa');
+    assert.equal((await call(seller, 'PATCH', '/tours/cmp-trip', { itinerary })).status, 200);
+    assert.deepEqual([before > 0, asked()], [true, before]);
   },
 };
 for (const [name, check] of Object.entries(checks)) {

@@ -27,6 +27,7 @@ export const applyToOpenSlot = async (req: Request, res: Response, next: NextFun
     const { businessPartnerId, linkId } = req.params;
     const { serviceDate, message, unitsOffered } = req.body as { serviceDate?: string; message?: string; unitsOffered?: number };
     if (!serviceDate) return sendValidationError(res, 'Validation failed', [{ field: 'serviceDate', message: 'serviceDate is required' }]);
+    if (message && typeof message !== 'string') return sendValidationError(res, 'Validation failed', [{ field: 'message', message: 'message must be text' }]);
     const created = await OpenSlotService.apply(businessPartnerId, linkId, requester(req), { serviceDate, message, unitsOffered });
     return sendSuccess(res, created, 'Application sent', 201);
   } catch (error) {
@@ -40,7 +41,7 @@ export const withdrawConfirmedRequest = async (req: Request, res: Response, next
     if (!req.user) return handleUnauthorized(res, 'Not authenticated');
     const { businessPartnerId, requestId } = req.params;
     const { explanation } = req.body as { explanation?: string };
-    if (!explanation || !explanation.trim()) {
+    if (typeof explanation !== 'string' || !explanation.trim()) {
       return sendValidationError(res, 'Validation failed', [{ field: 'explanation', message: 'Explain why this approved deal is being cancelled' }]);
     }
     const result = await OpenSlotService.withdrawConfirmed(businessPartnerId, requestId, requester(req), explanation);
@@ -69,7 +70,7 @@ export const submitWithdrawalEvidence = async (req: Request, res: Response, next
     if (!req.user) return handleUnauthorized(res, 'Not authenticated');
     const { businessPartnerId } = req.params;
     const { explanation } = req.body as { explanation?: string };
-    if (!explanation || !explanation.trim()) {
+    if (typeof explanation !== 'string' || !explanation.trim()) {
       return sendValidationError(res, 'Validation failed', [{ field: 'explanation', message: 'A written explanation is required' }]);
     }
     const result = await OpenSlotService.submitWithdrawalEvidence(businessPartnerId, requester(req), explanation);

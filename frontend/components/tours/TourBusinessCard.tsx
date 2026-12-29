@@ -1,5 +1,6 @@
 'use client';
 
+import { signInLink } from '@/lib/signInRedirect';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
@@ -112,8 +113,8 @@ export function TourBusinessCard({ tourId, tourTitle }: { tourId: string; tourTi
                         <div className="space-y-4 rounded-lg border bg-muted/30 p-5 text-center">
                             <p className="text-sm text-muted-foreground">Create a free account or sign in to message {business.name}, so they can reply to you.</p>
                             <div className="flex flex-wrap justify-center gap-3">
-                                <Button asChild><Link href="/auth/signup">Create account</Link></Button>
-                                <Button asChild variant="outline"><Link href="/auth/login">Sign in</Link></Button>
+                                <Button asChild><Link href={signInLink(`/tours/${tourId}`, 'signup')}>Create account</Link></Button>
+                                <Button asChild variant="outline"><Link href={signInLink(`/tours/${tourId}`)}>Sign in</Link></Button>
                             </div>
                         </div>
                     ) : (

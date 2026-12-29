@@ -2,6 +2,8 @@ import { Request, Response, NextFunction } from 'express';
 import { db, bookings, businessPartners, businessPartnerUnitTypes, itineraryPartnerRequests } from '../../db';
 import { and, eq, inArray, gte, sql } from 'drizzle-orm';
 import { sendSuccess } from '../../utils/apiResponse';
+import { parseLimit, parsePage } from '../../utils/paginationUtils';
+import { containsPattern } from '../../utils/likePattern';
 
 /**
  * Portfolio-wide snapshot for TourBNT staff: active trips, supplier counts,
@@ -75,9 +77,9 @@ export const getOperationsSummary = async (req: Request, res: Response, next: Ne
 // Paginated drill-downs behind the Operations tabs
 // ---------------------------------------------------------------------------
 
-const parsePage = (req: Request) => {
-  const page = Math.max(1, Number(req.query.page) || 1);
-  const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 10));
+const pageOf = (req: Request) => {
+  const page = parsePage(req.query.page);
+  const limit = parseLimit(req.query.limit);
   return { page, limit, offset: (page - 1) * limit };
 };
 const strParam = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
@@ -91,7 +93,7 @@ const SUPPLIER_TYPES = ['hotel', 'guesthouse', 'restaurant', 'guide', 'transport
  */
 export const getOperationsRequests = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { page, limit, offset } = parsePage(req);
+    const { page, limit, offset } = pageOf(req);
     const status = strParam(req.query.status);
     const role = strParam(req.query.role);
     const q = strParam(req.query.q);
@@ -99,7 +101,7 @@ export const getOperationsRequests = async (req: Request, res: Response, next: N
     const filters = [sql`true`];
     if (status && REQUEST_STATUSES.includes(status)) filters.push(sql`r.status = ${status}`);
     if (role && REQUEST_ROLES.includes(role)) filters.push(sql`r.role = ${role}`);
-    if (q) { const like = `%${q}%`; filters.push(sql`(t.title ilike ${like} or t.code ilike ${like} or bp.name ilike ${like})`); }
+    if (q) { const like = containsPattern(q); filters.push(sql`(t.title ilike ${like} or t.code ilike ${like} or bp.name ilike ${like})`); }
     const where = sql.join(filters, sql` and `);
 
     const from = sql`from itinerary_partner_requests r
@@ -133,9 +135,9 @@ export const getOperationsRequests = async (req: Request, res: Response, next: N
  */
 export const getOperationsTrips = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { page, limit, offset } = parsePage(req);
+    const { page, limit, offset } = pageOf(req);
     const q = strParam(req.query.q);
-    const search = q ? sql`and (t.title ilike ${`%${q}%`} or t.code ilike ${`%${q}%`})` : sql``;
+    const search = q ? sql`and (t.title ilike ${containsPattern(q)} or t.code ilike ${containsPattern(q)})` : sql``;
 
     const trips = sql`with trips as (
         select b.tour_id, b.departure_date::date as departure, count(*)::int as bookings,
@@ -177,13 +179,13 @@ export const getOperationsTrips = async (req: Request, res: Response, next: Next
  */
 export const getOperationsSuppliers = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { page, limit, offset } = parsePage(req);
+    const { page, limit, offset } = pageOf(req);
     const type = strParam(req.query.type);
     const q = strParam(req.query.q);
 
     const filters = [sql`bp.approval_status = 'approved'`, sql`bp.type in ('hotel','guesthouse','restaurant','guide','transport')`];
     if (type && SUPPLIER_TYPES.includes(type)) filters.push(sql`bp.type = ${type}`);
-    if (q) filters.push(sql`bp.name ilike ${`%${q}%`}`);
+    if (q) filters.push(sql`bp.name ilike ${containsPattern(q)}`);
     const where = sql.join(filters, sql` and `);
 
     const [rows, totalRows, typeRows] = await Promise.all([
@@ -222,7 +224,7 @@ const OPEN_STATUSES = ['pending', 'held', 'countered', 'declined', 'expired'];
  */
 export const getOperationsAttention = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { page, limit, offset } = parsePage(req);
+    const { page, limit, offset } = pageOf(req);
     const status = strParam(req.query.status);
     const role = strParam(req.query.role);
     const tourId = strParam(req.query.tourId);
@@ -242,7 +244,7 @@ export const getOperationsAttention = async (req: Request, res: Response, next: 
     if (status && OPEN_STATUSES.includes(status)) filters.push(sql`r.status = ${status}`);
     if (role && REQUEST_ROLES.includes(role)) filters.push(sql`r.role = ${role}`);
     if (tourId) filters.push(sql`r.tour_id = ${tourId}`);
-    if (q) { const like = `%${q}%`; filters.push(sql`(t.title ilike ${like} or t.code ilike ${like} or bp.name ilike ${like})`); }
+    if (q) { const like = containsPattern(q); filters.push(sql`(t.title ilike ${like} or t.code ilike ${like} or bp.name ilike ${like})`); }
     const where = sql.join(filters, sql` and `);
 
     const from = sql`from itinerary_partner_requests r

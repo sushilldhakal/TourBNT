@@ -4,6 +4,8 @@ import { eq, and, desc, avg, count, inArray, sql } from 'drizzle-orm';
 import * as notifications from '../notifications/notificationController';
 import { invalidateBusinessPartner } from '../../services/cacheInvalidation';
 import { optionalViewer } from '../../middlewares/optionalViewer';
+import { failureStatus, publicErrorMessage } from '../../utils/errors';
+import { parseLimit, parsePage } from '../../utils/paginationUtils';
 
 // No email: these rows go out on public pages.
 const USER_COLUMNS = { id: users.id, name: users.name, avatar: users.avatar, roles: users.role } as const;
@@ -55,7 +57,7 @@ export const getBusinessRating = async (req: Request, res: Response) => {
 
     res.json({ success: true, data: { averageRating: partner?.averageRating || 0, numberOfReviews: partner?.reviewCount || 0 } });
   } catch (error) {
-    res.status(500).json({ message: 'Error calculating business rating' });
+    res.status(failureStatus(error)).json({ message: 'Error calculating business rating' });
   }
 };
 
@@ -121,7 +123,7 @@ export const addBusinessReview = async (req: Request, res: Response) => {
     });
   } catch (error) {
     console.error('Error in addBusinessReview:', error);
-    res.status(500).json({ message: 'Failed to add review' });
+    res.status(failureStatus(error)).json({ message: 'Failed to add review' });
   }
 };
 
@@ -129,8 +131,8 @@ export const addBusinessReview = async (req: Request, res: Response) => {
 export const getBusinessReviews = async (req: Request, res: Response) => {
   try {
     const { businessPartnerId } = req.params;
-    const page = Math.max(1, parseInt(req.query.page as string) || 1);
-    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit as string) || 10));
+    const page = parsePage(req.query.page);
+    const limit = parseLimit(req.query.limit);
     const skip = (page - 1) * limit;
     const requested = typeof req.query.status === 'string' ? req.query.status : 'approved';
 
@@ -182,7 +184,7 @@ export const getBusinessReviews = async (req: Request, res: Response) => {
     });
   } catch (error) {
     console.error('Error in getBusinessReviews:', error);
-    res.status(500).json({ message: 'Failed to get reviews' });
+    res.status(failureStatus(error)).json({ message: 'Failed to get reviews' });
   }
 };
 
@@ -194,8 +196,8 @@ export const getPendingBusinessReviews = async (req: Request, res: Response) => 
       return res.status(401).json({ error: { code: 'AUTHENTICATION_REQUIRED', message: 'You must be logged in to view pending reviews', timestamp: new Date().toISOString(), path: req.path } });
     }
 
-    const page = Math.max(1, parseInt(req.query.page as string) || 1);
-    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit as string) || 10));
+    const page = parsePage(req.query.page);
+    const limit = parseLimit(req.query.limit);
     const skip = (page - 1) * limit;
     const isAdmin = req.user?.roles.includes('admin') || false;
 
@@ -221,7 +223,7 @@ export const getPendingBusinessReviews = async (req: Request, res: Response) => 
     res.status(200).json({ reviews: pendingReviews, total, page, limit, totalPages: Math.ceil(total / limit) });
   } catch (error) {
     console.error('Error in getPendingBusinessReviews:', error);
-    res.status(500).json({ error: { code: 'INTERNAL_SERVER_ERROR', message: 'Failed to get pending reviews', details: error instanceof Error ? error.message : String(error), timestamp: new Date().toISOString(), path: req.path } });
+    res.status(failureStatus(error)).json({ error: { code: 'INTERNAL_SERVER_ERROR', message: 'Failed to get pending reviews', details: publicErrorMessage(error), timestamp: new Date().toISOString(), path: req.path } });
   }
 };
 
@@ -257,7 +259,7 @@ export const updateBusinessReviewStatus = async (req: Request, res: Response) =>
     res.status(200).json({ review: updated, averageRating: partner?.averageRating, reviewCount: partner?.reviewCount, approvedReviewCount: partner?.approvedReviewCount || 0 });
   } catch (error) {
     console.error('Error in updateBusinessReviewStatus:', error);
-    res.status(500).json({ error: { code: 'INTERNAL_SERVER_ERROR', message: 'Failed to update review status', details: error instanceof Error ? error.message : String(error), timestamp: new Date().toISOString(), path: req.path } });
+    res.status(failureStatus(error)).json({ error: { code: 'INTERNAL_SERVER_ERROR', message: 'Failed to update review status', details: publicErrorMessage(error), timestamp: new Date().toISOString(), path: req.path } });
   }
 };
 
@@ -286,7 +288,7 @@ export const addBusinessReviewReply = async (req: Request, res: Response) => {
     res.status(201).json({ reply: { ...reply, user } });
   } catch (error) {
     console.error('Error in addBusinessReviewReply:', error);
-    res.status(500).json({ error: { code: 'INTERNAL_SERVER_ERROR', message: 'Failed to add reply', details: error instanceof Error ? error.message : String(error), timestamp: new Date().toISOString(), path: req.path } });
+    res.status(failureStatus(error)).json({ error: { code: 'INTERNAL_SERVER_ERROR', message: 'Failed to add reply', details: publicErrorMessage(error), timestamp: new Date().toISOString(), path: req.path } });
   }
 };
 
@@ -321,7 +323,7 @@ export const toggleBusinessReviewLike = async (req: Request, res: Response) => {
     res.status(200).json({ success: true, message: isLiked ? 'Review liked successfully' : 'Review unliked successfully', isLiked });
   } catch (error) {
     console.error('Error in toggleBusinessReviewLike:', error);
-    res.status(500).json({ error: { code: 'INTERNAL_SERVER_ERROR', message: 'Failed to like review', details: error instanceof Error ? error.message : String(error), timestamp: new Date().toISOString(), path: req.path } });
+    res.status(failureStatus(error)).json({ error: { code: 'INTERNAL_SERVER_ERROR', message: 'Failed to like review', details: publicErrorMessage(error), timestamp: new Date().toISOString(), path: req.path } });
   }
 };
 
@@ -356,6 +358,6 @@ export const getBusinessReviewById = async (req: Request, res: Response) => {
     });
   } catch (error) {
     console.error('Error in getBusinessReviewById:', error);
-    res.status(500).json({ error: { code: 'INTERNAL_SERVER_ERROR', message: 'Failed to get review', details: error instanceof Error ? error.message : String(error), timestamp: new Date().toISOString(), path: req.path } });
+    res.status(failureStatus(error)).json({ error: { code: 'INTERNAL_SERVER_ERROR', message: 'Failed to get review', details: publicErrorMessage(error), timestamp: new Date().toISOString(), path: req.path } });
   }
 };

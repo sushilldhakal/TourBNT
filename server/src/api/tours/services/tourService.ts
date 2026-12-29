@@ -1,5 +1,6 @@
 import { db, tours, tourCategories, tourAuthors, globalCategories, users, facts as factsTable, tourItineraryPartners, businessPartners, businessPartnerUnitTypes } from '../../../db';
 import { eq, and, or, ilike, gte, lte, gt, desc, asc, sql, inArray, count, getTableColumns, type SQL } from 'drizzle-orm';
+import { requestDbScope } from '../../../db/requestScope';
 import createHttpError from 'http-errors';
 import { isItineraryRole, type StoredItineraryDay, type StoredTourFact } from '../tourTypes';
 import { ITINERARY_ROLE_TO_PARTNER_TYPES } from '../../businessPartners/businessPartnerTypes';
@@ -7,6 +8,7 @@ import { cacheDel, cacheGetWithEpoch, cacheSetIfEpoch, getRedisClient, tryLock }
 import { invalidateTour } from '../../../services/cacheInvalidation';
 import { ItineraryRequestService } from './itineraryRequestService';
 import { isUuid } from '../../../utils/uuid';
+import { containsPattern } from '../../../utils/likePattern';
 
 /** Best-effort — a partner-notification hiccup must never fail the tour save itself. */
 async function reconcileItineraryRequests(tourId: string) {
@@ -40,7 +42,7 @@ const {
 
 type TourRow = typeof tours.$inferSelect;
 /** A tour with its authors and categories, as getTourById returns (and caches) it. */
-interface AuthorSummary { id: string; name: string; email: string; roles: string }
+interface AuthorSummary { id: string; name: string; roles: string }
 interface CategorySummary { id: string; name: string; description: string }
 type TourDetail = TourRow & { author: AuthorSummary[]; category: CategorySummary[] };
 
@@ -53,7 +55,8 @@ const TOUR_SORT_COLUMNS = {
   rating: tours.averageRating,
 } as const;
 
-const AUTHOR_COLUMNS = { id: users.id, name: users.name, email: users.email, roles: users.role } as const;
+// No email: authors are part of every public tour.
+const AUTHOR_COLUMNS = { id: users.id, name: users.name, roles: users.role } as const;
 const CATEGORY_COLUMNS = { id: globalCategories.id, name: globalCategories.name, description: globalCategories.description } as const;
 
 /** Batches author/category lookups for a set of tours and merges them in. */
@@ -87,11 +90,15 @@ async function attachRelations<T extends { id: string }>(rows: T[]): Promise<Arr
   }));
 }
 
+/** Runs `work` in one transaction: everything it does through `db` is saved together or not at all. */
+const inTransaction = <T>(work: () => Promise<T>): Promise<T> =>
+  db.transaction((tx) => requestDbScope.run({ tx, done: false }, work));
+
 async function syncTourCategories(tourId: string, categoryIds: string[] | undefined) {
   if (categoryIds === undefined) return;
   await db.delete(tourCategories).where(eq(tourCategories.tourId, tourId));
   if (categoryIds.length > 0) {
-    await db.insert(tourCategories).values(categoryIds.map((categoryId) => ({ tourId, categoryId })));
+    await db.insert(tourCategories).values([...new Set(categoryIds)].map((categoryId) => ({ tourId, categoryId })));
   }
 }
 
@@ -199,7 +206,8 @@ async function syncTourItineraryPartners(tourId: string, itinerary: unknown[] | 
     const match = existingByKey.get(keyOf(row))?.find((e) => {
       if (keepIds.has(e.id)) return false;
       if (row.openForAll) return e.openForAll === true;
-      return !e.openForAll && (e.businessPartnerId ?? null) === (row.businessPartnerId ?? null) && e.name === row.name;
+      // A listed business is known by its id (it may have changed its name since); one typed in only by its name.
+      return !e.openForAll && (e.businessPartnerId ?? null) === (row.businessPartnerId ?? null) && (!!row.businessPartnerId || e.name === row.name);
     });
     if (match) {
       keepIds.add(match.id);
@@ -313,7 +321,7 @@ export class TourService {
 
     let where: SQL | undefined = and(...conditions);
     if (filters.category) {
-      const matchingTourIds = db.select({ tourId: tourCategories.tourId }).from(tourCategories).innerJoin(globalCategories, eq(tourCategories.categoryId, globalCategories.id)).where(ilike(globalCategories.name, `%${filters.category}%`));
+      const matchingTourIds = db.select({ tourId: tourCategories.tourId }).from(tourCategories).innerJoin(globalCategories, eq(tourCategories.categoryId, globalCategories.id)).where(ilike(globalCategories.name, containsPattern(filters.category)));
       where = and(where, inArray(tours.id, matchingTourIds))!;
     }
 
@@ -415,14 +423,17 @@ export class TourService {
   static async createTour(tourData: Record<string, unknown>, authorId: string) {
     const { columnData, categoryIds } = splitTourData(tourData);
 
-    const [newTour] = await db
-      .insert(tours)
-      .values({ ...columnData, title: columnData.title!, code: columnData.code!, description: columnData.description! } as typeof tours.$inferInsert)
-      .returning();
-
-    await syncTourCategories(newTour.id, categoryIds);
-    await syncTourAuthors(newTour.id, [authorId]);
-    await syncTourItineraryPartners(newTour.id, columnData.itinerary as unknown[] | undefined);
+    // All or nothing: a bad category or business used to answer 400 but leave a half-made tour behind.
+    const newTour = await inTransaction(async () => {
+      const [row] = await db
+        .insert(tours)
+        .values({ ...columnData, title: columnData.title!, code: columnData.code!, description: columnData.description! } as typeof tours.$inferInsert)
+        .returning();
+      await syncTourCategories(row.id, categoryIds);
+      await syncTourAuthors(row.id, [authorId]);
+      await syncTourItineraryPartners(row.id, columnData.itinerary as unknown[] | undefined);
+      return row;
+    });
     await reconcileItineraryRequests(newTour.id);
 
     const [enriched] = await attachRelations([newTour]);
@@ -443,12 +454,13 @@ export class TourService {
     const { columnData, categoryIds } = splitTourData(updateData);
     columnData.updatedAt = new Date();
 
-    // Validate itinerary partner links before writing the tour row, so a
-    // bad reference rejects the whole update rather than partially applying.
-    await syncTourItineraryPartners(tourId, columnData.itinerary as unknown[] | undefined);
-
-    const [updatedTour] = await db.update(tours).set(columnData).where(eq(tours.id, tourId)).returning();
-    await syncTourCategories(tourId, categoryIds);
+    // A bad business or category rejects the whole update rather than partially applying.
+    const updatedTour = await inTransaction(async () => {
+      await syncTourItineraryPartners(tourId, columnData.itinerary as unknown[] | undefined);
+      const [row] = await db.update(tours).set(columnData).where(eq(tours.id, tourId)).returning();
+      await syncTourCategories(tourId, categoryIds);
+      return row;
+    });
     await reconcileItineraryRequests(tourId);
 
     const [enriched] = await attachRelations([updatedTour]);
@@ -475,7 +487,7 @@ export class TourService {
     const conditions: SQL[] = [eq(tours.tourStatus, 'Published')];
 
     if (searchParams.keyword) {
-      conditions.push(or(ilike(tours.title, `%${searchParams.keyword}%`), ilike(tours.description, `%${searchParams.keyword}%`), ilike(tours.outline, `%${searchParams.keyword}%`))!);
+      conditions.push(or(ilike(tours.title, containsPattern(searchParams.keyword)), ilike(tours.description, containsPattern(searchParams.keyword)), ilike(tours.outline, containsPattern(searchParams.keyword)))!);
     }
     if (searchParams.destination) conditions.push(eq(tours.destinationId, searchParams.destination));
     if (searchParams.minPrice !== undefined) conditions.push(gte(tours.price, searchParams.minPrice));
@@ -558,7 +570,7 @@ export class TourService {
   static async getUserTours(userId: string, isAdmin: boolean, paginationParams: TourPaginationParams, q = '') {
     const where = and(
       isAdmin ? undefined : inArray(tours.id, db.select({ tourId: tourAuthors.tourId }).from(tourAuthors).where(eq(tourAuthors.userId, userId))),
-      q ? or(ilike(tours.title, `%${q}%`), ilike(tours.code, `%${q}%`)) : undefined,
+      q ? or(ilike(tours.title, containsPattern(q)), ilike(tours.code, containsPattern(q))) : undefined,
     );
 
     const page = paginationParams.page || 1;
@@ -577,7 +589,7 @@ export class TourService {
         tourStatus: tours.tourStatus,
         createdAt: tours.createdAt,
         updatedAt: tours.updatedAt,
-        author: sql<unknown[]>`coalesce((select json_agg(json_build_object('id', u.id, 'name', u.name, 'email', u.email, 'roles', u.role)) from tour_authors ta join users u on u.id = ta.user_id where ta.tour_id = "tours"."id"), '[]'::json)`, // qualified: a bare "id" here would bind to users.id
+        author: sql<unknown[]>`coalesce((select json_agg(json_build_object('id', u.id, 'name', u.name, 'roles', u.role)) from tour_authors ta join users u on u.id = ta.user_id where ta.tour_id = "tours"."id"), '[]'::json)`, // qualified: a bare "id" here would bind to users.id
         total: sql<number>`count(*) over()`,
       })
       .from(tours)

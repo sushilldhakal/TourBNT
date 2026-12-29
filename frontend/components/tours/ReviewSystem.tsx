@@ -1,5 +1,6 @@
 'use client';
 
+import { signInLink } from '@/lib/signInRedirect';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -104,7 +105,7 @@ function ReviewFormGate({ tourId, onSuccess }: { tourId: string; onSuccess: () =
             <CardContent className="px-4 py-4 text-sm text-muted-foreground">
                 {data?.message ?? 'Only travellers who booked this tour can review it.'}
                 {data?.reason === 'not_signed_in' && (
-                    <> <Link href="/auth/login" className="text-primary underline-offset-4 hover:underline">Sign in</Link></>
+                    <> <Link href={signInLink(`/tours/${tourId}`)} className="text-primary underline-offset-4 hover:underline">Sign in</Link></>
                 )}
             </CardContent>
         </Card>
@@ -229,6 +230,9 @@ function ReviewCard({ review, tourId, onUpdate }: ReviewCardProps) {
         mutationFn: () => likeReview(tourId, review.id),
         onSuccess: () => {
             onUpdate();
+        },
+        onError: (error) => {
+            toast({ title: 'Like not saved', description: apiErrorMessage(error, 'Please try again.'), variant: 'destructive' });
         },
     });
 
@@ -447,6 +451,9 @@ function ReplyCard({ reply, tourId, reviewId, onUpdate }: ReplyCardProps) {
         mutationFn: () => likeReply(tourId, reviewId, reply.id),
         onSuccess: () => {
             onUpdate();
+        },
+        onError: (error) => {
+            toast({ title: 'Like not saved', description: apiErrorMessage(error, 'Please try again.'), variant: 'destructive' });
         },
     });
 

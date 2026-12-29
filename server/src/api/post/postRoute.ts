@@ -1,7 +1,7 @@
 import express from 'express';
 import { db, posts } from '../../db';
 import { eq, sql } from 'drizzle-orm';
-import { addPost, getPost, deletePost, editPost, getAllPosts, getUserPost, getAllUserPosts, getRelatedPosts } from './postController';
+import { addPost, getPost, deletePost, editPost, getAllPosts, getAllUserPosts, getRelatedPosts } from './postController';
 import { authenticate, authorizeRoles } from '../../middlewares/authenticate';
 import { paginationMiddleware } from '../../middlewares/pagination';
 import { filterSortMiddleware } from '../../middlewares/filterSort';
@@ -36,7 +36,6 @@ postRouter.get('/',
 postRouter.post('/', uploadNone, authenticate, authorizeRoles('admin', 'seller'), addPost);
 
 postRouter.get('/user', authenticate, getAllUserPosts);
-postRouter.get('/user/:userId', authenticate, getUserPost);
 
 postRouter.get('/:postId',
   simpleViewTracking('post', 'postId', async (postId) => {

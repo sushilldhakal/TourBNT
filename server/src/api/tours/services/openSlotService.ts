@@ -485,7 +485,8 @@ export class OpenSlotService {
     ));
 
     let accountPending = !!partner.approvalHoldReason;
-    if (!assessment.sufficient) {
+    // Only an approved account goes on hold: a rejected one must not become "pending" and explain its way back.
+    if (!assessment.sufficient && partner.approvalStatus === 'approved') {
       await db.update(businessPartners).set({
         approvalStatus: 'pending',
         isApproved: false,
@@ -508,6 +509,10 @@ export class OpenSlotService {
     const partner = await assertPartnerOwner(businessPartnerId, requester);
     if (partner.approvalHoldReason !== INSUFFICIENT_WITHDRAWAL_HOLD) {
       throw createHttpError(400, 'This account is not waiting on a cancellation explanation');
+    }
+    // A hold can still be on the row from before an admin rejected it; only an admin may lift a rejection.
+    if (partner.approvalStatus === 'rejected') {
+      throw createHttpError(400, 'This account was rejected. Contact support to have it reviewed.');
     }
     const assessment = assessWithdrawalEvidence(explanation);
     const [latest] = await db.select().from(partnerDealWithdrawals)

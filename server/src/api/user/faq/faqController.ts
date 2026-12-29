@@ -4,6 +4,7 @@ import { eq, desc, inArray, count } from 'drizzle-orm';
 import { sendSuccess, sendPaginatedResponse, HTTP_STATUS, handleUnauthorized, handleForbidden, handleResourceNotFound, sendValidationError } from '../../../utils/apiResponse';
 import { invalidateTours } from '../../../services/cacheInvalidation';
 import { patchTourSnapshots } from '../../tours/utils/tourSnapshots';
+import { parseLimit, parsePage } from '../../../utils/paginationUtils';
 
 export const getUserFaqs = async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -21,8 +22,8 @@ export const getUserFaqs = async (req: Request, res: Response, next: NextFunctio
 
     // Bounded: never load an unbounded list. Callers may pass page/limit; the default
     // (and ceiling) is 200 rows per request.
-    const limit = Math.min(Math.max(parseInt(String(req.query.limit ?? '200'), 10) || 200, 1), 200);
-    const page = Math.max(parseInt(String(req.query.page ?? '1'), 10) || 1, 1);
+    const limit = parseLimit(req.query.limit, 200, 200);
+    const page = parsePage(req.query.page);
     const items = await db.select().from(faqs).where(eq(faqs.userId, requestedUserId)).orderBy(desc(faqs.createdAt)).limit(limit).offset((page - 1) * limit);
     sendSuccess(res, items, 'FAQs retrieved successfully');
   } catch (error) {

@@ -2,6 +2,7 @@ import { db, tours, tourAuthors, users } from '../../../db';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import createHttpError from 'http-errors';
 import { TourService } from './tourService';
+import { containsPattern } from '../../../utils/likePattern';
 
 type SellerInfo = {
   companyName?: string;
@@ -67,7 +68,7 @@ export async function getAgencyWithTours(userId: string) {
 /** Agencies directory: approved sellers that currently run at least one published tour. */
 export async function listAgencies(opts: { page: number; limit: number; search?: string }) {
   const { page, limit, search } = opts;
-  const like = search ? `%${search.replace(/[%_\\]/g, '\\$&')}%` : null;
+  const like = search ? containsPattern(search) : null;
 
   const rows = await db.execute<Record<string, unknown>>(sql`
     SELECT u.id,

@@ -640,7 +640,9 @@ export const extractTourFields = (req: Request, { partial = false }: { partial?:
         discountPrice: safeToNumber(finalDiscountPrice),
         discountPercentage: safeToNumber(finalDiscountPercentage),
         discountDateRange: toDiscountDateRange(finalDiscountDateRange),
-        percentageOrPrice: convertToBoolean(finalPercentageOrPrice)
+        percentageOrPrice: convertToBoolean(finalPercentageOrPrice),
+        ...(nestedDiscount.discountCode ? { discountCode: String(nestedDiscount.discountCode) } : {}),
+        ...(nestedDiscount.description ? { description: String(nestedDiscount.description) } : {}),
       }),
     ),
 
@@ -667,7 +669,8 @@ export const extractTourFields = (req: Request, { partial = false }: { partial?:
     isSpecialOffer: when(isSpecialOffer !== undefined, () => convertToBoolean(isSpecialOffer)),
     destination,
     // Price lock settings
-    priceLockDate: finalPriceLockDate ? toDate(finalPriceLockDate) : undefined,
+    // An explicit null takes the date away.
+    priceLockDate: finalPriceLockDate ? toDate(finalPriceLockDate) : nestedPricing.priceLockDate === null ? null : undefined,
     // Only set groupSize when pricing is per group (pricePerPerson = false)
     ...(isPerPerson || (partial && pricing === undefined) ? {} : { groupSize: safeToNumber(groupSize, 1) }),
 

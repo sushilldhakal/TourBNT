@@ -12,7 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Mail, UserPlus, Loader2, CheckCircle2, XCircle } from 'lucide-react';
-import { subscribeEmail } from '@/lib/api/subscribers';
+import { subscribeBulk } from '@/lib/api/subscribers';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { toast } from "sonner"
 
@@ -29,7 +29,7 @@ export function AddSubscriber() {
     const { invalidateSubscribers } = useCacheManager();
 
     const subscribeMutation = useMutation({
-        mutationFn: (emailInput: string) => subscribeEmail(emailInput),
+        mutationFn: (emails: string[]) => subscribeBulk(emails),
         onSuccess: (result) => {
             if (result.failedCount === 0) {
                 toast.success(
@@ -66,7 +66,7 @@ export function AddSubscriber() {
             toast.error('Please enter an email address');
             return;
         }
-        subscribeMutation.mutate(emailInput);
+        subscribeMutation.mutate([emailInput]);
     };
 
     const handleBulkSubmit = (e: React.FormEvent) => {
@@ -97,8 +97,7 @@ export function AddSubscriber() {
             return;
         }
 
-        // Join valid emails with comma and send to API
-        subscribeMutation.mutate(validEmails.join(', '));
+        subscribeMutation.mutate([...new Set(validEmails)]);
     };
 
     const parseResults = () => {
@@ -135,7 +134,7 @@ export function AddSubscriber() {
                                     <Input
                                         id="single-email"
                                         type="email"
-                                        placeholder="user@example.com or user1@example.com, user2@example.com"
+                                        placeholder="user@example.com"
                                         value={singleEmail}
                                         onChange={(e) => setSingleEmail(e.target.value)}
                                         disabled={subscribeMutation.isPending}

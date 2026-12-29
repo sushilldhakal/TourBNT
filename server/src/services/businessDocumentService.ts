@@ -61,6 +61,21 @@ export const uploadBusinessDocuments = async (
   }
 };
 
+/** Uploads the logo and cover photo sent with a listing, and returns their public addresses. */
+export const uploadBusinessPhotos = async (files: Record<string, Express.Multer.File[]> | undefined): Promise<{ logo?: string; coverImage?: string }> => {
+  const photos: { logo?: string; coverImage?: string } = {};
+  for (const field of ['logo', 'coverImage'] as const) {
+    const file = files?.[field]?.[0];
+    if (!file) continue;
+    try {
+      photos[field] = (await uploadFileToR2(file.path, 'business-photos', file.originalname, file.mimetype)).url;
+    } finally {
+      fs.rmSync(file.path, { force: true });
+    }
+  }
+  return photos;
+};
+
 export const deleteBusinessDocuments = async (publicIds: string[]): Promise<void> => {
   await deleteFromR2(publicIds);
 };

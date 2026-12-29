@@ -1,6 +1,8 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useMemo, useRef } from 'react';
+import { calendarDay, toStoredDay } from '@/lib/calendarDay';
+import { calculateDaysNights } from '@/lib/utils/defaultTourValues';
 import { useForm, useFieldArray, type UseFormReturn, type FieldArrayWithId } from 'react-hook-form';
 import { useParams, useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -129,7 +131,12 @@ const DEFAULT_VALUES: TourEditorValues = {
 // ---------------------------------------------------------------------------
 
 const toDateRange = (range?: { from?: string | Date; to?: string | Date }): EditorDateRange | undefined =>
-    range?.from && range?.to ? { from: new Date(range.from), to: new Date(range.to) } : undefined;
+    {
+    // Calendar days: shown and saved as the day picked, whatever the seller's time zone.
+    const from = calendarDay(range?.from);
+    const to = calendarDay(range?.to);
+    return from && to ? { from, to } : undefined;
+};
 
 /** The API keeps a discount as percentageOrPrice + discountPercentage / discountPrice; the editor as type + value. */
 const toEditorDiscount = (d?: {
@@ -191,7 +198,7 @@ function tourToEditorValues(tour: Tour): TourEditorValues {
         pricingOptionsEnabled: tour.pricingOptionsEnabled ?? false,
         pricingOptions,
         discount: toEditorDiscount(tour.discount),
-        priceLockDate: tour.priceLockDate ? new Date(tour.priceLockDate) : undefined,
+        priceLockDate: calendarDay(tour.priceLockDate),
         paymentOptions: tour.paymentOptions ?? DEFAULT_VALUES.pricing.paymentOptions,
     };
 
@@ -205,7 +212,7 @@ function tourToEditorValues(tour: Tour): TourEditorValues {
             isRecurring: Boolean(td.isRecurring),
             recurrencePattern: td.recurrencePattern,
             recurrenceInterval: td.recurrenceInterval,
-            recurrenceEndDate: td.recurrenceEndDate ? new Date(td.recurrenceEndDate) : undefined,
+            recurrenceEndDate: calendarDay(td.recurrenceEndDate),
             pricingCategory: td.pricingCategory ?? td.selectedPricingOptions ?? [],
             departures: (td.departures ?? []).map((dep) => ({
                 id: dep.id || makeId(),
@@ -214,7 +221,7 @@ function tourToEditorValues(tour: Tour): TourEditorValues {
                 isRecurring: Boolean(dep.isRecurring),
                 recurrencePattern: dep.recurrencePattern,
                 recurrenceInterval: dep.recurrenceInterval,
-                recurrenceEndDate: dep.recurrenceEndDate ? new Date(dep.recurrenceEndDate) : undefined,
+                recurrenceEndDate: calendarDay(dep.recurrenceEndDate),
                 pricingCategory: dep.selectedPricingOptions ?? dep.pricingCategory ?? [],
                 capacity: dep.capacity,
             })),
@@ -237,6 +244,7 @@ function tourToEditorValues(tour: Tour): TourEditorValues {
         title: item.title || '',
         description: item.description || '',
         destination: item.destination || '',
+        destinationId: item.destinationId,
         date: item.date,
         partners: item.partners ?? [],
     }));
@@ -281,21 +289,22 @@ function tourToEditorValues(tour: Tour): TourEditorValues {
 /** A comparable form of a value: Dates as ISO strings, so a snapshot and the current form compare cleanly. */
 const comparable = (value: unknown): string => JSON.stringify(value ?? null);
 
+/** Picked days in the stored form (see lib/calendarDay). */
+const storedDay = (day?: Date) => (day ? toStoredDay(new Date(day)) : undefined);
+const storedRange = (range?: EditorDateRange) => (range ? { from: toStoredDay(new Date(range.from)), to: toStoredDay(new Date(range.to)) } : undefined);
+
 /** The API's discount shape. */
 const toApiDiscount = (d: EditorDiscount) => ({
     discountEnabled: d.discountEnabled,
     percentageOrPrice: d.type === 'percentage',
     discountPercentage: d.type === 'percentage' ? Number(d.value) || 0 : 0,
     discountPrice: d.type === 'price' ? Number(d.value) || 0 : 0,
-    ...(d.dateRange ? { dateRange: d.dateRange, discountDateRange: d.dateRange } : {}),
+    ...(d.dateRange ? { dateRange: storedRange(d.dateRange), discountDateRange: storedRange(d.dateRange) } : {}),
     ...(d.discountCode ? { discountCode: d.discountCode } : {}),
     ...(d.description ? { description: d.description } : {}),
 });
 
-const daysAndNights = (range: EditorDateRange) => {
-    const days = Math.ceil(Math.abs(new Date(range.to).getTime() - new Date(range.from).getTime()) / 86_400_000);
-    return { days, nights: Math.max(0, days - 1) };
-};
+const daysAndNights = (range: EditorDateRange) => calculateDaysNights(new Date(range.from), new Date(range.to));
 
 const richTextField = (value: RichTextDoc | string | undefined): string =>
     typeof value === 'string' ? value : JSON.stringify(value ?? '');
@@ -341,6 +350,7 @@ function buildTourFormData(values: TourEditorValues, original: TourEditorValues 
             title: day.title || '',
             description: day.description || '',
             destination: day.destination || '',
+            ...(day.destinationId ? { destinationId: day.destinationId } : {}),
             ...(day.date ? { date: day.date } : {}),
             // Linked hotel / restaurant / guide / transport for the day.
             partners: day.partners ?? [],
@@ -360,21 +370,21 @@ function buildTourFormData(values: TourEditorValues, original: TourEditorValues 
         send('dates', JSON.stringify({
             scheduleType: d.scheduleType,
             ...span,
-            dateRange: d.dateRange,
+            dateRange: storedRange(d.dateRange),
             isRecurring: d.isRecurring,
             recurrencePattern: d.recurrencePattern,
             recurrenceInterval: d.recurrenceInterval ? Number(d.recurrenceInterval) : undefined,
-            recurrenceEndDate: d.recurrenceEndDate,
+            recurrenceEndDate: storedDay(d.recurrenceEndDate),
             pricingCategory: d.pricingCategory,
             departures: d.departures.map((dep) => ({
                 id: dep.id || makeId(),
                 label: dep.label || 'Departure',
-                dateRange: dep.dateRange,
+                dateRange: storedRange(dep.dateRange),
                 ...(dep.dateRange ? daysAndNights(dep.dateRange) : {}),
                 isRecurring: dep.isRecurring,
                 recurrencePattern: dep.recurrencePattern,
                 recurrenceInterval: dep.recurrenceInterval ? Number(dep.recurrenceInterval) : undefined,
-                recurrenceEndDate: dep.recurrenceEndDate,
+                recurrenceEndDate: storedDay(dep.recurrenceEndDate),
                 selectedPricingOptions: dep.pricingCategory,
                 pricingCategory: dep.pricingCategory,
                 capacity: dep.capacity ? Number(dep.capacity) : undefined,
@@ -389,7 +399,8 @@ function buildTourFormData(values: TourEditorValues, original: TourEditorValues 
             pricingOptionsEnabled: p.pricingOptionsEnabled,
             paymentOptions: p.paymentOptions,
             discount: toApiDiscount(p.discount),
-            ...(p.priceLockDate ? { priceLockDate: p.priceLockDate } : {}),
+            // null takes the date away; leaving it out would keep the old one.
+            priceLockDate: storedDay(p.priceLockDate) ?? null,
         }));
         formData.append('price', String(Number(p.price) || 0));
         formData.append('minSize', String(Number(p.minSize) || 1));

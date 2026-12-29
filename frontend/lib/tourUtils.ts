@@ -1,3 +1,5 @@
+import { addDays, addMonths, addYears, differenceInCalendarDays, startOfDay } from 'date-fns';
+import { calendarDay, dayEnd, toStoredDay } from '@/lib/calendarDay';
 import type { Departure, PricingOption, TourDates } from '@/types/types';
 
 // ---------------------------------------------------------------------------
@@ -56,19 +58,24 @@ const DEFAULT_PAYMENT_OPTIONS: BookingPaymentOptions = { fullPaymentEnabled: tru
 function isPreviewDiscountActive(discount: PreviewDiscount | undefined, now: Date): boolean {
     if (!discount?.discountEnabled) return false;
     const from = discount.discountDateRange?.from ? new Date(discount.discountDateRange.from) : null;
-    const to = discount.discountDateRange?.to ? new Date(discount.discountDateRange.to) : null;
+    const to = discount.discountDateRange?.to ? dayEnd(discount.discountDateRange.to) : null;
     if (from && now < from) return false;
-    if (to && now > to) return false;
+    if (to && now >= to) return false;
     return true;
 }
 
-/** Applies a discount ONCE to a subtotal (not per unit) — "$X off" / "Y% off" coupon semantics. */
-function applyPreviewDiscount(subtotal: number, discount: PreviewDiscount | undefined, now: Date): number {
-    if (!isPreviewDiscountActive(discount, now)) return subtotal;
+/** One person's price (or the group's) after its discount: "$40 off" comes off each person. */
+function applyPreviewDiscount(price: number, discount: PreviewDiscount | undefined, now: Date): number {
+    if (!isPreviewDiscountActive(discount, now)) return price;
     if (discount!.percentageOrPrice) {
-        return Math.max(0, subtotal * (1 - (discount!.discountPercentage || 0) / 100));
+        return Math.max(0, price * (1 - (discount!.discountPercentage || 0) / 100));
     }
-    return Math.max(0, subtotal - (discount!.discountPrice || 0));
+    return Math.max(0, price - (discount!.discountPrice || 0));
+}
+
+/** The option adults are priced with unless they choose another: the "adult" one, else the first that isn't for children. */
+export function defaultPricingOption<T extends { category?: string }>(options: T[]): T | undefined {
+    return options.find((o) => o.category === 'adult') ?? options.find((o) => o.category !== 'child');
 }
 
 function previewBaseUnitPrice(tour: PreviewTour): number {
@@ -132,31 +139,21 @@ export function calculateBookingPricingPreview(
     let childSubtotal: number;
 
     if (tour.pricingOptionsEnabled && pricingOptions.length > 0) {
-        const adultOption = pricingOptionId
-            ? pricingOptions.find((o) => (o.id || o._id) === pricingOptionId)
-            : pricingOptions.find((o) => o.category === 'adult');
+        const adultOption = pricingOptions.find((o) => pricingOptionId && (o.id || o._id) === pricingOptionId) ?? defaultPricingOption(pricingOptions);
         const childOption = pricingOptions.find((o) => o.category === 'child');
 
         const resolvedAdultOption = adultOption || pricingOptions[0];
         adultUnit = resolvedAdultOption?.price || 0;
-        adultSubtotal = applyPreviewDiscount(adultUnit * participants.adults, resolvedAdultOption?.discount, now);
+        adultSubtotal = applyPreviewDiscount(adultUnit, resolvedAdultOption?.discount, now) * participants.adults;
 
         childUnit = childOption ? childOption.price : adultUnit;
-        childSubtotal = childOption
-            ? applyPreviewDiscount(childUnit * participants.children, childOption.discount, now)
-            : applyPreviewDiscount(childUnit * participants.children, resolvedAdultOption?.discount, now);
+        childSubtotal = applyPreviewDiscount(childUnit, (childOption ?? resolvedAdultOption)?.discount, now) * participants.children;
     } else {
         adultUnit = previewBaseUnitPrice(tour);
-        childUnit = adultUnit * DEFAULT_CHILD_PRICE_RATIO;
-
-        const rawSubtotal = adultUnit * participants.adults + childUnit * participants.children;
-        const discountedSubtotal = (tour.saleEnabled && tour.salePrice != null)
-            ? rawSubtotal
-            : applyPreviewDiscount(rawSubtotal, tour.discount, now);
-
-        const ratio = rawSubtotal > 0 ? discountedSubtotal / rawSubtotal : 1;
-        adultSubtotal = adultUnit * participants.adults * ratio;
-        childSubtotal = childUnit * participants.children * ratio;
+        // A sale price already is the discount. Children pay their share of what an adult pays.
+        const unit = tour.saleEnabled && tour.salePrice != null ? adultUnit : applyPreviewDiscount(adultUnit, tour.discount, now);
+        adultSubtotal = unit * participants.adults;
+        childSubtotal = unit * DEFAULT_CHILD_PRICE_RATIO * participants.children;
     }
 
     const infantPrice = 0; // infants travel free — no pricing-option category exists for them today.
@@ -211,15 +208,15 @@ function getOrdinalSuffix(day: number): string {
 
 /**
  * Format date with ordinal suffixes
- * @param date - Date string or Date object
+ * @param date - A stored calendar day (string), or a Date in local time
  * @returns Formatted date string (e.g., "18th Aug 2025")
  */
 export function formatDate(date: string | Date): string {
     if (!date) return '';
 
-    const dateObj = typeof date === 'string' ? new Date(date) : date;
+    const dateObj = typeof date === 'string' ? calendarDay(date) : date;
 
-    if (isNaN(dateObj.getTime())) {
+    if (!dateObj || isNaN(dateObj.getTime())) {
         return '';
     }
 
@@ -399,11 +396,11 @@ export function calculateDeparturePrice(
                     ? new Date(selectedOption.discount.discountDateRange.from)
                     : null;
                 const discountEnd = selectedOption.discount.discountDateRange?.to
-                    ? new Date(selectedOption.discount.discountDateRange.to)
+                    ? dayEnd(selectedOption.discount.discountDateRange.to)
                     : null;
 
                 const isWithinDateRange = (!discountStart || now >= discountStart) &&
-                    (!discountEnd || now <= discountEnd);
+                    (!discountEnd || now < discountEnd);
 
                 if (isWithinDateRange) {
                     if (selectedOption.discount.percentageOrPrice) {
@@ -461,14 +458,15 @@ export function generateDepartureInstances(tourDates: TourDates): Departure[] {
     }
 
     // Handle fixed schedule with recurrence
-    else if (tourDates.scheduleType === 'fixed' && tourDates.isRecurring) {
+    else if (tourDates.scheduleType === 'fixed' && tourDates.isRecurring && tourDates.recurrencePattern && tourDates.recurrenceEndDate) {
         const baseDate = tourDates.defaultDateRange;
-        if (baseDate && tourDates.recurrencePattern && tourDates.recurrenceEndDate) {
+        if (baseDate) {
             const baseDeparture: Departure = {
                 label: 'Fixed Schedule',
                 dateRange: baseDate,
                 isRecurring: true,
                 recurrencePattern: tourDates.recurrencePattern,
+                recurrenceInterval: tourDates.recurrenceInterval,
                 recurrenceEndDate: tourDates.recurrenceEndDate,
                 selectedPricingOptions: tourDates.selectedPricingOptions,
             };
@@ -496,6 +494,33 @@ export function generateDepartureInstances(tourDates: TourDates): Departure[] {
     return instances;
 }
 
+/** How far ahead a flexible tour can be booked when the seller set no end. */
+const OPEN_ENDED_YEARS = 2;
+
+/** Every departure day a traveller can still pick (local midnight), with the departure it belongs to. */
+export function getBookableDays(tourDates: TourDates | null | undefined, today: Date = startOfDay(new Date())): { day: Date; departure: Departure }[] {
+    if (!tourDates) return [];
+
+    // A flexible tour leaves on any day of its season; without one, on any day at all.
+    if (tourDates.scheduleType === 'flexible') {
+        const from = calendarDay(tourDates.defaultDateRange?.from);
+        const to = calendarDay(tourDates.defaultDateRange?.to) ?? addYears(today, OPEN_ENDED_YEARS);
+        const departure: Departure = {
+            label: 'Flexible Schedule',
+            dateRange: { from: toStoredDay(from ?? today), to: toStoredDay(to) },
+            selectedPricingOptions: tourDates.selectedPricingOptions,
+        };
+        const start = from && from > today ? from : today;
+        const count = Math.min(differenceInCalendarDays(to, start) + 1, 366 * OPEN_ENDED_YEARS);
+        return Array.from({ length: Math.max(0, count) }, (_, i) => ({ day: addDays(start, i), departure }));
+    }
+
+    return generateDepartureInstances(tourDates).flatMap((departure) => {
+        const day = calendarDay(departure.dateRange?.from);
+        return day && day >= today ? [{ day, departure }] : [];
+    });
+}
+
 /**
  * Generate recurring departure instances based on pattern
  * @param departure - Base departure with recurrence settings
@@ -507,57 +532,34 @@ function generateRecurringInstances(
     durationDays: number
 ): Departure[] {
     const instances: Departure[] = [];
-    const startDate = new Date(departure.dateRange.from);
-    const endDate = new Date(departure.recurrenceEndDate || departure.dateRange.to);
+    const startDate = calendarDay(departure.dateRange.from);
+    const endDate = calendarDay(departure.recurrenceEndDate || departure.dateRange.to);
+    if (!startDate || !endDate) return [departure];
 
-    if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
-        return [departure];
-    }
+    const addStep = departure.recurrencePattern ? RECURRENCE_STEPS[departure.recurrencePattern] : undefined;
+    const every = Math.max(1, departure.recurrenceInterval || 1);
+    const maxInstances = 1000; // Safety limit
 
-    const currentDate = new Date(startDate);
-    let instanceCount = 0;
-    const maxInstances = 100; // Safety limit
-
-    while (currentDate <= endDate && instanceCount < maxInstances) {
-        const instanceEndDate = new Date(currentDate);
-        instanceEndDate.setDate(instanceEndDate.getDate() + durationDays - 1);
-
+    for (let i = 0; i < maxInstances; i++) {
+        // Counted from the first day each time, so a monthly tour on the 31st doesn't drift to the 3rd.
+        const day = addStep ? addStep(startDate, i * every) : startDate;
+        if (day > endDate) break;
         instances.push({
             ...departure,
-            dateRange: {
-                from: currentDate.toISOString(),
-                to: instanceEndDate.toISOString(),
-            },
+            dateRange: { from: toStoredDay(day), to: toStoredDay(addDays(day, durationDays - 1)) },
             isRecurring: false, // Mark as instance, not recurring
         });
-
-        // Calculate next occurrence based on pattern
-        switch (departure.recurrencePattern) {
-            case 'daily':
-                currentDate.setDate(currentDate.getDate() + 1);
-                break;
-            case 'weekly':
-                currentDate.setDate(currentDate.getDate() + 7);
-                break;
-            case 'biweekly':
-                currentDate.setDate(currentDate.getDate() + 14);
-                break;
-            case 'monthly':
-                currentDate.setMonth(currentDate.getMonth() + 1);
-                break;
-            case 'quarterly':
-                currentDate.setMonth(currentDate.getMonth() + 3);
-                break;
-            case 'yearly':
-                currentDate.setFullYear(currentDate.getFullYear() + 1);
-                break;
-            default:
-                // Unknown pattern, break to avoid infinite loop
-                return instances;
-        }
-
-        instanceCount++;
+        if (!addStep) break;
     }
 
     return instances;
 }
+
+const RECURRENCE_STEPS: Partial<Record<string, (day: Date, count: number) => Date>> = {
+    daily: addDays,
+    weekly: (day, count) => addDays(day, 7 * count),
+    biweekly: (day, count) => addDays(day, 14 * count),
+    monthly: addMonths,
+    quarterly: (day, count) => addMonths(day, 3 * count),
+    yearly: (day, count) => addMonths(day, 12 * count),
+};

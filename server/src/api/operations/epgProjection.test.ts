@@ -229,6 +229,21 @@ describe('projectEpg', () => {
     assert.equal(addIsoDays('2026-10-03', 7), '2026-10-10');
   });
 
+  it('still shows a daily departure that started years ago', () => {
+    const daily = tour({
+      id: 'old',
+      title: 'City Walk',
+      itinerary: [day(0, 'Kathmandu')],
+      tourDates: {
+        scheduleType: 'multiple',
+        departures: [{ id: 'd', label: 'Daily', dateRange: { from: '2019-01-01', to: '2019-01-01' }, isRecurring: true, recurrencePattern: 'daily', recurrenceInterval: 1, recurrenceEndDate: '2030-01-01' }],
+      },
+    });
+    const epg = projectEpg({ tours: [daily], bookings: [], requests: [], query: query({ from: '2026-10-05', to: '2026-10-07' }) });
+    // Sorted: the view puts the departure starting today first.
+    assert.deepEqual(epg.departures.map((row) => row.startDate).sort(), ['2026-10-05', '2026-10-06', '2026-10-07']);
+  });
+
   it('filters by guide, destination, and transport without dropping unrelated facet options', () => {
     const a = tour({
       id: 'a',

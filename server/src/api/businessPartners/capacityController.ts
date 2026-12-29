@@ -10,6 +10,7 @@ import {
 } from '../../db';
 import { eq, and, desc, count } from 'drizzle-orm';
 import { sendSuccess, sendPaginatedResponse, sendValidationError, sendNotFoundError, sendForbiddenError, handleUnauthorized } from '../../utils/apiResponse';
+import { isIsoDate } from '@tourbnt/shared';
 import { ItineraryRequestService } from '../tours/services/itineraryRequestService';
 
 const DEFAULT_UNIT_LABEL: Record<string, string> = {
@@ -20,6 +21,9 @@ const DEFAULT_UNIT_LABEL: Record<string, string> = {
   guide: 'slot',
   advertiser: 'unit',
 };
+
+/** A number of rooms/seats the integer columns can hold. */
+export const isUnitCount = (value: unknown): value is number => Number.isInteger(value) && (value as number) >= 0 && (value as number) <= 2_147_483_647;
 
 export async function assertOwnerOrAdmin(businessPartnerId: string, req: Request): Promise<boolean> {
   const isAdmin = req.user?.roles?.includes('admin') ?? false;
@@ -56,8 +60,8 @@ export const updateMyCapacity = async (req: Request, res: Response, next: NextFu
     if (!(await assertOwnerOrAdmin(businessPartnerId, req))) return sendForbiddenError(res, 'Not authorized to update this business\'s capacity');
 
     const { unitLabel, defaultDailyCapacity } = req.body as { unitLabel?: string; defaultDailyCapacity?: number };
-    if (defaultDailyCapacity !== undefined && (typeof defaultDailyCapacity !== 'number' || defaultDailyCapacity < 0)) {
-      return sendValidationError(res, 'Validation failed', [{ field: 'defaultDailyCapacity', message: 'Must be a non-negative number' }]);
+    if (defaultDailyCapacity !== undefined && !isUnitCount(defaultDailyCapacity)) {
+      return sendValidationError(res, 'Validation failed', [{ field: 'defaultDailyCapacity', message: 'Must be a whole number of 0 or more' }]);
     }
 
     const [updated] = await db.insert(businessPartnerCapacity).values({
@@ -102,9 +106,10 @@ export const setCapacityOverride = async (req: Request, res: Response, next: Nex
     if (!req.user) return handleUnauthorized(res, 'Not authenticated');
     if (!(await assertOwnerOrAdmin(businessPartnerId, req))) return sendForbiddenError(res, 'Not authorized to update this business\'s capacity');
 
+    if (!isIsoDate(date)) return sendValidationError(res, 'Validation failed', [{ field: 'date', message: 'date must be YYYY-MM-DD' }]);
     const { capacity } = req.body as { capacity?: number };
-    if (typeof capacity !== 'number' || capacity < 0) {
-      return sendValidationError(res, 'Validation failed', [{ field: 'capacity', message: 'Must be a non-negative number' }]);
+    if (!isUnitCount(capacity)) {
+      return sendValidationError(res, 'Validation failed', [{ field: 'capacity', message: 'Must be a whole number of 0 or more' }]);
     }
 
     const [updated] = await db.insert(businessPartnerCapacityOverrides).values({
@@ -180,6 +185,14 @@ export const respondToItineraryRequest = async (req: Request, res: Response, nex
       return sendValidationError(res, 'Validation failed', [{ field: 'action', message: 'action must be "hold", "confirm", "decline", or "counter"' }]);
     }
 
+    // null and text pass a "more than is free" comparison, so they could confirm without holding any capacity.
+    if (units !== undefined && !isUnitCount(units)) {
+      return sendValidationError(res, 'Validation failed', [{ field: 'units', message: 'Must be a whole number of 0 or more' }]);
+    }
+    if (counterUnits !== undefined && counterUnits !== null && !isUnitCount(counterUnits)) {
+      return sendValidationError(res, 'Validation failed', [{ field: 'counterUnits', message: 'Must be a whole number of 0 or more' }]);
+    }
+
     const isAdmin = req.user.roles?.includes('admin') ?? false;
     const updated = await ItineraryRequestService.respondToRequest(requestId, { id: req.user.id, isAdmin }, action, { units, notes, counterUnits, counterDate, counterTime });
 
@@ -197,6 +210,7 @@ export const getAvailableCapacityForDate = async (req: Request, res: Response, n
     if (!req.user) return handleUnauthorized(res, 'Not authenticated');
     if (!(await assertOwnerOrAdmin(businessPartnerId, req))) return sendForbiddenError(res, 'Not authorized to view this business\'s capacity');
     if (!date) return sendValidationError(res, 'Validation failed', [{ field: 'date', message: 'date is required' }]);
+    if (typeof date !== 'string' || !isIsoDate(date)) return sendValidationError(res, 'Validation failed', [{ field: 'date', message: 'date must be YYYY-MM-DD' }]);
 
     const available = await ItineraryRequestService.getAvailableCapacity(businessPartnerId, date, undefined, unitTypeId || undefined);
     return sendSuccess(res, { date, available }, 'Available capacity retrieved successfully');

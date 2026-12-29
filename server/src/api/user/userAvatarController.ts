@@ -4,6 +4,7 @@ import createHttpError from 'http-errors';
 import { uploadFileToR2 } from '../../config/r2Config';
 import { sendSuccess } from '../../utils/apiResponse';
 import * as pgUsers from './userRepo.pg';
+import { failure } from '../../utils/errors';
 
 // Upload user avatar
 export const uploadAvatar = async (req: Request, res: Response, next: NextFunction) => {
@@ -47,7 +48,7 @@ export const uploadAvatar = async (req: Request, res: Response, next: NextFuncti
     sendSuccess(res, { user: pgUsers.withoutPassword(updatedUser), avatar: avatarUrl }, 'Avatar uploaded successfully');
   } catch (error) {
     console.error('Error uploading avatar:', error);
-    return next(createHttpError(500, 'Error uploading avatar'));
+    return next(failure(error, 'Error uploading avatar'));
   }
 };
 
@@ -70,6 +71,6 @@ export const getUserAvatar = async (req: Request, res: Response, next: NextFunct
     sendSuccess(res, { avatar: user.avatar }, 'Avatar retrieved successfully');
   } catch (error) {
     console.error('Error getting avatar:', error);
-    return next(createHttpError(500, 'Error getting avatar'));
+    return next(failure(error, 'Error getting avatar'));
   }
 };

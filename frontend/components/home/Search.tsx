@@ -72,8 +72,9 @@ const Search = () => {
             <form onSubmit={handleSearch} className="space-y-4">
                 {/* Search Keyword */}
                 <div className="form-group">
-                    <label className="block text-sm font-medium mb-1">Search Keyword</label>
+                    <label htmlFor="search-keyword" className="block text-sm font-medium mb-1">Search Keyword</label>
                     <input
+                        id="search-keyword"
                         type="text"
                         placeholder="Search by keyword"
                         className={`${FIELD} px-4 py-2 focus:outline-none focus:ring-2 focus:ring-ring`}
@@ -84,9 +85,9 @@ const Search = () => {
 
                 {/* Choose Destination */}
                 <div className="form-group">
-                    <label className="block text-sm font-medium mb-1">Choose Destinations</label>
+                    <label htmlFor="search-destination" className="block text-sm font-medium mb-1">Choose Destinations</label>
                     <Select value={destination} onValueChange={setDestination}>
-                        <SelectTrigger className={FIELD}>
+                        <SelectTrigger id="search-destination" className={FIELD}>
                             <SelectValue placeholder="All destinations" />
                         </SelectTrigger>
                         <SelectContent>
@@ -101,9 +102,9 @@ const Search = () => {
 
                 {/* Choose Trip Type */}
                 <div className="form-group">
-                    <label className="block text-sm font-medium mb-1">Choose Trip Type</label>
+                    <label htmlFor="search-type" className="block text-sm font-medium mb-1">Choose Trip Type</label>
                     <Select value={tourType} onValueChange={setTourType}>
-                        <SelectTrigger className={FIELD}>
+                        <SelectTrigger id="search-type" className={FIELD}>
                             <SelectValue placeholder="All trip types" />
                         </SelectTrigger>
                         <SelectContent>
@@ -118,11 +119,12 @@ const Search = () => {
 
                 {/* Trip Start/End Range */}
                 <div className="form-group">
-                    <label className="block text-sm font-medium mb-1">Trip Start End Range</label>
+                    <label htmlFor="search-dates" className="block text-sm font-medium mb-1">Trip Start End Range</label>
                     <div className="grid gap-2">
                         <Popover>
                             <PopoverTrigger asChild>
                                 <Button
+                                    id="search-dates"
                                     variant={"outline"}
                                     className={cn(FIELD, "justify-start text-left font-normal hover:bg-background hover:text-foreground dark:hover:bg-background", !date && "text-muted-foreground")}
                                 >

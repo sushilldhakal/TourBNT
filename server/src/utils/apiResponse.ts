@@ -1,8 +1,9 @@
 import { Request, Response, NextFunction } from 'express';
 import { HttpError } from 'http-errors';
+import { MulterError } from 'multer';
 import { config } from '../config/config';
 import { logger } from './logger';
-import { errorStatus, postgresErrorOf } from './errors';
+import { failureStatus, postgresErrorOf, publicErrorMessage } from './errors';
 
 /**
  * HTTP Status Codes Constants
@@ -232,19 +233,17 @@ export const errorHandler = (
         return next(err);
     }
 
-    // Determine status code from error
-    let statusCode: number = HTTP_STATUS.INTERNAL_SERVER_ERROR;
-    if ('statusCode' in err && err.statusCode) {
-        statusCode = err.statusCode as number;
-    } else if (errorStatus(err)) {
-        statusCode = errorStatus(err) as number;
-    }
-
-    const message = err.message || 'Internal Server Error';
+    // A refused upload (too large, too many files, unexpected field) is the sender's to fix.
+    const isUploadError = err instanceof MulterError;
+    const statusCode: number = isUploadError
+        ? (err.code === 'LIMIT_FILE_SIZE' ? 413 : HTTP_STATUS.BAD_REQUEST)
+        : failureStatus(err);
+    // The log gets the real message; the reply never carries SQL or other internals.
+    const message = isUploadError ? err.message : publicErrorMessage(err);
 
     // Log error details with structured logging
     const logLevel = statusCode >= 500 ? 'error' : 'warn';
-    logger[logLevel](`API Error: ${message}`, {
+    logger[logLevel](`API Error: ${err.message || message}`, {
         statusCode,
         method: req.method,
         path: req.path,
@@ -268,7 +267,7 @@ export const errorHandler = (
     if (dbError?.code === '23503') {
         return sendValidationError(res, 'Referenced resource does not exist', [{
             field: dbError.constraint_name || 'unknown',
-            message: dbError.detail || 'Foreign key constraint violation'
+            message: 'Refers to something that does not exist'
         }]);
     }
 

@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { db, subscribers } from '../../db';
 import { and, count, desc, eq, isNull } from 'drizzle-orm';
 import { HTTP_STATUS, sendPaginatedResponse } from '../../utils/apiResponse';
+import { failureStatus } from '../../utils/errors';
 
 const normalizeEmail = (email: string) => email.trim().toLowerCase();
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -55,7 +56,7 @@ export const createSubscriber = async (req: Request, res: Response) => {
     });
   } catch (error) {
     console.error('Error in createSubscriber:', error);
-    res.status(HTTP_STATUS.INTERNAL_SERVER_ERROR).json({
+    res.status(failureStatus(error)).json({
       error: {
         code: 'SERVER_ERROR',
         message: 'Server error, please try again later',
@@ -89,7 +90,7 @@ export const getAllSubscribers = async (req: Request, res: Response) => {
     }, 'Subscribers retrieved successfully');
   } catch (error) {
     console.error('Error in getAllSubscribers:', error);
-    res.status(HTTP_STATUS.INTERNAL_SERVER_ERROR).json({
+    res.status(failureStatus(error)).json({
       error: {
         code: 'SERVER_ERROR',
         message: 'Server error, please try again later',
@@ -125,7 +126,7 @@ export const unsubscribeByToken = async (req: Request, res: Response) => {
     res.json({ message: 'You have been unsubscribed.' });
   } catch (error) {
     console.error('Error in unsubscribeByToken:', error);
-    res.status(HTTP_STATUS.INTERNAL_SERVER_ERROR).json({ error: { code: 'SERVER_ERROR', message: 'Server error, please try again later' } });
+    res.status(failureStatus(error)).json({ error: { code: 'SERVER_ERROR', message: 'Server error, please try again later' } });
   }
 };
 
@@ -164,7 +165,7 @@ export const deleteSubscriber = async (req: Request, res: Response) => {
     res.status(HTTP_STATUS.NO_CONTENT).send();
   } catch (error) {
     console.error('Error in deleteSubscriber:', error);
-    res.status(HTTP_STATUS.INTERNAL_SERVER_ERROR).json({
+    res.status(failureStatus(error)).json({
       error: {
         code: 'SERVER_ERROR',
         message: 'Server error, please try again later',

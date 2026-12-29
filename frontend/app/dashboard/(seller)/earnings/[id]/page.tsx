@@ -1,5 +1,6 @@
 'use client';
 
+import { formatCalendarDay } from '@/lib/calendarDay';
 import { use } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
@@ -60,7 +61,7 @@ export default function PayoutStatementPage({ params }: { params: Promise<{ id: 
                                             <TableRow key={i.id}>
                                                 <TableCell className="font-mono text-xs">{i.bookingReference}<div className="font-sans text-muted-foreground">{i.contactName}</div></TableCell>
                                                 <TableCell>{i.tourTitle}</TableCell>
-                                                <TableCell className="whitespace-nowrap">{format(new Date(i.departureDate), 'd MMM yyyy')}</TableCell>
+                                                <TableCell className="whitespace-nowrap">{formatCalendarDay(i.departureDate, 'd MMM yyyy')}</TableCell>
                                                 <TableCell className="text-right">{usd(i.total)}</TableCell>
                                                 <TableCell className="text-right text-muted-foreground">−{usd(i.commissionAmount)}{i.commissionRate != null ? ` (${i.commissionRate}%)` : ''}</TableCell>
                                                 <TableCell className="text-right font-medium">{usd(i.sellerEarning)}</TableCell>
