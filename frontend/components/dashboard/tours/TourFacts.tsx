@@ -28,7 +28,7 @@ import {
     CommandItem,
     CommandList,
 } from '@/components/ui/command';
-import { Plus, Trash2, FileText, HelpCircle, Check, ChevronsUpDown } from 'lucide-react';
+import { Plus, Trash2, FileText, HelpCircle, Check, ChevronsUpDown, Info } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { MultiSelect } from '@/components/ui/MultiSelect';
@@ -295,7 +295,7 @@ export function TourFacts() {
             <CardHeader className="border-b">
                 <div className="flex items-center gap-2">
                     <FileText className="h-5 w-5 text-primary" />
-                    <CardTitle className="text-lg font-bold">Tour Facts</CardTitle>
+                    <CardTitle>Tour Facts</CardTitle>
                 </div>
                 <CardDescription>
                     Add important details and specifications about the tour
@@ -340,7 +340,7 @@ export function TourFacts() {
                                                 <AccordionTrigger className="px-4 py-3 hover:no-underline hover:bg-secondary/70">
                                                     <div className="flex w-full min-w-0 items-center space-x-3">
                                                         <Badge variant="default" className="rounded-md h-7 w-7 p-0 flex items-center justify-center">
-                                                            <Icon name={currentFact?.icon || ''} size={16} />
+                                                            {currentFact?.icon ? <Icon name={currentFact.icon} size={16} /> : <Info className="h-4 w-4" aria-hidden="true" />}
                                                         </Badge>
                                                         <div className="min-w-0 flex-1 truncate text-sm font-medium sm:text-base">
                                                             {currentFact?.name || `Fact ${index + 1}`}

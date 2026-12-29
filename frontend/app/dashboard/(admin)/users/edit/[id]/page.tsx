@@ -700,7 +700,8 @@ export default function EditUserPage() {
                                                         <div className="relative">
                                                             <Input
                                                                 type={showPassword ? 'text' : 'password'}
-                                                                placeholder="Leave empty to keep current password"
+                                                                placeholder="New password"
+                                                                className="pr-11"
                                                                 {...field}
                                                             />
                                                             <Button

@@ -59,7 +59,7 @@ export default function PostsPage() {
         {
             accessorKey: 'createdAt',
             header: 'Created',
-            cell: ({ row }) => <span className="text-muted-foreground">{row.original.createdAt ? format(new Date(String(row.original.createdAt)), 'MMM d, yyyy') : '—'}</span>,
+            cell: ({ row }) => <span className="text-muted-foreground">{row.original.createdAt ? format(new Date(String(row.original.createdAt)), 'd MMM yyyy') : '—'}</span>,
         },
         {
             id: 'actions',

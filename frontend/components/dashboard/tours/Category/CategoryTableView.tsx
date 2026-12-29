@@ -15,7 +15,7 @@ import { useCacheManager } from '@/lib/queries/cacheUtils';
 import { useAuth } from "@/lib/hooks/useAuth";
 import { deleteCategory, removeExistingCategoryFromSeller, getCategoryUsage } from '@/lib/api/categories';
 import { toast } from "@/components/ui/use-toast";
-import Image from "next/image";
+import { CoverThumb } from "@/components/dashboard/shared/CoverThumb";
 import RichTextRenderer from "@/components/RichTextRenderer";
 import { useToggleCategoryActive } from '@/lib/queries/useCategories';
 import { UsageWarning } from '../UsageWarning';
@@ -120,19 +120,7 @@ const CategoryTableView = ({ categories, isLoading, onRefresh }: CategoryTableVi
                 const category = row.original;
                 return (
                     <div className="flex items-center gap-3">
-                        <div className="h-12 w-12 rounded overflow-hidden bg-muted flex-shrink-0 relative">
-                            {category.imageUrl ? (
-                                <Image
-                                    src={category.imageUrl}
-                                    alt={`${category.name} category cover`}
-                                    fill
-                                    className="object-cover rounded"
-                                    sizes="48px"
-                                />
-                            ) : (
-                                <div className="h-full w-full bg-gradient-to-br from-muted to-muted/80" />
-                            )}
-                        </div>
+                        <CoverThumb src={category.imageUrl} />
                         <div className="min-w-0">
                             <p className="font-semibold text-sm truncate">{category.name}</p>
                         </div>

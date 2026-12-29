@@ -142,20 +142,21 @@ export default function TourBookingsPage() {
                                 </TableHeader>
                                 <TableBody>
                                     {rows.map((b) => {
-                                        const pax = b.participants.adults + b.participants.children + b.participants.infants;
+                                        const { adults = 0, children = 0, infants = 0 } = b.participants;
+                                        const pax = adults + children + infants;
                                         return (
                                             <TableRow key={b.id}>
                                                 <TableCell className="min-w-64 max-w-72">
                                                     <div className="truncate font-medium" title={b.tourTitle}>{b.tourTitle}</div>
-                                                    <div className="truncate text-xs text-muted-foreground"><span className="font-mono">{b.bookingReference}</span> · booked {format(new Date(b.bookingDate), 'MMM d, yyyy')}</div>
+                                                    <div className="truncate text-xs text-muted-foreground"><span className="font-mono">{b.bookingReference}</span> · booked {format(new Date(b.bookingDate), 'd MMM yyyy')}</div>
                                                 </TableCell>
                                                 <TableCell>
                                                     <div className="font-medium flex items-center gap-1.5">{b.contactName}{b.isGuestBooking && <Badge variant="outline" className="text-[10px] px-1.5 py-0">Guest</Badge>}</div>
                                                     <div className="max-w-48 truncate text-xs text-muted-foreground" title={b.contactEmail}>{b.contactEmail}</div>
                                                 </TableCell>
                                                 <TableCell className="whitespace-nowrap text-sm">
-                                                    {formatCalendarDay(b.departureDate, 'MMM dd, yyyy')}
-                                                    <div className="text-xs text-muted-foreground" title={`${b.participants.adults} adults, ${b.participants.children} children, ${b.participants.infants} infants`}>{pax} traveller{pax === 1 ? '' : 's'}</div>
+                                                    {formatCalendarDay(b.departureDate, 'd MMM yyyy')}
+                                                    <div className="text-xs text-muted-foreground" title={`${adults} adults, ${children} children, ${infants} infants`}>{pax} traveller{pax === 1 ? '' : 's'}</div>
                                                 </TableCell>
                                                 <TableCell className="text-right text-sm whitespace-nowrap">{money(b.pricing.totalPrice, b.pricing.currency)}<div className="text-xs text-muted-foreground">{money(b.paidAmount, b.pricing.currency)} paid</div></TableCell>
                                                 <TableCell><StatusBadge status={b.status} /></TableCell>

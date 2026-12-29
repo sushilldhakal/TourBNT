@@ -23,7 +23,7 @@ export function SellerHome({ data }: { data: SellerHomeSummary }) {
                 <StatCard icon={MapPin} label="My tours" value={data.tours.total} href="/dashboard/tours" hint={`${data.tours.published} published · ${data.tours.draft} draft`} />
                 <StatCard icon={CalendarCheck} label="Bookings" value={num(data.bookings.total)} href="/dashboard/tours/bookings" hint={`${data.bookings.confirmed} confirmed · ${data.bookings.upcoming} departing in 30 days`} />
                 <StatCard icon={DollarSign} label="Revenue" value={money(data.bookings.revenue)} hint={`${money(data.bookings.collected)} collected`} />
-                <StatCard icon={Star} label="Rating" value={data.reviews.approved ? `${data.reviews.average} / 5` : '—'} hint={`${data.reviews.approved} approved reviews · ${num(data.tours.views)} tour views`} />
+                <StatCard icon={Star} label="Rating" value={data.reviews.approved ? `${data.reviews.average} / 5` : '—'} hint={`${data.reviews.approved} approved review${data.reviews.approved === 1 ? '' : 's'} · ${num(data.tours.views)} tour views`} />
             </div>
 
             <div className="grid gap-4 lg:grid-cols-2">
@@ -32,8 +32,8 @@ export function SellerHome({ data }: { data: SellerHomeSummary }) {
                         <ul className="divide-y">
                             {data.upcomingDepartures.map((d) => (
                                 <li key={`${d.tourId}-${d.departure}`} className="flex items-center justify-between py-2 text-sm">
-                                    <div><div className="font-medium">{d.title}</div><div className="text-xs text-muted-foreground">{formatCalendarDay(d.departure, 'EEE, MMM dd yyyy')}</div></div>
-                                    <div className="text-right text-xs text-muted-foreground">{d.bookings} booking{d.bookings === 1 ? '' : 's'}<br />{d.pax} traveller{d.pax === 1 ? '' : 's'}</div>
+                                    <div><div className="font-medium">{d.title}</div><div className="text-xs text-muted-foreground">{formatCalendarDay(d.departure, 'EEE d MMM yyyy')}</div></div>
+                                    <div className="text-right text-xs text-muted-foreground">{d.bookings} booking{d.bookings === 1 ? '' : 's'}{d.pax > 0 && <><br />{d.pax} traveller{d.pax === 1 ? '' : 's'}</>}</div>
                                 </li>
                             ))}
                         </ul>

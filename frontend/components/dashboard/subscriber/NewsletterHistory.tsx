@@ -68,7 +68,7 @@ export function NewsletterHistory() {
                                                 <TableCell><StatusBadge status={n.status} /></TableCell>
                                                 <TableCell className="text-right tabular-nums">{n.sentCount} / {n.recipientCount}</TableCell>
                                                 <TableCell className="text-right tabular-nums">{n.failedCount}</TableCell>
-                                                <TableCell className="text-sm whitespace-nowrap">{format(new Date(n.sentAt ?? n.createdAt), 'MMM dd, yyyy HH:mm')}</TableCell>
+                                                <TableCell className="text-sm whitespace-nowrap">{format(new Date(n.sentAt ?? n.createdAt), 'd MMM yyyy HH:mm')}</TableCell>
                                             </TableRow>
                                             {open && (
                                                 <TableRow>

@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { format } from "date-fns"
 import { Send, Plus, Search, MessageCircle, ChevronDown, Check, CheckCheck, MoreVertical, ArrowLeft, Archive, Trash2, X, Users } from "lucide-react";
 
 import { Button } from "@/components/ui/button"
@@ -102,11 +103,7 @@ const formatLastActive = (date: Date): string => {
     return date.toLocaleDateString(undefined, { weekday: "short" })
   }
 
-  return date.toLocaleDateString(undefined, {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  })
+  return format(date, "d MMM yyyy")
 }
 
 const formatMessageTime = (date: Date): string => {
@@ -494,7 +491,7 @@ export function EnhancedChatInterface({
           className="min-h-0 flex-1 overflow-y-auto p-4"
           style={{
             backgroundImage: "url('data:image/svg+xml,%3Csvg width=\"100\" height=\"100\" xmlns=\"http://www.w3.org/2000/svg\"%3E%3Cg fill=\"%23000\" fill-opacity=\"0.02\"%3E%3Cpath d=\"M50 50c0-5.523 4.477-10 10-10s10 4.477 10 10-4.477 10-10 10-10-4.477-10-10z\"/%3E%3C/g%3E%3C/svg%3E')",
-            backgroundColor: "hsl(var(--muted))",
+            backgroundColor: "var(--muted)",
           }}
         >
           {messages.length === 0 ? (
@@ -522,11 +519,7 @@ export function EnhancedChatInterface({
                     {showTimestamp && (
                       <div className="flex justify-center my-2">
                         <span className="bg-card/90 px-3 py-1 rounded-full text-xs text-muted-foreground shadow-sm border border-border/50">
-                          {new Date(message.timestamp).toLocaleDateString(undefined, {
-                            month: "short",
-                            day: "numeric",
-                            year: "numeric",
-                          })}
+                          {format(new Date(message.timestamp), "d MMM yyyy")}
                         </span>
                       </div>
                     )}
@@ -1026,7 +1019,7 @@ function ChatView({
         className="min-h-0 flex-1 overflow-y-auto p-4"
         style={{
           backgroundImage: "url('data:image/svg+xml,%3Csvg width=\"100\" height=\"100\" xmlns=\"http://www.w3.org/2000/svg\"%3E%3Cg fill=\"%23000\" fill-opacity=\"0.02\"%3E%3Cpath d=\"M50 50c0-5.523 4.477-10 10-10s10 4.477 10 10-4.477 10-10 10-10-4.477-10-10z\"/%3E%3C/g%3E%3C/svg%3E')",
-          backgroundColor: "hsl(var(--muted))",
+          backgroundColor: "var(--muted)",
         }}
       >
         {isLoading ? (
@@ -1056,11 +1049,7 @@ function ChatView({
                   {showTimestamp && (
                     <div className="flex justify-center my-3">
                       <span className="bg-card/90 border border-border/50 px-3 py-1 rounded-full text-xs text-muted-foreground shadow-sm">
-                        {new Date(message.timestamp).toLocaleDateString(undefined, {
-                          month: "short",
-                          day: "numeric",
-                          year: "numeric",
-                        })}
+                        {format(new Date(message.timestamp), "d MMM yyyy")}
                       </span>
                     </div>
                   )}

@@ -65,7 +65,7 @@ export function BasePricing({
                                 Price Lock Available
                             </p>
                             <p className="text-blue-700 dark:text-blue-300 mt-1">
-                                Lock in this price until {formatCalendarDay(priceLockDate, 'MMMM d, yyyy')}
+                                Lock in this price until {formatCalendarDay(priceLockDate, 'Md MMM yyyy')}
                             </p>
                         </div>
                     </div>

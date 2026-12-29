@@ -1,6 +1,7 @@
 'use client';
 
 import { PanelLeft, Home, LogOut, User, Settings, Minimize2, Maximize2, MessageSquare, Bell, Search, Trash2 } from 'lucide-react';
+import { formatDay } from '@/lib/tourDisplay';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -270,7 +271,7 @@ export function DashboardHeader({ onToggleSidebar, onLogout }: DashboardHeaderPr
                                                 {c.subject}
                                             </span>
                                             <span className="text-xs text-muted-foreground">
-                                                {new Date(c.updatedAt).toLocaleDateString()}
+                                                {formatDay(String(c.updatedAt))}
                                             </span>
                                         </DropdownMenuItem>
                                     );
@@ -335,7 +336,7 @@ export function DashboardHeader({ onToggleSidebar, onLogout }: DashboardHeaderPr
                                         <div className="flex-1 min-w-0">
                                             <p className={cn('truncate', !n.isRead && 'font-medium')}>{n.title}</p>
                                             <p className="text-xs text-muted-foreground line-clamp-2">{n.message}</p>
-                                            <p className="text-xs text-muted-foreground mt-0.5">{new Date(n.createdAt).toLocaleDateString()}</p>
+                                            <p className="text-xs text-muted-foreground mt-0.5">{formatDay(String(n.createdAt))}</p>
                                         </div>
                                         <button
                                             type="button"

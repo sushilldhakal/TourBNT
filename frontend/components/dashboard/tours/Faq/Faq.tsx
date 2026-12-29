@@ -233,10 +233,12 @@ const TourFaqs = () => {
                                 <p className="text-muted-foreground">Try adjusting your search query</p>
                             </div>
                         ) : (
-                            <div className="text-center py-12">
-                                <HelpCircle className="h-16 w-16 text-muted-foreground mx-auto mb-4 opacity-30" />
-                                <h3 className="font-medium text-lg mb-2">No FAQs added yet</h3>
-                                <p className="text-muted-foreground max-w-md mx-auto mb-6">
+                            <div className="text-center py-16">
+                                <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-muted mb-4">
+                                    <HelpCircle className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
+                                </div>
+                                <h3 className="font-semibold text-lg mb-2">No FAQs added yet</h3>
+                                <p className="text-sm text-muted-foreground max-w-md mx-auto mb-6">
                                     Create FAQs to answer common questions about your tours.
                                     They&apos;ll appear here once added.
                                 </p>

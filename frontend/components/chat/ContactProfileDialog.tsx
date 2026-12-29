@@ -56,7 +56,7 @@ function PersonCard({ person }: { person: ConversationPerson }) {
                 )}
                 {person.location && <Row icon={MapPin} label="Location">{person.location}</Row>}
                 {person.website && <Row icon={Globe} label="Website"><a href={person.website} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">{person.website}</a></Row>}
-                <Row icon={CalendarDays} label="Member since">{format(new Date(person.memberSince), 'PPP')}</Row>
+                <Row icon={CalendarDays} label="Member since">{format(new Date(person.memberSince), 'd MMM yyyy')}</Row>
             </div>
         </div>
     );

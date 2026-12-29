@@ -201,8 +201,8 @@ export default function MessagePage() {
             onConversationCreated={loadConversations}
             title="Messages"
             subtitle="Contact and tour enquiry conversations"
-            emptyStateTitle="No conversations"
-            emptyStateDescription={loading ? 'Loading...' : 'Conversations will appear here when customers contact you or submit tour enquiries.'}
+            emptyStateTitle={contacts.length ? 'Choose a conversation' : 'No conversations'}
+            emptyStateDescription={loading ? 'Loading...' : contacts.length ? 'Pick one from the list to read and reply.' : 'Conversations will appear here when customers contact you or submit tour enquiries.'}
         />
     );
 }

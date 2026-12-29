@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { formatDay } from '@/lib/tourDisplay';
 import { useHomeFeed } from "@/lib/queries/useHome";
 import { Star, Quote } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -121,7 +122,7 @@ const ReviewSlider = () => {
                 </div>
                 <div className="relative mx-auto">
                     <CarouselWithPlugins setApi={setApi} className="w-full" opts={CAROUSEL_OPTIONS} autoplayConfig={reducedMotion ? false : AUTOPLAY}>
-                        <CarouselContent>
+                        <CarouselContent className="pb-6">
                             {approvedReviews.map((review: Review, index: number) => (
                                 <CarouselItem key={(review as { id?: string; _id?: string }).id ?? (review as { _id?: string })._id ?? index} className="md:basis-2/3 lg:basis-2/5 pl-4">
                                     <div className={cn("transition-transform duration-300 ease-in-out h-full", current === index ? "scale-100 opacity-100" : "scale-[.82] opacity-45")}>
@@ -151,7 +152,7 @@ const ReviewSlider = () => {
                                                                     <span className="font-medium text-primary/80">{review.tourTitle || 'Unknown Tour'}</span>
                                                                 )}
                                                                 <span className="mx-2">•</span>
-                                                                <span>{review.createdAt ? new Date(review.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : 'Unknown date'}</span>
+                                                                <span>{review.createdAt ? formatDay(String(review.createdAt)) : 'Unknown date'}</span>
                                                             </div>
                                                         </div>
                                                     </div>
@@ -165,7 +166,7 @@ const ReviewSlider = () => {
                         <CarouselPrevious className="left-2" />
                         <CarouselNext className="right-2" />
                     </CarouselWithPlugins>
-                    <div className="flex justify-center gap-1 mt-6">
+                    <div className="flex justify-center gap-1 mt-2">
                         {Array.from({ length: count }).map((_, index) => (
                             <button key={index} className={cn("relative flex h-8 w-8 items-center justify-center transition-all duration-500 ease-in-out", current === index ? "scale-110" : "hover:scale-105")} onClick={() => api?.scrollTo(index)} aria-label={`Go to slide ${index + 1}`}>
                                 {current === index ? (

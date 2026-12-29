@@ -31,7 +31,7 @@ export default function DashboardPage() {
         <div className="container mx-auto py-8 px-4 max-w-6xl space-y-6">
             <DashboardCardHeader
                 title="Dashboard"
-                description={`Welcome back${user.name ? `, ${user.name}` : ''}! ${format(new Date(), 'EEEE, MMMM d, yyyy')}`}
+                description={`Welcome back${user.name ? `, ${user.name}` : ''}! ${format(new Date(), 'EEEE d MMMM yyyy')}`}
             />
 
             {isError ? (

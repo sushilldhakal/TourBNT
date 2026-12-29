@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { formatDay } from '@/lib/tourDisplay';
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -234,7 +235,7 @@ const Destination = () => {
                                                             <div className="flex items-center gap-4 text-xs text-muted-foreground">
                                                                 <span className="flex items-center gap-1">
                                                                     <span className="w-2 h-2 bg-orange-400 rounded-full"></span>
-                                                                    Submitted: {destination.submittedAt ? new Date(destination.submittedAt).toLocaleDateString() : 'N/A'}
+                                                                    Submitted: {destination.submittedAt ? formatDay(String(destination.submittedAt)) : 'N/A'}
                                                                 </span>
                                                                 {destination.createdBy && (() => {
                                                                     const createdBy = destination.createdBy as { _id?: string; id?: string; name?: string; email?: string } | string;
@@ -371,7 +372,7 @@ const Destination = () => {
                                                                     </div>
 
                                                                     <div className="mb-3 text-sm text-muted-foreground">
-                                                                        Requested by: {typeof requestedBy?.name === 'string' ? requestedBy.name : typeof requestedBy?.email === 'string' ? requestedBy.email : 'Unknown'} • {new Date((request.createdAt || request.created_at) as string | number).toLocaleDateString()}
+                                                                        Requested by: {typeof requestedBy?.name === 'string' ? requestedBy.name : typeof requestedBy?.email === 'string' ? requestedBy.email : 'Unknown'} • {formatDay(String((request.createdAt || request.created_at) as string | number))}
                                                                     </div>
 
                                                                     {/* Reason for Change Request */}

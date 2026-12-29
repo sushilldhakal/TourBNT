@@ -143,7 +143,7 @@ export function TourFAQs() {
             <CardHeader className="border-b">
                 <div className="flex items-center gap-2">
                     <HelpCircle className="h-5 w-5 text-primary" />
-                    <CardTitle className="text-lg font-bold">Frequently Asked Questions</CardTitle>
+                    <CardTitle>Frequently Asked Questions</CardTitle>
                 </div>
                 <CardDescription>
                     Add common questions and answers about the tour

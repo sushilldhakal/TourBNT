@@ -1492,7 +1492,7 @@ function PricingOptionItem({ index, onRemove }: PricingOptionItemProps) {
 /** "Mar 04, 2026", or "Mar 04, 2026 - Mar 10, 2026" for a range. */
 function formatRange(range: DateRange | undefined): string | null {
     if (!range?.from) return null;
-    return range.to ? `${format(range.from, 'LLL dd, y')} - ${format(range.to, 'LLL dd, y')}` : format(range.from, 'LLL dd, y');
+    return range.to ? `${format(range.from, 'd MMM yyyy')} - ${format(range.to, 'd MMM yyyy')}` : format(range.from, 'd MMM yyyy');
 }
 
 interface DateFieldProps {
@@ -1510,7 +1510,7 @@ function DateField({ value, onChange, placeholder }: DateFieldProps) {
                 <PopoverTrigger asChild>
                     <Button variant="outline" className="justify-start px-2.5 font-normal flex-1">
                         <CalendarIcon data-icon="inline-start" className="h-4 w-4" />
-                        {date ? format(date, 'LLL dd, y') : <span>{placeholder}</span>}
+                        {date ? format(date, 'd MMM yyyy') : <span>{placeholder}</span>}
                     </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-max !animate-none p-0" style={{ width: 'max-content', padding: 0, animation: 'none' }} align="start">

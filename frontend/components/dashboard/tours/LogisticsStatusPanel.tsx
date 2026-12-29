@@ -53,7 +53,7 @@ const ROLE_TO_TYPES: Record<string, BusinessPartnerType[]> = {
 };
 
 function requirementLabel(row: TourItineraryRequestStatus): string {
-    const qty = row.unitsRequested > 0 ? `${row.unitsRequested} ${row.unitType || 'unit(s)'}` : null;
+    const qty = row.unitsRequested > 0 ? `${row.unitsRequested} ${row.unitType || (row.unitsRequested === 1 ? 'unit' : 'units')}` : null;
     return [ROLE_LABEL[row.role] || row.role, qty].filter(Boolean).join(' · ');
 }
 
@@ -211,8 +211,8 @@ function RequestRow({ tourId, row, tourDestinationId }: { tourId: string; row: T
                 <div className="rounded-md bg-violet-50 border border-violet-200 px-2.5 py-2 space-y-1.5">
                     <p className="text-xs text-violet-900">
                         Proposed instead:
-                        {row.counterUnits != null && ` ${row.counterUnits} ${row.unitType || 'unit(s)'}`}
-                        {row.counterDate && ` on ${formatCalendarDay(row.counterDate, 'MMM d, yyyy')}`}
+                        {row.counterUnits != null && ` ${row.counterUnits} ${row.unitType || (row.counterUnits === 1 ? 'unit' : 'units')}`}
+                        {row.counterDate && ` on ${formatCalendarDay(row.counterDate, 'd MMM yyyy')}`}
                         {row.counterTime && ` at ${row.counterTime}`}
                         {row.counterNotes && ` — "${row.counterNotes}"`}
                     </p>
@@ -242,7 +242,7 @@ function RequestRow({ tourId, row, tourDestinationId }: { tourId: string; row: T
                 <div className="pt-1.5 border-t space-y-1">
                     {row.events.map((e) => (
                         <p key={e.id} className="text-xs text-muted-foreground">
-                            {format(new Date(e.createdAt), 'MMM d, HH:mm')} — {e.fromStatus ?? 'new'} → {e.toStatus}
+                            {format(new Date(e.createdAt), 'd MMM, HH:mm')} — {e.fromStatus ?? 'new'} → {e.toStatus}
                             {e.notes ? ` (${e.notes})` : ''}
                         </p>
                     ))}
@@ -378,7 +378,7 @@ export function LogisticsStatusPanel() {
                 )}
                 {dated.map(([date, rows]) => (
                     <div key={date} className="space-y-2">
-                        <p className="text-sm font-medium">{formatCalendarDay(date, 'EEEE, MMM d, yyyy')}</p>
+                        <p className="text-sm font-medium">{formatCalendarDay(date, 'EEEE, d MMM yyyy')}</p>
                         <DateVerdict rows={rows} />
                         <div className="space-y-1.5">
                             {rows.map((r) => (

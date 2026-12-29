@@ -8,6 +8,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { formatDay } from '@/lib/tourDisplay';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@/lib/forms/zodResolver';
@@ -492,7 +493,7 @@ export function ProfilePage() {
                                                 <InfoRow label="Registration date" value={sellerInfo.registrationDate} />
                                                 <InfoRow label="Tax ID" value={sellerInfo.taxId} />
                                                 <InfoRow label="Website" value={sellerInfo.website} />
-                                                <InfoRow label="Applied on" value={sellerInfo.appliedAt ? new Date(sellerInfo.appliedAt).toLocaleDateString() : undefined} />
+                                                <InfoRow label="Applied on" value={sellerInfo.appliedAt ? formatDay(String(sellerInfo.appliedAt)) : undefined} />
                                                 <InfoRow label="About the business" value={sellerInfo.businessDescription} wide />
                                             </dl>
                                         </section>

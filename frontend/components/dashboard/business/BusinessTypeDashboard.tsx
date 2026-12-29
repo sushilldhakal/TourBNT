@@ -147,7 +147,7 @@ export function BusinessTypeDashboard({ types, title, description, showLogistics
 
             <div className="flex items-center gap-6 text-sm text-muted-foreground">
                 {/* Advertisers aren't reviewed by travellers, so no rating for them. */}
-                {business.type !== 'advertiser' && <span>★ {business.averageRating.toFixed(1)} ({business.approvedReviewCount} reviews)</span>}
+                {business.type !== 'advertiser' && <span>{business.approvedReviewCount ? `★ ${business.averageRating.toFixed(1)} (${business.approvedReviewCount} review${business.approvedReviewCount === 1 ? '' : 's'})` : 'No reviews yet'}</span>}
                 <span>{business.views} profile views</span>
             </div>
 
@@ -756,7 +756,7 @@ function CapacityTab({ businessPartnerId, businessType }: { businessPartnerId: s
                     <CardTitle>{isGuide ? 'Group-size limit' : 'Default capacity'}</CardTitle>
                     {capacity && (
                         <Badge variant="secondary" className="text-sm">
-                            Saved: {capacity.defaultDailyCapacity} {capacity.unitLabel || unitLabel || 'units'}{isGuide ? '' : ' / day'}
+                            Saved: {capacity.defaultDailyCapacity} {capacity.unitLabel || unitLabel || 'unit'}{capacity.defaultDailyCapacity === 1 || /s$/.test(capacity.unitLabel || unitLabel || '') ? '' : 's'}{isGuide ? '' : ' / day'}
                         </Badge>
                     )}
                 </CardHeader>

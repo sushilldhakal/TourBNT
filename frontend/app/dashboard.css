@@ -300,8 +300,11 @@ body:has([data-dashboard-layout]) {
   padding-top: 0;
 }
 /* A CardContent with its own padding repeats the padding the card already has. */
-[data-dashboard-page] [data-slot='card'].py-6 > [data-slot='card-content']:is(.p-6, .p-4, .py-4) {
+[data-dashboard-page] [data-slot='card'].py-6 > [data-slot='card-content']:is(.p-6, .p-5, .p-4, .py-6, .py-4) {
   padding-block: 0;
+}
+[data-dashboard-page] [data-slot='card'].py-6 > [data-slot='card-content'].pt-6:first-child {
+  padding-top: 0;
 }
 /* An empty state is a card of its own; inside another card it needs no second frame. */
 [data-dashboard-page] [data-slot='card'] [data-slot='card'].border-dashed {

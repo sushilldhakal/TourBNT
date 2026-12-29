@@ -113,7 +113,7 @@ export default function TourReviewsPage() {
                                         </Avatar>
                                         <div className="min-w-0">
                                             <div className="font-medium truncate">{r.user?.name ?? 'Former user'}</div>
-                                            <div className="text-xs text-muted-foreground truncate">{r.tourTitle}{r.tourCode ? ` · ${r.tourCode}` : ''} · {format(new Date(r.createdAt), 'MMM dd, yyyy')}</div>
+                                            <div className="text-xs text-muted-foreground truncate">{r.tourTitle}{r.tourCode ? ` · ${r.tourCode}` : ''} · {format(new Date(r.createdAt), 'd MMM yyyy')}</div>
                                         </div>
                                     </div>
                                     <div className="flex items-center gap-3 shrink-0">
@@ -129,7 +129,7 @@ export default function TourReviewsPage() {
                                         {r.replies.map((rep) => (
                                             <div key={rep.id} className="text-sm">
                                                 <span className="font-medium">{rep.user?.name ?? 'Team'}</span>
-                                                <span className="text-xs text-muted-foreground"> · {format(new Date(rep.createdAt), 'MMM dd, yyyy')}</span>
+                                                <span className="text-xs text-muted-foreground"> · {format(new Date(rep.createdAt), 'd MMM yyyy')}</span>
                                                 <p className="text-muted-foreground">{rep.comment}</p>
                                             </div>
                                         ))}

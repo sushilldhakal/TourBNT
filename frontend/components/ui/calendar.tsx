@@ -62,7 +62,7 @@ function Calendar({
         ),
         month: cn(
           "flex flex-col gap-4",
-          monthCount > 1 ? "w-[248px] shrink-0" : "w-full",
+          monthCount > 1 ? "w-[248px] shrink-0 max-sm:[&:nth-of-type(n+2)]:hidden" : "w-full",
           defaultClassNames.month
         ),
         nav: cn(

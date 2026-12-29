@@ -428,7 +428,7 @@ export default function EditPostPage() {
                                                 disabled={updatePostMutation.isPending}
                                             >
                                                 <FormControl>
-                                                    <SelectTrigger>
+                                                    <SelectTrigger className="w-full">
                                                         <SelectValue placeholder="Select status type">
                                                             {currentValue}
                                                         </SelectValue>
@@ -567,7 +567,7 @@ export default function EditPostPage() {
                                 control={form.control}
                                 name="enableComments"
                                 render={({ field }) => (
-                                    <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-xs">
+                                    <FormItem className="flex flex-row items-center justify-between gap-3">
                                         <div className="space-y-0.5">
                                             <FormLabel>Enable Comments</FormLabel>
                                             <FormDescription>

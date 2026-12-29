@@ -65,9 +65,9 @@ function Listing({ p }: { p: PartnerSummary }) {
                         <StatCard icon={CheckCircle2} label="Confirmed" value={p.requests.confirmed} hint={`${p.requests.upcomingConfirmed} in the next 30 days`} tone="good" />
                         <StatCard icon={Clock} label="Declined / expired" value={problems} tone={problems ? 'bad' : undefined} />
                     </div>
-                    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+                    <div className={`grid gap-3 lg:gap-4 ${cfg.inventory ? 'grid-cols-2' : ''}`}>
                         {cfg.inventory && <StatCard icon={cfg.inventory.icon} label={cfg.inventory.label} value={num(p.inventory.totalUnits)} href={cfg.href} hint={`${p.inventory.types} ${p.inventory.types === 1 ? 'type' : 'types'} configured`} />}
-                        <StatCard icon={Star} label="Rating" value={p.reviewCount ? `${p.averageRating} / 5` : '—'} hint={`${p.reviewCount} reviews${p.pendingReviews ? ` · ${p.pendingReviews} to moderate` : ''}`} />
+                        <StatCard icon={Star} label="Rating" value={p.reviewCount ? `${p.averageRating} / 5` : '—'} hint={`${p.reviewCount} review${p.reviewCount === 1 ? '' : 's'}${p.pendingReviews ? ` · ${p.pendingReviews} to moderate` : ''}`} />
                     </div>
 
                     <Section title="Requests waiting for you" action={{ label: 'Open workspace', href: cfg.href }}>
@@ -78,7 +78,7 @@ function Listing({ p }: { p: PartnerSummary }) {
                                         <div className="min-w-0">
                                             <div className="font-medium truncate">{r.tourTitle}</div>
                                             <div className="text-xs text-muted-foreground">
-                                                {formatCalendarDay(r.serviceDate, 'EEE, MMM dd')}{r.serviceTime ? ` · ${r.serviceTime}` : ''}{r.unitsRequested ? ` · ${r.unitsRequested} ${cfg.inventory?.label.toLowerCase() ?? 'requested'}` : ''}
+                                                {formatCalendarDay(r.serviceDate, 'EEE d MMM')}{r.serviceTime ? ` · ${r.serviceTime}` : ''}{r.unitsRequested ? ` · ${r.unitsRequested} ${cfg.inventory?.label.toLowerCase() ?? 'requested'}` : ''}
                                                 {r.status === 'pending' && r.respondByAt ? ` · respond within ${formatDistanceToNowStrict(new Date(r.respondByAt))}` : ''}
                                                 {r.status === 'held' && r.holdExpiresAt ? ` · hold expires in ${formatDistanceToNowStrict(new Date(r.holdExpiresAt))}` : ''}
                                             </div>
@@ -105,7 +105,7 @@ export function PartnerHome({ partners, heading }: { partners: PartnerSummary[];
     }
     return (
         <div className="space-y-10">
-            {heading && <h3 className="text-lg font-semibold -mb-4">{heading}</h3>}
+            {heading && <h3 className="text-lg font-semibold mb-3">{heading}</h3>}
             {partners.map((p) => <Listing key={p.id} p={p} />)}
         </div>
     );

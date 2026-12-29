@@ -166,14 +166,14 @@ function RequestsTab() {
                 head={<><TableHead>Service date</TableHead><TableHead>Trip</TableHead><TableHead>Supplier</TableHead><TableHead>Service</TableHead><TableHead>Units</TableHead><TableHead>Status</TableHead><TableHead>Deadline / notes</TableHead></>}
                 row={(r) => (
                     <TableRow key={r.id}>
-                        <TableCell className="whitespace-nowrap text-sm">{formatCalendarDay(r.serviceDate, 'MMM dd, yyyy')}{r.serviceTime ? <span className="text-muted-foreground"> · {r.serviceTime}</span> : null}</TableCell>
+                        <TableCell className="whitespace-nowrap text-sm">{formatCalendarDay(r.serviceDate, 'd MMM yyyy')}{r.serviceTime ? <span className="text-muted-foreground"> · {r.serviceTime}</span> : null}</TableCell>
                         <TableCell><Link href={`/dashboard/tours`} className="font-medium hover:underline">{r.tourTitle}</Link><div className="text-xs text-muted-foreground">{r.tourCode}</div></TableCell>
                         <TableCell><div className="font-medium">{r.partnerName}</div><div className="text-xs text-muted-foreground capitalize">{r.partnerType}</div></TableCell>
                         <TableCell className="text-sm">{ROLE_LABEL[r.role] ?? r.role}</TableCell>
                         <TableCell className="text-sm whitespace-nowrap">{r.unitsRequested ? `${r.unitsRequested}${r.unitType ? ` × ${r.unitType}` : ''}` : '—'}{r.capacityConfirmed != null && <div className="text-xs text-muted-foreground">confirmed {r.capacityConfirmed}</div>}</TableCell>
                         <TableCell><Badge variant="outline" className={`capitalize ${REQUEST_STATUS_STYLE[r.status]}`}>{r.status}</Badge></TableCell>
                         <TableCell className="text-xs text-muted-foreground max-w-[220px]">
-                            {r.status === 'pending' && r.respondByAt && `Respond by ${format(new Date(r.respondByAt), 'MMM dd, HH:mm')}`}
+                            {r.status === 'pending' && r.respondByAt && `Respond by ${format(new Date(r.respondByAt), 'd MMM, HH:mm')}`}
                             {r.status === 'held' && r.holdExpiresAt && `Hold expires in ${formatDistanceToNowStrict(new Date(r.holdExpiresAt))}`}
                             {r.status === 'countered' && `Counter: ${r.counterUnits ?? '?'} units${r.counterDate ? ` on ${r.counterDate}` : ''}`}
                             {(r.status === 'declined' || r.status === 'confirmed') && (r.responseNotes ?? '')}
@@ -206,7 +206,7 @@ function TripsTab() {
                     const pct = t.requestsTotal ? Math.round((t.requestsConfirmed / t.requestsTotal) * 100) : 0;
                     return (
                         <TableRow key={`${t.tourId}-${t.departure}`}>
-                            <TableCell className="whitespace-nowrap text-sm font-medium">{formatCalendarDay(t.departure, 'EEE, MMM dd yyyy')}</TableCell>
+                            <TableCell className="whitespace-nowrap text-sm font-medium">{formatCalendarDay(t.departure, 'EEE d MMM yyyy')}</TableCell>
                             <TableCell><div className="font-medium">{t.title}</div><div className="text-xs text-muted-foreground">{t.code}</div></TableCell>
                             <TableCell className="text-sm">{t.destination ?? '—'}</TableCell>
                             <TableCell className="text-right text-sm">{t.bookings} <span className="text-xs text-muted-foreground">({t.confirmedBookings} confirmed)</span></TableCell>

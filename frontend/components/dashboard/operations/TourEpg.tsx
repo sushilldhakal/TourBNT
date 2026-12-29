@@ -18,6 +18,7 @@ import {
     UserRound,
     Utensils,
 } from 'lucide-react';
+import { formatCalendarDay } from '@/lib/calendarDay';
 import { RoleGuard } from '@/components/dashboard/RoleGuard';
 import { DayDialog } from '@/components/dashboard/operations/DayDialog';
 import { useAuth } from '@/lib/hooks/useAuth';
@@ -114,7 +115,7 @@ function serviceDetail(service: EpgPartnerService): string {
     const units = service.capacityConfirmed ?? service.unitsRequested;
     if (units > 0 && service.role !== 'guide') parts.push(`${units} ${service.unitType ?? (service.role === 'accommodation' ? (units === 1 ? 'room' : 'rooms') : service.role === 'transport' ? (units === 1 ? 'seat' : 'seats') : units === 1 ? 'unit' : 'units')}`);
     if (service.serviceTime) parts.push(service.serviceEndTime ? `${service.serviceTime}–${service.serviceEndTime}` : service.serviceTime);
-    if (service.counterDate) parts.push(`offered ${dateParts(service.counterDate).month} ${dateParts(service.counterDate).day}`);
+    if (service.counterDate) parts.push(`offered ${formatCalendarDay(service.counterDate, 'd MMM')}`);
     return parts.join(' · ');
 }
 
@@ -783,7 +784,7 @@ export function TourEpg() {
                         </div>
                         {activeRange && (
                             <span className="text-xs text-muted-foreground">
-                                {dateParts(activeRange.from).month} {dateParts(activeRange.from).day} – {dateParts(activeRange.to).month} {dateParts(activeRange.to).day}
+                                {formatCalendarDay(activeRange.from, 'd MMM')} – {formatCalendarDay(activeRange.to, 'd MMM yyyy')}
                             </span>
                         )}
                         {summary && <span className="text-xs font-medium">{summary}</span>}

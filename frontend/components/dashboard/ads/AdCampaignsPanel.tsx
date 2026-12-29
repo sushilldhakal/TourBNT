@@ -193,7 +193,7 @@ function NewCampaignForm({ business, onCreated }: { business: BusinessLike; onCr
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="ad-image">Image (JPG or PNG)</Label>
-                        <input id="ad-image" type="file" accept="image/jpeg,image/png" onChange={(e) => setImage(e.target.files?.[0] || null)} className="text-sm" />
+                        <Input id="ad-image" type="file" accept="image/jpeg,image/png" onChange={(e) => setImage(e.target.files?.[0] || null)} className="cursor-pointer file:mr-3 file:cursor-pointer" />
                     </div>
 
                     <ChipPicker

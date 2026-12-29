@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { CarouselWithPlugins, CarouselContent, CarouselItem, type CarouselApi } from "@/components/ui/carousel-with-plugins-lazy";
 import { Post } from '@/types/types';
 import { ContentContainer } from '@/components/layout/PublicLayoutClient';
-import Image from 'next/image';
+import { CoverImage } from '@/components/common/CoverImage';
 import { useReducedMotion } from '@/lib/hooks/useReducedMotion';
 
 // Kept outside the component: new objects on every render would restart the carousel and its timer.
@@ -148,19 +148,18 @@ export default function RecentBlog() {
                                 <CarouselItem key={post.id} className="pl-2 md:pl-4 md:basis-1/2 lg:basis-1/3">
                                     <Card className="flex flex-col overflow-hidden rounded-xl py-0 gap-0 h-full border shadow-xs hover:shadow-md transition-all duration-300">
                                         <div className="relative h-48 overflow-hidden">
-                                            {post.image ? (
-                                                <Image
-                                                    fill
-                                                    src={post.image}
-                                                    alt=""
-                                                    sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 410px"
-                                                    className="object-cover transition-transform duration-500 hover:scale-105"
-                                                />
-                                            ) : (
-                                                <div className="h-full w-full bg-muted flex items-center justify-center">
-                                                    <BookOpen className="h-10 w-10 text-muted-foreground/40" />
-                                                </div>
-                                            )}
+                                            <CoverImage
+                                                fill
+                                                src={post.image}
+                                                alt=""
+                                                sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 410px"
+                                                className="object-cover transition-transform duration-500 hover:scale-105"
+                                                fallback={
+                                                    <div className="h-full w-full bg-muted flex items-center justify-center">
+                                                        <BookOpen className="h-10 w-10 text-muted-foreground/40" />
+                                                    </div>
+                                                }
+                                            />
                                             {commentTotal > 0 && (
                                                 <Badge className="absolute top-2 right-2 bg-primary/80 hover:bg-primary">
                                                     {commentTotal} {commentTotal === 1 ? "Comment" : "Comments"}
@@ -179,7 +178,7 @@ export default function RecentBlog() {
                                                     </span>
                                                 </div>
                                                 <div className="flex items-center gap-1 text-muted-foreground text-xs">
-                                                    <span>{format(new Date(post.createdAt), 'MMM d, yyyy')}</span>
+                                                    <span>{format(new Date(post.createdAt), 'd MMM yyyy')}</span>
                                                 </div>
                                                 <div className="flex flex-wrap gap-2 mt-2">
                                                     {(post.tags ?? []).slice(0, 2).map((tag, index) => (

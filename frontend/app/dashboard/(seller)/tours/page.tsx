@@ -22,7 +22,7 @@ import { useToast } from '@/components/ui/use-toast';
 import type { Tour } from '@/types/types';
 
 const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
-const day = (value: unknown) => (value ? format(new Date(String(value)), 'MMM d, yyyy') : '—');
+const day = (value: unknown) => (value ? format(new Date(String(value)), 'd MMM yyyy') : '—');
 
 export default function ToursPage() {
     const { toast } = useToast();

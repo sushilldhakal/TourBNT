@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { formatDay } from '@/lib/tourDisplay';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 ;
 import { Button } from '@/components/ui/button';
@@ -239,7 +240,7 @@ function PricingCard() {
                 {example != null && (
                     <p className="text-xs text-muted-foreground mt-3">
                         At these prices 10,000 views cost {formatPrice(example)}.
-                        {pricing?.updatedAt && <> Last changed {new Date(pricing.updatedAt).toLocaleDateString()}.</>}
+                        {pricing?.updatedAt && <> Last changed {formatDay(String(pricing.updatedAt))}.</>}
                         {' '}<Badge variant="outline" className="ml-1">Applies to new campaigns only</Badge>
                     </p>
                 )}

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { useUserCategories, useApprovedCategories } from '@/lib/queries';
+import { useCategoriesRoleBased, useApprovedCategories } from '@/lib/queries';
 import { useDestinationById, useDestinationsRoleBased } from '@/lib/queries/useDestinations';
 import { DestinationTypes } from '@/types/types';
 import { Paperclip, Trash2, Eye, HelpCircle, ChevronLeft, ChevronRight } from 'lucide-react';
@@ -146,7 +146,7 @@ export function TourBasicInfo() {
         changePage(-1);
     };
 
-    const { data: categoriesData, isLoading: categoriesLoading } = useUserCategories();
+    const { data: categoriesData, isLoading: categoriesLoading } = useCategoriesRoleBased();
     // Name lookup for ids that aren't in the seller's own list (e.g. a category the tour already has).
     const { data: approvedCategoriesData } = useApprovedCategories();
     const approvedNameById = React.useMemo(() => {
@@ -221,7 +221,7 @@ export function TourBasicInfo() {
     }, [categoriesData]);
 
     // Merge options with form-selected categories so IDs from tour data exist in the list
-    // (useUserCategories may not include every category the tour has, or options load after form reset)
+    // (the list may not include every category the tour has, or options load after form reset)
     const categoryOptionsForSelect = React.useMemo(() => {
         const byValue = new Map(categoryOptions.map((o) => [o.value, o]));
         for (const id of categoryValueForSelect) {
@@ -278,7 +278,7 @@ export function TourBasicInfo() {
             <CardHeader className="border-b">
                 <div className="flex items-center gap-2">
                     <HelpCircle className="h-5 w-5 text-primary" />
-                    <CardTitle className="text-lg font-bold">Tour Overview</CardTitle>
+                    <CardTitle>Tour Overview</CardTitle>
                 </div>
                 <CardDescription>
                     Add basic information about the tour

@@ -150,7 +150,7 @@ export default function UsersPage() {
                                                             <span className="inline-flex items-center gap-1 text-sm text-warning"><MailWarning className="h-4 w-4" />Unverified</span>
                                                         )}
                                                     </TableCell>
-                                                    <TableCell className="text-sm whitespace-nowrap">{u.createdAt ? format(new Date(u.createdAt), 'MMM dd, yyyy') : '—'}</TableCell>
+                                                    <TableCell className="text-sm whitespace-nowrap">{u.createdAt ? format(new Date(u.createdAt), 'd MMM yyyy') : '—'}</TableCell>
                                                     <TableCell className="text-right">
                                                         <Button variant="outline" size="sm" asChild>
                                                             <Link href={`/dashboard/users/edit/${u.id}`}>

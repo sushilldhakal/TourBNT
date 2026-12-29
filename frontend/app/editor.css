@@ -8,7 +8,7 @@
   .ProseMirror .is-editor-empty:first-child::before {
       content: attr(data-placeholder);
       float: left;
-      color: hsl(var(--muted-foreground));
+      color: var(--muted-foreground);
       pointer-events: none;
       height: 0;
   }
@@ -16,7 +16,7 @@
   .ProseMirror .is-empty::before {
       content: attr(data-placeholder);
       float: left;
-      color: hsl(var(--muted-foreground));
+      color: var(--muted-foreground);
       pointer-events: none;
       height: 0;
   }
@@ -35,7 +35,7 @@
 
   /* Dark mode prose styles */
   .dark .ProseMirror {
-      color: hsl(var(--foreground));
+      color: var(--foreground);
   }
 
   .dark .ProseMirror h1,
@@ -44,26 +44,26 @@
   .dark .ProseMirror h4,
   .dark .ProseMirror h5,
   .dark .ProseMirror h6 {
-      color: hsl(var(--foreground));
+      color: var(--foreground);
   }
 
   .dark .ProseMirror a {
-      color: hsl(var(--primary));
+      color: var(--primary);
   }
 
   .dark .ProseMirror code {
-      background-color: hsl(var(--muted));
-      color: hsl(var(--foreground));
+      background-color: var(--muted);
+      color: var(--foreground);
   }
 
   .dark .ProseMirror pre {
-      background-color: hsl(var(--muted));
-      color: hsl(var(--foreground));
+      background-color: var(--muted);
+      color: var(--foreground);
   }
 
   .dark .ProseMirror blockquote {
-      border-left-color: hsl(var(--primary));
-      color: hsl(var(--muted-foreground));
+      border-left-color: var(--primary);
+      color: var(--muted-foreground);
   }
 
   /* Custom scrollbar styles */
@@ -73,29 +73,29 @@
   }
 
   .ProseMirror::-webkit-scrollbar-track {
-      background: hsl(var(--background));
+      background: var(--background);
       border-radius: 4px;
   }
 
   .ProseMirror::-webkit-scrollbar-thumb {
-      background: hsl(var(--muted-foreground) / 0.3);
+      background: color-mix(in oklab, var(--muted-foreground) 30%, transparent);
       border-radius: 4px;
   }
 
   .ProseMirror::-webkit-scrollbar-thumb:hover {
-      background: hsl(var(--muted-foreground) / 0.5);
+      background: color-mix(in oklab, var(--muted-foreground) 50%, transparent);
   }
 
   .dark .ProseMirror::-webkit-scrollbar-track {
-      background: hsl(var(--background));
+      background: var(--background);
   }
 
   .dark .ProseMirror::-webkit-scrollbar-thumb {
-      background: hsl(var(--muted-foreground) / 0.4);
+      background: color-mix(in oklab, var(--muted-foreground) 40%, transparent);
   }
 
   .dark .ProseMirror::-webkit-scrollbar-thumb:hover {
-      background: hsl(var(--muted-foreground) / 0.6);
+      background: color-mix(in oklab, var(--muted-foreground) 60%, transparent);
   }
 
   /* ======================================================
@@ -109,7 +109,7 @@
       line-height: 2.5rem;
       margin-top: 1.5rem;
       margin-bottom: 1rem;
-      color: hsl(var(--foreground));
+      color: var(--foreground);
   }
 
   .ProseMirror h2 {
@@ -118,7 +118,7 @@
       line-height: 2.25rem;
       margin-top: 1.5rem;
       margin-bottom: 0.875rem;
-      color: hsl(var(--foreground));
+      color: var(--foreground);
   }
 
   .ProseMirror h3 {
@@ -127,7 +127,7 @@
       line-height: 2rem;
       margin-top: 1.25rem;
       margin-bottom: 0.75rem;
-      color: hsl(var(--foreground));
+      color: var(--foreground);
   }
 
   .ProseMirror h4 {
@@ -136,7 +136,7 @@
       line-height: 1.75rem;
       margin-top: 1rem;
       margin-bottom: 0.5rem;
-      color: hsl(var(--foreground));
+      color: var(--foreground);
   }
 
   .ProseMirror h5 {
@@ -145,7 +145,7 @@
       line-height: 1.75rem;
       margin-top: 1rem;
       margin-bottom: 0.5rem;
-      color: hsl(var(--foreground));
+      color: var(--foreground);
   }
 
   .ProseMirror h6 {
@@ -154,7 +154,7 @@
       line-height: 1.5rem;
       margin-top: 1rem;
       margin-bottom: 0.5rem;
-      color: hsl(var(--foreground));
+      color: var(--foreground);
   }
 
   /* Paragraphs */
@@ -166,20 +166,20 @@
 
   /* Links */
   .ProseMirror a {
-      color: hsl(var(--primary));
+      color: var(--primary);
       text-decoration: underline;
       text-underline-offset: 3px;
       transition: color 0.15s ease;
   }
 
   .ProseMirror a:hover {
-      color: hsl(var(--primary) / 0.8);
+      color: color-mix(in oklab, var(--primary) 80%, transparent);
   }
 
   /* Code */
   .ProseMirror code {
-      background-color: hsl(var(--muted));
-      color: hsl(var(--foreground));
+      background-color: var(--muted);
+      color: var(--foreground);
       padding: 0.125rem 0.375rem;
       border-radius: var(--radius-sm);
       font-size: 0.875em;
@@ -187,8 +187,8 @@
   }
 
   .ProseMirror pre {
-      background-color: hsl(var(--muted));
-      color: hsl(var(--foreground));
+      background-color: var(--muted);
+      color: var(--foreground);
       padding: 1rem;
       border-radius: var(--radius-md);
       overflow-x: auto;
@@ -204,17 +204,17 @@
 
   /* Blockquotes */
   .ProseMirror blockquote {
-      border-left: 4px solid hsl(var(--primary));
+      border-left: 4px solid var(--primary);
       padding-left: 1rem;
       margin: 1rem 0;
-      color: hsl(var(--muted-foreground));
+      color: var(--muted-foreground);
       font-style: italic;
   }
 
   /* Horizontal rule */
   .ProseMirror hr {
       border: none;
-      border-top: 1px solid hsl(var(--border));
+      border-top: 1px solid var(--border);
       margin: 2rem 0;
   }
 
@@ -255,8 +255,8 @@
 
   /* Highlight/Mark */
   .ProseMirror mark {
-      background-color: hsl(var(--accent));
-      color: hsl(var(--accent-foreground));
+      background-color: var(--accent);
+      color: var(--accent-foreground);
       padding: 0.125rem 0.25rem;
       border-radius: 2px;
   }
@@ -271,16 +271,16 @@
       align-items: center;
       gap: 0.25rem;
       padding: 0.5rem;
-      background: hsl(var(--popover));
-      border: 1px solid hsl(var(--border));
+      background: var(--popover);
+      border: 1px solid var(--border);
       border-radius: var(--radius-md);
       box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
       z-index: 50;
   }
 
   .dark .novel-floating-toolbar {
-      background: hsl(var(--popover));
-      border-color: hsl(var(--border));
+      background: var(--popover);
+      border-color: var(--border);
       box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.3), 0 2px 4px -2px rgb(0 0 0 / 0.2);
   }
 
@@ -288,7 +288,7 @@
   .novel-toolbar-separator {
       width: 1px;
       height: 1.5rem;
-      background: hsl(var(--border));
+      background: var(--border);
       margin: 0 0.25rem;
   }
 
@@ -300,20 +300,20 @@
       padding: 0.5rem;
       border-radius: var(--radius-sm);
       transition: all 0.15s ease;
-      color: hsl(var(--foreground));
+      color: var(--foreground);
       background: transparent;
       border: none;
       cursor: pointer;
   }
 
   .novel-toolbar-button:hover {
-      background: hsl(var(--accent));
-      color: hsl(var(--accent-foreground));
+      background: var(--accent);
+      color: var(--accent-foreground);
   }
 
   .novel-toolbar-button.is-active {
-      background: hsl(var(--accent));
-      color: hsl(var(--accent-foreground));
+      background: var(--accent);
+      color: var(--accent-foreground);
   }
 
   .novel-toolbar-button:disabled {
@@ -327,8 +327,8 @@
 
   /* Command menu container */
   .novel-command-menu {
-      background: hsl(var(--popover));
-      border: 1px solid hsl(var(--border));
+      background: var(--popover);
+      border: 1px solid var(--border);
       border-radius: var(--radius-md);
       box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
       max-height: 400px;
@@ -338,8 +338,8 @@
   }
 
   .dark .novel-command-menu {
-      background: hsl(var(--popover));
-      border-color: hsl(var(--border));
+      background: var(--popover);
+      border-color: var(--border);
       box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.3), 0 4px 6px -4px rgb(0 0 0 / 0.2);
   }
 
@@ -353,12 +353,12 @@
   }
 
   .novel-command-menu::-webkit-scrollbar-thumb {
-      background: hsl(var(--muted-foreground) / 0.3);
+      background: color-mix(in oklab, var(--muted-foreground) 30%, transparent);
       border-radius: 3px;
   }
 
   .novel-command-menu::-webkit-scrollbar-thumb:hover {
-      background: hsl(var(--muted-foreground) / 0.5);
+      background: color-mix(in oklab, var(--muted-foreground) 50%, transparent);
   }
 
   /* Command menu item */
@@ -370,13 +370,13 @@
       border-radius: var(--radius-sm);
       cursor: pointer;
       transition: all 0.15s ease;
-      color: hsl(var(--foreground));
+      color: var(--foreground);
   }
 
   .novel-command-item:hover,
   .novel-command-item[data-selected="true"] {
-      background: hsl(var(--accent));
-      color: hsl(var(--accent-foreground));
+      background: var(--accent);
+      color: var(--accent-foreground);
   }
 
   .novel-command-item-icon {
@@ -386,15 +386,15 @@
       width: 2rem;
       height: 2rem;
       border-radius: var(--radius-sm);
-      background: hsl(var(--muted));
-      color: hsl(var(--muted-foreground));
+      background: var(--muted);
+      color: var(--muted-foreground);
       flex-shrink: 0;
   }
 
   .novel-command-item:hover .novel-command-item-icon,
   .novel-command-item[data-selected="true"] .novel-command-item-icon {
-      background: hsl(var(--primary));
-      color: hsl(var(--primary-foreground));
+      background: var(--primary);
+      color: var(--primary-foreground);
   }
 
   .novel-command-item-content {
@@ -411,19 +411,19 @@
   .novel-command-item-description {
       font-size: 0.75rem;
       line-height: 1rem;
-      color: hsl(var(--muted-foreground));
+      color: var(--muted-foreground);
   }
 
   .novel-command-item:hover .novel-command-item-description,
   .novel-command-item[data-selected="true"] .novel-command-item-description {
-      color: hsl(var(--accent-foreground) / 0.8);
+      color: color-mix(in oklab, var(--accent-foreground) 80%, transparent);
   }
 
   /* Command menu empty state */
   .novel-command-empty {
       padding: 2rem 1rem;
       text-align: center;
-      color: hsl(var(--muted-foreground));
+      color: var(--muted-foreground);
       font-size: 0.875rem;
   }
 
@@ -446,11 +446,11 @@
       border: none;
       cursor: pointer;
       transition: all 0.15s ease;
-      color: hsl(var(--foreground));
+      color: var(--foreground);
   }
 
   .novel-node-selector-trigger:hover {
-      background: hsl(var(--accent));
+      background: var(--accent);
   }
 
   /* Link selector */
@@ -462,18 +462,18 @@
   .novel-link-input {
       width: 100%;
       padding: 0.5rem 0.75rem;
-      border: 1px solid hsl(var(--border));
+      border: 1px solid var(--border);
       border-radius: var(--radius-sm);
-      background: hsl(var(--background));
-      color: hsl(var(--foreground));
+      background: var(--background);
+      color: var(--foreground);
       font-size: 0.875rem;
       transition: all 0.15s ease;
   }
 
   .novel-link-input:focus {
       outline: none;
-      border-color: hsl(var(--ring));
-      box-shadow: 0 0 0 3px hsl(var(--ring) / 0.1);
+      border-color: var(--ring);
+      box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 10%, transparent);
   }
 
   /* Color selector */
@@ -500,12 +500,12 @@
 
   .novel-color-button:hover {
       transform: scale(1.1);
-      border-color: hsl(var(--ring));
+      border-color: var(--ring);
   }
 
   .novel-color-button.is-active {
-      border-color: hsl(var(--ring));
-      box-shadow: 0 0 0 2px hsl(var(--ring) / 0.2);
+      border-color: var(--ring);
+      box-shadow: 0 0 0 2px color-mix(in oklab, var(--ring) 20%, transparent);
   }
 
   /* Math selector */
@@ -518,10 +518,10 @@
       width: 100%;
       min-height: 100px;
       padding: 0.75rem;
-      border: 1px solid hsl(var(--border));
+      border: 1px solid var(--border);
       border-radius: var(--radius-sm);
-      background: hsl(var(--background));
-      color: hsl(var(--foreground));
+      background: var(--background);
+      color: var(--foreground);
       font-family: var(--font-mono);
       font-size: 0.875rem;
       resize: vertical;
@@ -529,16 +529,16 @@
 
   .novel-math-input:focus {
       outline: none;
-      border-color: hsl(var(--ring));
-      box-shadow: 0 0 0 3px hsl(var(--ring) / 0.1);
+      border-color: var(--ring);
+      box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 10%, transparent);
   }
 
   .novel-math-preview {
       margin-top: 1rem;
       padding: 1rem;
-      border: 1px solid hsl(var(--border));
+      border: 1px solid var(--border);
       border-radius: var(--radius-sm);
-      background: hsl(var(--muted) / 0.3);
+      background: color-mix(in oklab, var(--muted) 30%, transparent);
       min-height: 60px;
       display: flex;
       align-items: center;
@@ -634,24 +634,24 @@
   ul[data-type="taskList"] li>label input[type="checkbox"] {
       -webkit-appearance: none;
       appearance: none;
-      background-color: hsl(var(--background));
+      background-color: var(--background);
       margin: 0;
       cursor: pointer;
       width: 1.2em;
       height: 1.2em;
       position: relative;
       top: 5px;
-      border: 2px solid hsl(var(--border));
+      border: 2px solid var(--border);
       margin-right: 0.3rem;
       display: grid;
       place-content: center;
 
       &:hover {
-          background-color: hsl(var(--accent));
+          background-color: var(--accent);
       }
 
       &:active {
-          background-color: hsl(var(--accent));
+          background-color: var(--accent);
       }
 
       &::before {
@@ -711,12 +711,12 @@
       background-position: center;
 
       &:hover {
-          background-color: hsl(var(--accent));
+          background-color: var(--accent);
       }
 
       &:active {
           cursor: grabbing;
-          background-color: hsl(var(--accent) / 0.8);
+          background-color: color-mix(in oklab, var(--accent) 80%, transparent);
       }
 
       &.hide {
@@ -782,9 +782,9 @@
   /* AI highlight */
   .novel-ai-highlight {
       background: linear-gradient(90deg,
-              hsl(var(--primary) / 0.1) 0%,
-              hsl(var(--primary) / 0.2) 50%,
-              hsl(var(--primary) / 0.1) 100%);
+              color-mix(in oklab, var(--primary) 10%, transparent) 0%,
+              color-mix(in oklab, var(--primary) 20%, transparent) 50%,
+              color-mix(in oklab, var(--primary) 10%, transparent) 100%);
       background-size: 200% 100%;
       animation: ai-shimmer 2s ease-in-out infinite;
   }
@@ -815,7 +815,7 @@
   }
 
   .novel-ai-command:hover {
-      background: hsl(var(--accent));
+      background: var(--accent);
   }
 
   .novel-ai-command-icon {
@@ -824,7 +824,7 @@
       justify-content: center;
       width: 1.5rem;
       height: 1.5rem;
-      color: hsl(var(--primary));
+      color: var(--primary);
   }
 
   .novel-ai-loading {
@@ -832,15 +832,15 @@
       align-items: center;
       gap: 0.5rem;
       padding: 0.5rem 0.75rem;
-      color: hsl(var(--muted-foreground));
+      color: var(--muted-foreground);
       font-size: 0.875rem;
   }
 
   .novel-ai-loading-spinner {
       width: 1rem;
       height: 1rem;
-      border: 2px solid hsl(var(--muted-foreground) / 0.3);
-      border-top-color: hsl(var(--primary));
+      border: 2px solid color-mix(in oklab, var(--muted-foreground) 30%, transparent);
+      border-top-color: var(--primary);
       border-radius: 50%;
       animation: spin 0.6s linear infinite;
   }
@@ -863,23 +863,23 @@
       padding: 0.5rem 0.75rem;
       border-radius: var(--radius-sm);
       font-size: 0.875rem;
-      color: hsl(var(--muted-foreground));
-      background: hsl(var(--muted) / 0.3);
+      color: var(--muted-foreground);
+      background: color-mix(in oklab, var(--muted) 30%, transparent);
   }
 
   .novel-save-status.saved {
-      color: hsl(var(--success-foreground));
-      background: hsl(var(--success) / 0.1);
+      color: var(--success-foreground);
+      background: color-mix(in oklab, var(--success) 10%, transparent);
   }
 
   .novel-save-status.unsaved {
-      color: hsl(var(--warning-foreground));
-      background: hsl(var(--warning) / 0.1);
+      color: var(--warning-foreground);
+      background: color-mix(in oklab, var(--warning) 10%, transparent);
   }
 
   .novel-save-status.saving {
-      color: hsl(var(--info-foreground));
-      background: hsl(var(--info) / 0.1);
+      color: var(--info-foreground);
+      background: color-mix(in oklab, var(--info) 10%, transparent);
   }
 
   /* Word count */
@@ -890,8 +890,8 @@
       padding: 0.5rem 0.75rem;
       border-radius: var(--radius-sm);
       font-size: 0.875rem;
-      color: hsl(var(--muted-foreground));
-      background: hsl(var(--muted) / 0.3);
+      color: var(--muted-foreground);
+      background: color-mix(in oklab, var(--muted) 30%, transparent);
   }
 
   /* Editor footer */
@@ -900,8 +900,8 @@
       align-items: center;
       justify-content: space-between;
       padding: 0.75rem 1rem;
-      border-top: 1px solid hsl(var(--border));
-      background: hsl(var(--background));
+      border-top: 1px solid var(--border);
+      background: var(--background);
   }
 
   /* ======================================================
@@ -953,28 +953,28 @@
   .novel-toolbar-button:focus-visible,
   .novel-command-item:focus-visible,
   .novel-node-selector-trigger:focus-visible {
-      outline: 2px solid hsl(var(--ring));
+      outline: 2px solid var(--ring);
       outline-offset: 2px;
   }
 
   .novel-link-input:focus-visible,
   .novel-math-input:focus-visible {
-      outline: 2px solid hsl(var(--ring));
+      outline: 2px solid var(--ring);
       outline-offset: 2px;
   }
 
   /* High contrast mode support */
   @media (prefers-contrast: high) {
       .ProseMirror {
-          border: 2px solid hsl(var(--border));
+          border: 2px solid var(--border);
       }
 
       .novel-toolbar-button.is-active {
-          border: 2px solid hsl(var(--primary));
+          border: 2px solid var(--primary);
       }
 
       .novel-command-item[data-selected="true"] {
-          border: 2px solid hsl(var(--primary));
+          border: 2px solid var(--primary);
       }
   }
 
@@ -990,7 +990,7 @@
 
       .novel-ai-highlight {
           animation: none;
-          background: hsl(var(--primary) / 0.15);
+          background: color-mix(in oklab, var(--primary) 15%, transparent);
       }
 
       .novel-ai-loading-spinner {

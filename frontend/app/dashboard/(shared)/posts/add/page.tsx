@@ -251,7 +251,7 @@ export default function AddPostPage() {
                                                 disabled={createPostMutation.isPending}
                                             >
                                                 <FormControl>
-                                                    <SelectTrigger>
+                                                    <SelectTrigger className="w-full">
                                                         <SelectValue placeholder="Select status type">
                                                             {currentValue}
                                                         </SelectValue>
@@ -302,10 +302,10 @@ export default function AddPostPage() {
                                                     <Button
                                                         type="button"
                                                         variant="outline"
-                                                        size="icon"
-                                                        className="size-8"
+                                                        className="w-full"
                                                     >
                                                         <Paperclip className="h-4 w-4" />
+                                                        Choose image
                                                     </Button>
                                                 </DialogTrigger>
                                                 <DialogContent className="max-w-[90%] max-h-[90%] overflow-auto">
@@ -361,7 +361,7 @@ export default function AddPostPage() {
                                 control={form.control}
                                 name="enableComments"
                                 render={({ field }) => (
-                                    <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-xs">
+                                    <FormItem className="flex flex-row items-center justify-between gap-3">
                                         <div className="space-y-0.5">
                                             <FormLabel>Enable Comments</FormLabel>
                                             <FormDescription>

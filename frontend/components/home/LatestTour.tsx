@@ -12,7 +12,7 @@ import { getTourPricing } from "@/lib/tourPricing";
 import type { Tour } from "@/types/types";
 import { RatingStars } from "./RatingStars";
 
-function TourTile({ tour }: { tour: Tour }) {
+export function TourTile({ tour }: { tour: Tour }) {
     const { originalPrice, displayPrice, hasDiscount, discountPercentage } = getTourPricing(tour);
     const reviewCount = (tour as { approvedReviewCount?: number }).approvedReviewCount;
 
@@ -76,10 +76,10 @@ const LatestTour = () => {
         <div className="relative w-full">
             <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
                 <h2 className="flex items-center gap-2 text-2xl font-bold md:text-3xl">
-                    <ThumbsUp className="h-7 w-7 text-primary" aria-hidden="true" />TOP VACATION TOURS
+                    <ThumbsUp className="h-7 w-7 text-primary" aria-hidden="true" />Top Vacation Tours
                 </h2>
                 <div className="flex items-center gap-2">
-                    <Link href="/tours" className="mr-2 py-2 font-medium text-primary hover:underline">VIEW ALL</Link>
+                    <Link href="/tours" className="mr-2 py-2 font-medium text-primary hover:underline">View All</Link>
                     <Button variant="outline" size="icon" className="rounded-full" aria-label="Previous tours" onClick={() => api?.scrollPrev()}>
                         <ChevronLeft className="h-4 w-4" />
                     </Button>
