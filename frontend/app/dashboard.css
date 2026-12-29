@@ -280,7 +280,7 @@ body:has([data-dashboard-layout]) {
 
 /* The dashboard uses the plain interface font; the display serif belongs to the public site. */
 [data-dashboard-layout] :is(h1, h2, h3) {
-  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-nunito-sans), ui-sans-serif, system-ui, sans-serif;
 }
 
 /* Tighter cards: the shared Card is spaced for public pages. */
