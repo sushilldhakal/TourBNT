@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PricingPresets, DatePresets, PaxPresets, DiscountPresets, ContentPresets, ItineraryPresets, TourTemplatePresets } from '@/components/dashboard/tours/Setting';
 import { DollarSign, Calendar, Users, Percent, FileText, Route, LayoutTemplate, Info, CheckCircle2, Lightbulb } from 'lucide-react';
 import { DashboardCardHeader } from '@/components/dashboard/layout/CardHeader';
@@ -13,61 +13,61 @@ export default function TourSettingsPage() {
     return (
         <div className="container mx-auto py-8 px-4 max-w-6xl">
             <DashboardCardHeader
-                title="Tour Presets"
-                description="Create and manage reusable templates for pricing options, group sizes, and discounts to streamline your tour creation process."
+                title="Presets"
+                description="Prices, dates, group sizes and texts you can reuse when you add a tour."
             />
 
             <Tabs defaultValue="pricing" value={activeTab} onValueChange={setActiveTab}>
-                <div className="grid grid-cols-1 lg:grid-cols-[250px_1fr] gap-8">
-                    <div className="space-y-6">
-                        <Card>
-                            <CardContent className="p-4">
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-[250px_1fr] lg:gap-8">
+                    <div className="contents lg:block lg:space-y-6">
+                        <Card className="sticky top-14 z-20 min-w-0 gap-0 py-1 lg:static lg:py-2">
+                            <CardContent className="p-2 lg:p-4">
                                 <TabsList className="flex flex-col h-auto bg-transparent space-y-1">
                                     <TabsTrigger
                                         value="pricing"
-                                        className="w-full justify-start gap-2 data-[state=active]:bg-primary/10 data-[state=active]:text-primary"
+                                        className="w-full justify-start gap-2 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"
                                     >
                                         <DollarSign className="h-4 w-4" />
                                         <span>Pricing Options</span>
                                     </TabsTrigger>
                                     <TabsTrigger
                                         value="date"
-                                        className="w-full justify-start gap-2 data-[state=active]:bg-primary/10 data-[state=active]:text-primary"
+                                        className="w-full justify-start gap-2 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"
                                     >
                                         <Calendar className="h-4 w-4" />
                                         <span>Dates & Departures</span>
                                     </TabsTrigger>
                                     <TabsTrigger
                                         value="pax"
-                                        className="w-full justify-start gap-2 data-[state=active]:bg-primary/10 data-[state=active]:text-primary"
+                                        className="w-full justify-start gap-2 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"
                                     >
                                         <Users className="h-4 w-4" />
                                         <span>Group Size</span>
                                     </TabsTrigger>
                                     <TabsTrigger
                                         value="discount"
-                                        className="w-full justify-start gap-2 data-[state=active]:bg-primary/10 data-[state=active]:text-primary"
+                                        className="w-full justify-start gap-2 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"
                                     >
                                         <Percent className="h-4 w-4" />
                                         <span>Discounts</span>
                                     </TabsTrigger>
                                     <TabsTrigger
                                         value="content"
-                                        className="w-full justify-start gap-2 data-[state=active]:bg-primary/10 data-[state=active]:text-primary"
+                                        className="w-full justify-start gap-2 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"
                                     >
                                         <FileText className="h-4 w-4" />
                                         <span>Content</span>
                                     </TabsTrigger>
                                     <TabsTrigger
                                         value="itinerary"
-                                        className="w-full justify-start gap-2 data-[state=active]:bg-primary/10 data-[state=active]:text-primary"
+                                        className="w-full justify-start gap-2 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"
                                     >
                                         <Route className="h-4 w-4" />
                                         <span>Itinerary</span>
                                     </TabsTrigger>
                                     <TabsTrigger
                                         value="tour-template"
-                                        className="w-full justify-start gap-2 data-[state=active]:bg-primary/10 data-[state=active]:text-primary"
+                                        className="w-full justify-start gap-2 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"
                                     >
                                         <LayoutTemplate className="h-4 w-4" />
                                         <span>Tour Template</span>
@@ -76,8 +76,8 @@ export default function TourSettingsPage() {
                             </CardContent>
                         </Card>
 
-                        <Card className="pt-0">
-                            <CardHeader className="pb-3 pt-4 rounded-t-xl">
+                        <Card className="order-last lg:order-none">
+                            <CardHeader>
                                 <CardTitle className="text-base flex items-center gap-2">
                                     <Lightbulb className="h-4 w-4 text-muted-foreground" />
                                     What are Presets?
@@ -105,22 +105,9 @@ export default function TourSettingsPage() {
                         </Card>
                     </div>
 
-                    <div className="space-y-6">
+                    <div className="min-w-0">
                         <TabsContent value="pricing" className="mt-0 space-y-6">
-                            <Card className="pt-0">
-                                <CardHeader className="border-b">
-                                    <div className="flex items-center gap-2">
-                                        <div className="bg-primary/10 p-2 rounded-full">
-                                            <DollarSign className="h-5 w-5 text-primary" />
-                                        </div>
-                                        <div>
-                                            <CardTitle>Pricing Options Presets</CardTitle>
-                                            <CardDescription>
-                                                Create pricing templates for different age groups, categories, and price ranges
-                                            </CardDescription>
-                                        </div>
-                                    </div>
-                                </CardHeader>
+                            <Card>
                                 <CardContent className="p-6">
                                     <div className="bg-primary/5 p-4 rounded-lg border border-primary/10 mb-6">
                                         <div className="flex gap-3">
@@ -138,20 +125,7 @@ export default function TourSettingsPage() {
                         </TabsContent>
 
                         <TabsContent value="date" className="mt-0 space-y-6">
-                            <Card className="pt-0">
-                                <CardHeader className="border-b">
-                                    <div className="flex items-center gap-2">
-                                        <div className="bg-primary/10 p-2 rounded-full">
-                                            <Calendar className="h-5 w-5 text-primary" />
-                                        </div>
-                                        <div>
-                                            <CardTitle>Date & Departure Presets</CardTitle>
-                                            <CardDescription>
-                                                Create reusable date templates for flexible, fixed, or multiple-departure tours
-                                            </CardDescription>
-                                        </div>
-                                    </div>
-                                </CardHeader>
+                            <Card>
                                 <CardContent className="p-6">
                                     <div className="bg-primary/5 p-4 rounded-lg border border-primary/10 mb-6">
                                         <div className="flex gap-3">
@@ -169,20 +143,7 @@ export default function TourSettingsPage() {
                         </TabsContent>
 
                         <TabsContent value="pax" className="mt-0 space-y-6">
-                            <Card className="pt-0">
-                                <CardHeader className="border-b">
-                                    <div className="flex items-center gap-2">
-                                        <div className="bg-primary/10 p-2 rounded-full">
-                                            <Users className="h-5 w-5 text-primary" />
-                                        </div>
-                                        <div>
-                                            <CardTitle>Group Size Presets</CardTitle>
-                                            <CardDescription>
-                                                Define minimum and maximum participant limits for your tours
-                                            </CardDescription>
-                                        </div>
-                                    </div>
-                                </CardHeader>
+                            <Card>
                                 <CardContent className="p-6">
                                     <div className="bg-primary/5 p-4 rounded-lg border border-primary/10 mb-6">
                                         <div className="flex gap-3">
@@ -200,20 +161,7 @@ export default function TourSettingsPage() {
                         </TabsContent>
 
                         <TabsContent value="discount" className="mt-0 space-y-6">
-                            <Card className="pt-0">
-                                <CardHeader className="border-b">
-                                    <div className="flex items-center gap-2">
-                                        <div className="bg-primary/10 p-2 rounded-full">
-                                            <Percent className="h-5 w-5 text-primary" />
-                                        </div>
-                                        <div>
-                                            <CardTitle>Discount Presets</CardTitle>
-                                            <CardDescription>
-                                                Create reusable discount templates for promotions and special offers
-                                            </CardDescription>
-                                        </div>
-                                    </div>
-                                </CardHeader>
+                            <Card>
                                 <CardContent className="p-6">
                                     <div className="bg-primary/5 p-4 rounded-lg border border-primary/10 mb-6">
                                         <div className="flex gap-3">
@@ -231,20 +179,7 @@ export default function TourSettingsPage() {
                         </TabsContent>
 
                         <TabsContent value="content" className="mt-0 space-y-6">
-                            <Card className="pt-0">
-                                <CardHeader className="border-b">
-                                    <div className="flex items-center gap-2">
-                                        <div className="bg-primary/10 p-2 rounded-full">
-                                            <FileText className="h-5 w-5 text-primary" />
-                                        </div>
-                                        <div>
-                                            <CardTitle>Content Presets</CardTitle>
-                                            <CardDescription>
-                                                Reusable description, include, exclude, or outline templates
-                                            </CardDescription>
-                                        </div>
-                                    </div>
-                                </CardHeader>
+                            <Card>
                                 <CardContent className="p-6">
                                     <div className="bg-primary/5 p-4 rounded-lg border border-primary/10 mb-6">
                                         <div className="flex gap-3">
@@ -262,20 +197,7 @@ export default function TourSettingsPage() {
                         </TabsContent>
 
                         <TabsContent value="itinerary" className="mt-0 space-y-6">
-                            <Card className="pt-0">
-                                <CardHeader className="border-b">
-                                    <div className="flex items-center gap-2">
-                                        <div className="bg-primary/10 p-2 rounded-full">
-                                            <Route className="h-5 w-5 text-primary" />
-                                        </div>
-                                        <div>
-                                            <CardTitle>Itinerary Presets</CardTitle>
-                                            <CardDescription>
-                                                Reusable day-by-day itinerary templates
-                                            </CardDescription>
-                                        </div>
-                                    </div>
-                                </CardHeader>
+                            <Card>
                                 <CardContent className="p-6">
                                     <div className="bg-primary/5 p-4 rounded-lg border border-primary/10 mb-6">
                                         <div className="flex gap-3">
@@ -293,20 +215,7 @@ export default function TourSettingsPage() {
                         </TabsContent>
 
                         <TabsContent value="tour-template" className="mt-0 space-y-6">
-                            <Card className="pt-0">
-                                <CardHeader className="border-b">
-                                    <div className="flex items-center gap-2">
-                                        <div className="bg-primary/10 p-2 rounded-full">
-                                            <LayoutTemplate className="h-5 w-5 text-primary" />
-                                        </div>
-                                        <div>
-                                            <CardTitle>Tour Template Presets</CardTitle>
-                                            <CardDescription>
-                                                Bundle multiple presets for quick tour creation
-                                            </CardDescription>
-                                        </div>
-                                    </div>
-                                </CardHeader>
+                            <Card>
                                 <CardContent className="p-6">
                                     <div className="bg-primary/5 p-4 rounded-lg border border-primary/10 mb-6">
                                         <div className="flex gap-3">

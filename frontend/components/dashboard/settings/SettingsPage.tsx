@@ -286,7 +286,7 @@ export function SettingsPage() {
                     <div className="flex gap-3">
                         <InfoIcon className="h-5 w-5 text-primary shrink-0 mt-0.5" />
                         <div>
-                            <p className="text-sm text-primary-foreground dark:text-primary">
+                            <p className="text-sm text-foreground">
                                 Visit the{' '}
                                 <Link
                                     className="text-primary font-medium inline-flex items-center hover:underline"
@@ -304,7 +304,7 @@ export function SettingsPage() {
                                     OpenAI Dashboard <ExternalLink className="h-3 w-3 ml-0.5" />
                                 </Link>
                             </p>
-                            <p className="text-sm text-primary-foreground dark:text-primary mt-2">
+                            <p className="text-sm text-foreground mt-2">
                                 This enables AI auto-complete and other AI-powered features throughout your
                                 application.
                             </p>
@@ -340,22 +340,22 @@ export function SettingsPage() {
     return (
         <div className="container mx-auto py-8 px-4 max-w-6xl">
             <DashboardCardHeader
-                title="API Integrations"
-                description="Configure your API keys..."
+                title="Settings"
+                description="Connect outside services to your account."
             />
 
             <Form {...form}>
                 <form onSubmit={form.handleSubmit(onSubmit)}>
                     <Tabs defaultValue="openai" value={activeTab} onValueChange={setActiveTab}>
-                        <div className="grid grid-cols-1 lg:grid-cols-[250px_1fr] gap-8">
+                        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[250px_1fr] lg:gap-8">
                             {/* Sidebar */}
-                            <div className="space-y-6">
-                                <Card>
-                                    <CardContent className="p-4">
+                            <div className="contents lg:block lg:space-y-6">
+                                <Card className="sticky top-14 z-20 min-w-0 gap-0 py-1 lg:static lg:py-2">
+                                    <CardContent className="p-2 lg:p-4">
                                         <TabsList className="flex flex-col h-auto bg-transparent space-y-1">
                                             <TabsTrigger
                                                 value="openai"
-                                                className="w-full justify-start gap-2 data-[state=active]:bg-primary/10 data-[state=active]:text-primary"
+                                                className="w-full justify-start gap-2 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"
                                             >
                                                 <BrainCircuit className="h-4 w-4" />
                                                 <span>OpenAI</span>
@@ -382,8 +382,8 @@ export function SettingsPage() {
                                     </CardFooter>
                                 </Card>
 
-                                <Card className="pt-0">
-                                    <CardHeader className="pb-3 pt-4 rounded-t-xl">
+                                <Card className="order-last lg:order-none">
+                                    <CardHeader>
                                         <CardTitle className="text-base flex items-center gap-2">
                                             <Lock className="h-4 w-4 text-muted-foreground" />
                                             Security Information
@@ -401,7 +401,7 @@ export function SettingsPage() {
                             </div>
 
                             {/* Main Content */}
-                            <div className="space-y-6">
+                            <div className="min-w-0">
                                 {isLoading ? (
                                     <Card>
                                         <CardContent className="p-8 flex justify-center items-center">

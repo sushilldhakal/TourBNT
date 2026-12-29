@@ -61,8 +61,18 @@ const TONES: Record<string, string> = {
     published: 'status-pill status-pill--approved',
     draft: 'status-pill status-pill--expired',
     archived: 'status-pill status-pill--expired',
+    live: 'status-pill status-pill--approved',
+    active: 'status-pill status-pill--approved',
+    sent: 'status-pill status-pill--approved',
+    sending: 'status-pill status-pill--pending',
+    failed: 'status-pill status-pill--declined',
+    scheduled: 'status-pill status-pill--held',
+    off: 'status-pill status-pill--expired',
+    ended: 'status-pill status-pill--expired',
+    inactive: 'status-pill status-pill--expired',
 };
 
-export function StatusBadge({ status }: { status: string }) {
-    return <Badge variant="outline" className={`capitalize ${TONES[status.toLowerCase()] ?? ''}`}>{status}</Badge>;
+/** A status in words, coloured by meaning. `label` replaces the status word when it needs saying differently. */
+export function StatusBadge({ status, label }: { status: string; label?: string }) {
+    return <Badge variant="outline" className={`${label ? '' : 'capitalize '}${TONES[status.toLowerCase()] ?? ''}`}>{label ?? status}</Badge>;
 }

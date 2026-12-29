@@ -140,10 +140,10 @@ export default function AddPostPage() {
                 </div>
             )}
 
-            <div className="container mx-auto px-4 max-w-6xl mb-6">
+            <div>
                 <DashboardCardHeader
-                    title="Create New Post"
-                    description="Fill out the form below to create a new post"
+                    title="New post"
+                    description="Write it here; it stays a draft until you publish it."
                     backButton={{
                         onClick: () => router.push('/dashboard/posts')
                     }}
@@ -157,7 +157,7 @@ export default function AddPostPage() {
                             {createPostMutation.isPending ? (
                                 <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Creating...</>
                             ) : (
-                                <><Save className="mr-2 h-4 w-4" />Create Post</>
+                                <><Save className="mr-2 h-4 w-4" />Create post</>
                             )}
                         </Button>
                     }
@@ -170,16 +170,16 @@ export default function AddPostPage() {
                         e.preventDefault();
                         form.handleSubmit(onSubmit)();
                     }}
-                    className="mx-auto grid w-full max-w-6xl items-start gap-6 grid-cols-3"
+                    className="mx-auto grid w-full max-w-6xl items-start gap-4 grid-cols-3 lg:gap-6"
                 >
                     <div className="col-span-2 space-y-6 max-lg:col-span-3">
-                        <Card className="mt-6">
+                        <Card>
                             <CardHeader>
                                 <div className="flex items-center space-x-4">
                                     <div>
-                                        <CardTitle>Create Post</CardTitle>
+                                        <CardTitle>Post</CardTitle>
                                         <CardDescription>
-                                            Fill out the form below to create a new post.
+                                            Title and text
                                         </CardDescription>
                                     </div>
                                 </div>
@@ -232,7 +232,7 @@ export default function AddPostPage() {
                     </div>
 
                     <div className="col-span-1 space-y-6 max-lg:col-span-3">
-                        <Card className="mt-6 p-5">
+                        <Card className="mt-6 p-5 first:mt-0">
                             <FormField
                                 control={form.control}
                                 name="status"
@@ -270,7 +270,7 @@ export default function AddPostPage() {
                             />
                         </Card>
 
-                        <Card className="mt-6 p-5">
+                        <Card className="mt-6 p-5 first:mt-0">
                             <FormField
                                 control={form.control}
                                 name="image"
@@ -291,7 +291,7 @@ export default function AddPostPage() {
                                                 <button
                                                     type="button"
                                                     onClick={() => handleRemoveImage(field.onChange)}
-                                                    className="absolute top-1 right-1 mt-2 text-red-600 hover:underline"
+                                                    className="absolute top-1 right-1 mt-2 text-destructive hover:underline"
                                                 >
                                                     <Trash2 className="h-4 w-4" />
                                                 </button>
@@ -332,7 +332,7 @@ export default function AddPostPage() {
                             />
                         </Card>
 
-                        <Card className="mt-6 p-5">
+                        <Card className="mt-6 p-5 first:mt-0">
                             <FormField
                                 control={form.control}
                                 name="tags"
@@ -356,7 +356,7 @@ export default function AddPostPage() {
                             />
                         </Card>
 
-                        <Card className="mt-6 p-5">
+                        <Card className="mt-6 p-5 first:mt-0">
                             <FormField
                                 control={form.control}
                                 name="enableComments"

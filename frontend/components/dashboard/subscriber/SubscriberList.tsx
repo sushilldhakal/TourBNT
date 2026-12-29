@@ -226,8 +226,8 @@ export function SubscriberList() {
                 <CardHeader>
                     <div className="flex flex-col md:flex-row justify-between md:items-center gap-4">
                         <div>
-                            <CardTitle className="flex items-center gap-2 text-2xl">
-                                <Mail className="h-6 w-6 text-primary" aria-hidden="true" />
+                            <CardTitle className="flex items-center gap-2">
+                                <Mail className="h-4 w-4" aria-hidden="true" />
                                 Subscribers ({filteredSubscribers.length})
                             </CardTitle>
                             <CardDescription className="mt-1">
@@ -235,7 +235,7 @@ export function SubscriberList() {
                             </CardDescription>
                         </div>
                         <div className="flex gap-2">
-                            <div className="relative">
+                            <div className="relative w-full">
                                 <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" aria-hidden="true" />
                                 <Input
                                     placeholder="Search by email..."
@@ -269,7 +269,7 @@ export function SubscriberList() {
                     {filteredSubscribers.length === 0 ? (
                         <EmptyState
                             icon={<Mail className="h-16 w-16" />}
-                            title={searchTerm ? 'No Subscribers Found' : 'No Subscribers Yet'}
+                            title={searchTerm ? 'No subscribers found' : 'No subscribers yet'}
                             description={
                                 searchTerm
                                     ? 'Try adjusting your search terms or clear the search to see all subscribers.'

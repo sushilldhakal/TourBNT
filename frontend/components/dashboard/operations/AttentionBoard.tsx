@@ -4,10 +4,11 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { format, parseISO } from 'date-fns';
-import { AlertTriangle, BedDouble, CheckCircle2, Clock, Compass, ExternalLink, Mail, Phone, Repeat2, RotateCcw, Search, Truck, Utensils, XCircle, type LucideIcon } from 'lucide-react';
+import {
+    CalendarClock, ListChecks, AlertTriangle, BedDouble, CheckCircle2, Clock, Compass, ExternalLink, Mail, Phone, Repeat2, RotateCcw, Search, Truck, Utensils, XCircle, type LucideIcon,
+} from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from '@/components/ui/use-toast';
@@ -18,6 +19,7 @@ import { getOperationsAttention, type AttentionRow } from '@/lib/api/adminLists'
 import { reopenItineraryPartnerRequest, replaceItineraryPartner, respondToItineraryCounterOffer } from '@/lib/api/tours';
 import type { BusinessPartner } from '@/lib/api/businessPartners';
 import { queryKeys } from '@/lib/queries/queryKeys';
+import { StatCard } from '@/components/dashboard/home/HomeShared';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 
 const KEY = ['operations-attention'];
@@ -110,7 +112,7 @@ function ItemRow({ row }: { row: AttentionRow }) {
             </div>
 
             {row.status === 'countered' && (
-                <div className="rounded-md border border-violet-300/60 bg-violet-500/10 px-3 py-2 text-sm">
+                <div className="rounded-md border border-violet-500/30 bg-violet-500/10 px-3 py-2 text-sm">
                     <span className="font-medium">Proposed instead:</span>
                     {row.counterUnits != null && ` ${row.counterUnits} ${row.unitType || 'unit(s)'}`}
                     {row.counterDate && ` on ${format(parseISO(row.counterDate), 'EEE d MMM')}`}
@@ -186,14 +188,16 @@ export function AttentionBoard() {
 
     return (
         <div className="space-y-4">
-            <div className="grid gap-3 sm:grid-cols-3">
-                <Card><CardContent className="py-4"><p className="text-2xl font-semibold">{totalOpen}</p><p className="text-sm text-muted-foreground">Open supplier requests</p></CardContent></Card>
-                <Card><CardContent className="py-4"><p className="text-2xl font-semibold text-destructive">{problems}</p><p className="text-sm text-muted-foreground">Declined, no reply or change proposed</p></CardContent></Card>
-                <Card><CardContent className="py-4"><p className="text-2xl font-semibold">{data?.within7Days ?? 0}</p><p className="text-sm text-muted-foreground">Open in the next 7 days</p></CardContent></Card>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+                <StatCard icon={ListChecks} label="Open requests" value={totalOpen} />
+                <StatCard icon={CalendarClock} label="Open in the next 7 days" value={data?.within7Days ?? 0} tone={data?.within7Days ? 'warn' : undefined} />
+                <div className="col-span-2 sm:col-span-1">
+                    <StatCard icon={AlertTriangle} label="Need your decision" value={problems} hint="Declined, no reply or change proposed" tone={problems ? 'bad' : undefined} />
+                </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-                <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by status">
+                <div className="flex max-w-full gap-1.5 overflow-x-auto [scrollbar-width:none] sm:flex-wrap" role="group" aria-label="Filter by status">
                     {FILTERS.map((f) => {
                         const n = f.key === 'all' ? totalOpen : counts[f.key] ?? 0;
                         return (
@@ -203,14 +207,14 @@ export function AttentionBoard() {
                         );
                     })}
                 </div>
-                <span className="flex-1" />
+                <span className="hidden flex-1 sm:block" />
                 <select className={selectClass} value={tourId} onChange={(e) => { setTourId(e.target.value); setPage(1); }} aria-label="Tour">
                     <option value="all">All tours</option>
                     {(data?.tours ?? []).map((t) => <option key={t.id} value={t.id}>{t.title}{t.code ? ` (${t.code})` : ''}</option>)}
                 </select>
-                <div className="relative">
+                <div className="relative min-w-0 flex-1 sm:flex-none">
                     <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                    <Input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Tour or supplier…" className="h-9 w-56 pl-8" aria-label="Search tours or suppliers" />
+                    <Input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Tour or supplier…" className="h-9 w-full pl-8 sm:w-56" aria-label="Search tours or suppliers" />
                 </div>
             </div>
 

@@ -497,9 +497,9 @@ html:not(.dark) .public-site {
 
   .status-pill--countered,
   .status-pill--featured {
-    border-color: color-mix(in oklch, var(--accent) 35%, transparent) !important;
-    background-color: color-mix(in oklch, var(--accent) 14%, transparent) !important;
-    color: var(--accent) !important;
+    border-color: color-mix(in oklch, var(--pill-highlight, var(--accent)) 35%, transparent) !important;
+    background-color: color-mix(in oklch, var(--pill-highlight, var(--accent)) 14%, transparent) !important;
+    color: var(--pill-highlight, var(--accent)) !important;
   }
 
   .status-pill--rejected,

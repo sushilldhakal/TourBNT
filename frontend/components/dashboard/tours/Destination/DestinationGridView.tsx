@@ -4,6 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { MapPin, Edit, Trash2, Power, X, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from '@/components/dashboard/home/HomeShared';
 import { DestinationTypes, type DestinationGridViewProps } from "@/types/types";
 import { useCacheManager, useTourTitlesByIds } from '@/lib/queries';
 import { useAuth } from "@/lib/hooks/useAuth";
@@ -134,7 +135,7 @@ const DestinationGridView = ({ destinations, isLoading, onRefresh }: Destination
 
     if (isLoading) {
         return (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 p-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-6">
                 {Array.from({ length: 6 }).map((_, index) => (
                     <Card key={index} className="overflow-hidden py-0">
                         <Skeleton className="h-48 w-full" />
@@ -169,7 +170,7 @@ const DestinationGridView = ({ destinations, isLoading, onRefresh }: Destination
 
     return (
         <>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 p-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-6">
                 {destinations.map((destination) => {
                     // Use _id for the card key and edit/delete operations (UserDestination ID)
                     const userDestinationId = destination._id;
@@ -189,7 +190,7 @@ const DestinationGridView = ({ destinations, isLoading, onRefresh }: Destination
                     return (
                         <Card
                             key={userDestinationId}
-                            className="group overflow-hidden flex flex-col h-full border shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"
+                            className="group overflow-hidden flex h-full flex-col gap-0 border py-0 shadow-sm transition-shadow duration-200 hover:shadow-lg"
                         >
                             {/* Image Section */}
                             <div className="relative h-48 w-full overflow-hidden bg-muted flex-shrink-0">
@@ -206,24 +207,9 @@ const DestinationGridView = ({ destinations, isLoading, onRefresh }: Destination
                                         <MapPin className="h-12 w-12 text-muted-foreground" aria-hidden="true" />
                                     </div>
                                 )}
-                                {/* Status Badge */}
-                                <div className="absolute top-2 right-2">
-                                    <Badge
-                                        variant="outline"
-                                        className={`status-pill shadow-sm ${destination.approvalStatus === 'approved'
-                                            ? 'status-pill--approved'
-                                            : destination.approvalStatus === 'pending'
-                                                ? 'status-pill--pending'
-                                                : 'status-pill--rejected'
-                                            }`}
-                                    >
-                                        {destination.approvalStatus === 'approved' ? 'Approved' :
-                                            destination.approvalStatus === 'pending' ? 'Pending' : 'Rejected'}
-                                    </Badge>
-                                </div>
                             </div>
 
-                            <CardContent className="p-6 space-y-4 flex-1 flex flex-col">
+                            <CardContent className="flex flex-1 flex-col gap-3 py-4!">
                                 {/* Title */}
                                 <div>
                                     <h3 className="font-semibold text-lg truncate" title={destination.name}>{destination.name}</h3>
@@ -277,16 +263,15 @@ const DestinationGridView = ({ destinations, isLoading, onRefresh }: Destination
                                 )}
 
                                 {/* Status */}
-                                <div className="flex items-center justify-between">
-                                    <Badge variant={destination.isActive ? "default" : "secondary"}>
-                                        {destination.isActive ? 'Active' : 'Inactive'}
-                                    </Badge>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <StatusBadge status={destination.approvalStatus ?? 'pending'} />
+                                    {destination.approvalStatus === 'approved' && <StatusBadge status={destination.isActive ? 'active' : 'inactive'} />}
                                 </div>
                             </CardContent>
 
                             {/* Actions Footer */}
-                            <CardFooter className="p-6 pt-4 border-t bg-muted/15 flex flex-col gap-3 flex-shrink-0">
-                                <div className="flex gap-3">
+                            <CardFooter className="flex shrink-0 flex-col gap-2 border-t py-4! [&>*]:w-full">
+                                <div className="flex gap-2">
                                     <Button
                                         variant="outline"
                                         size="sm"

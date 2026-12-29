@@ -260,8 +260,8 @@ export default function EditPostPage() {
         return (
             <div className="container mx-auto py-8">
                 <div className="text-center">
-                    <h1 className="text-2xl font-bold text-red-600 mb-4">Post not found</h1>
-                    <p className="text-gray-600 mb-4">The post you&#39;re trying to edit doesn&#39;t exist or you don&#39;t have permission to edit it.</p>
+                    <h1 className="text-2xl font-bold text-destructive mb-4">Post not found</h1>
+                    <p className="text-muted-foreground mb-4">The post you&#39;re trying to edit doesn&#39;t exist or you don&#39;t have permission to edit it.</p>
                     <Link href="/dashboard/posts">
                         <Button>
                             <ArrowLeft className="h-4 w-4 mr-2" />
@@ -285,10 +285,10 @@ export default function EditPostPage() {
                 </div>
             )}
 
-            <div className="container mx-auto px-4 max-w-6xl mb-6">
+            <div>
                 <DashboardCardHeader
-                    title="Edit Post"
-                    description="Update your post content and settings"
+                    title="Edit post"
+                    description="Change the text, picture or tags, then save."
                     backButton={{
                         onClick: () => router.push('/dashboard/posts')
                     }}
@@ -297,7 +297,7 @@ export default function EditPostPage() {
                             <Button size="sm" variant="outline" disabled={deletePostMutation.isPending} asChild>
                                 <Link href={`/blog/${postId}`} target="_blank">
                                     <ExternalLink className="h-4 w-4 mr-2" />
-                                    View Post
+                                    View post
                                 </Link>
                             </Button>
                             <Button
@@ -308,7 +308,7 @@ export default function EditPostPage() {
                                 {updatePostMutation.isPending ? (
                                     <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Updating...</>
                                 ) : (
-                                    <><Save className="mr-2 h-4 w-4" />Update Post</>
+                                    <><Save className="mr-2 h-4 w-4" />Save changes</>
                                 )}
                             </Button>
                             <Button
@@ -335,10 +335,10 @@ export default function EditPostPage() {
                         e.preventDefault();
                         form.handleSubmit(onSubmit)();
                     }}
-                    className="mx-auto grid w-full max-w-6xl items-start gap-6 grid-cols-3"
+                    className="mx-auto grid w-full max-w-6xl items-start gap-4 grid-cols-3 lg:gap-6"
                 >
                     <div className="col-span-2 space-y-6 max-lg:col-span-3">
-                        <Card className="mt-6">
+                        <Card>
                             <CardHeader>
                                 <div className="flex items-center space-x-4">
                                     {post.author && (
@@ -353,9 +353,9 @@ export default function EditPostPage() {
                                         </Avatar>
                                     )}
                                     <div>
-                                        <CardTitle>Edit Post</CardTitle>
+                                        <CardTitle>{post.author?.name ?? 'Post'}</CardTitle>
                                         <CardDescription>
-                                            Fill out the form below to edit a post.
+                                            Title and text
                                         </CardDescription>
                                     </div>
                                 </div>
@@ -408,7 +408,7 @@ export default function EditPostPage() {
                     </div>
 
                     <div className="col-span-1 space-y-6 max-lg:col-span-3">
-                        <Card className="mt-6 p-5">
+                        <Card className="mt-6 p-5 first:mt-0">
                             <FormField
                                 control={form.control}
                                 name="status"
@@ -447,7 +447,7 @@ export default function EditPostPage() {
                             />
                         </Card>
 
-                        <Card className="mt-6 p-5">
+                        <Card className="mt-6 p-5 first:mt-0">
                             <FormField
                                 control={form.control}
                                 name="image"
@@ -538,7 +538,7 @@ export default function EditPostPage() {
                             />
                         </Card>
 
-                        <Card className="mt-6 p-5">
+                        <Card className="mt-6 p-5 first:mt-0">
                             <FormField
                                 control={form.control}
                                 name="tags"
@@ -562,7 +562,7 @@ export default function EditPostPage() {
                             />
                         </Card>
 
-                        <Card className="mt-6 p-5">
+                        <Card className="mt-6 p-5 first:mt-0">
                             <FormField
                                 control={form.control}
                                 name="enableComments"
@@ -602,7 +602,7 @@ export default function EditPostPage() {
                                 disabled={updatePostMutation.isPending}
                             >
                                 {updatePostMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                <span className="ml-2">Update Post</span>
+                                <span className="ml-2">Save changes</span>
                             </Button>
                         </div>
                     </div>

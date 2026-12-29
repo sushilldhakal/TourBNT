@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation';
 import { FormProvider } from 'react-hook-form';
 import { useMutation } from '@tanstack/react-query';
 import { useCacheManager } from '@/lib/queries/cacheUtils';
-import { ExternalLink } from 'lucide-react';
+import { ExternalLink, Star } from 'lucide-react';
+import { EmptyState } from '@/components/dashboard/shared/EmptyState';
 import { TourProvider, useTourContext } from '@/providers/TourProvider';
 import { TourEditorLayout } from '@/components/dashboard/tours/TourEditorLayout';
 import {
@@ -118,7 +119,7 @@ function TourForm() {
         <div className="space-y-6">
             <DashboardCardHeader
                 title={tourTitle || 'Edit Tour'}
-                description="Update tour details and settings"
+                description="Change anything, then save."
                 backButton={{
                     onClick: () => router.push('/dashboard/tours')
                 }}
@@ -133,7 +134,7 @@ function TourForm() {
                             </Button>
                         )}
                         <Button variant="destructive" onClick={() => setShowDeleteDialog(true)}>Delete</Button>
-                        <Button onClick={handleSave} disabled={isSaving}>{isSaving ? 'Saving...' : 'Update Tour'}</Button>
+                        <Button onClick={handleSave} disabled={isSaving}>{isSaving ? 'Saving...' : 'Save changes'}</Button>
                     </>
                 }
             />
@@ -167,7 +168,7 @@ function TourForm() {
             <FormProvider {...form}>
                 <form onSubmit={handleSubmit(onSubmit)}>
                     <ApplyPresetsBar />
-                    <TourEditorLayout onSave={handleSave} saveLabel="Update Tour">
+                    <TourEditorLayout onSave={handleSave} saveLabel="Save changes">
                         <TabsContent value="overview" className="mt-0">
                             <TourBasicInfo />
                         </TabsContent>
@@ -188,6 +189,14 @@ function TourForm() {
                         </TabsContent>
                         <TabsContent value="faqs" className="mt-0">
                             <TourFAQs />
+                        </TabsContent>
+                        <TabsContent value="reviews" className="mt-0">
+                            <EmptyState
+                                icon={<Star />}
+                                title="Reviews have their own page"
+                                description="Read, approve and answer the reviews of all your tours there."
+                                action={{ href: '/dashboard/tours/reviews', label: 'Open reviews' }}
+                            />
                         </TabsContent>
                     </TourEditorLayout>
                 </form>

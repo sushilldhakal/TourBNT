@@ -8,7 +8,7 @@ import { Banknote, Loader2, Percent } from 'lucide-react';
 import { AdminGuard } from '@/components/dashboard/RoleGuard';
 import { DashboardCardHeader } from '@/components/dashboard/layout/CardHeader';
 import { EmptyState } from '@/components/dashboard/shared/EmptyState';
-import { Badge } from '@/components/ui/badge';
+import { StatusBadge } from '@/components/dashboard/home/HomeShared';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -68,7 +68,7 @@ export default function AdminPayoutsPage() {
     return (
         <AdminGuard>
             <div className="container mx-auto py-8 px-4 max-w-6xl space-y-8">
-                <DashboardCardHeader title="Seller payouts and commission" description="Gather what each seller is owed into a payout, transfer the money from your bank, then record the reference." />
+                <DashboardCardHeader title="Payouts and commission" description="Gather what each seller is owed into a payout, transfer the money from your bank, then record the reference." />
 
                 <Card>
                     <CardHeader>
@@ -128,7 +128,7 @@ export default function AdminPayoutsPage() {
                                             <TableCell>{p.sellerName}</TableCell>
                                             <TableCell>{p.bookingCount}</TableCell>
                                             <TableCell className="text-right font-medium">{usd(p.amount)}</TableCell>
-                                            <TableCell><Badge variant={p.status === 'paid' ? 'default' : 'secondary'}>{p.status === 'paid' ? 'Paid' : 'Awaiting transfer'}</Badge></TableCell>
+                                            <TableCell><StatusBadge status={p.status} label={p.status === 'paid' ? 'Paid' : 'Awaiting transfer'} /></TableCell>
                                             <TableCell className="text-sm text-muted-foreground">{p.reference ?? '—'}</TableCell>
                                             <TableCell className="text-right space-x-2 whitespace-nowrap">
                                                 <Link className="text-primary hover:underline text-sm" href={`/dashboard/earnings/${p.id}`}>Statement</Link>

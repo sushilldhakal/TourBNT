@@ -14,6 +14,8 @@ import { useMedia } from '@/lib/queries/useMedia';
 import { useGalleryState } from '@/lib/hooks/gallery';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { cn } from '@/lib/utils';
+import { Images } from 'lucide-react';
+import { DashboardCardHeader } from '@/components/dashboard/layout/CardHeader';
 import Icon from '@/components/Icon';
 import type { MediaItem, ResourceType } from '@/types/gallery';
 
@@ -381,17 +383,12 @@ export function Gallery({
                 {hasSelection && `${selectionCount} item${selectionCount !== 1 ? 's' : ''} selected`}
             </div>
 
-            {/* Header with title and upload */}
-            <div className="border-b ">
-                <div className="container mx-auto px-4 py-6">
-                    <div className="flex items-center justify-between">
-                        <div>
-                            <h1 className="text-3xl font-bold">Media Gallery</h1>
-                            <p className="text-muted-foreground mt-1">
-                                Manage your images, videos, and PDFs ({totalCount} items)
-                            </p>
-                        </div>
-                        <div className="flex items-center gap-4">
+            <DashboardCardHeader
+                icon={Images}
+                title="Gallery"
+                description={`Your images, videos and PDFs (${totalCount} ${totalCount === 1 ? 'item' : 'items'}).`}
+                actions={(
+                    <>
                             {/* Add Media Button */}
                             <MediaUploadButton
                                 onClick={() => setIsUploadDialogOpen(true)}
@@ -402,7 +399,7 @@ export function Gallery({
                             <button
                                 onClick={toggleViewMode}
                                 className={cn(
-                                    "p-2 rounded-lg border hover:bg-accent",
+                                    "flex h-9 w-9 items-center justify-center rounded-md border bg-card hover:bg-accent",
                                     activeTab === 'pdfs' && viewMode === 'masonry' && "border-amber-500 bg-amber-50"
                                 )}
                                 title={
@@ -416,16 +413,14 @@ export function Gallery({
                                     <span className="sr-only">List view recommended for PDFs</span>
                                 )}
                             </button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
+                    </>
+                )}
+            />
 
             {/* Tab Navigation */}
             <div className="border-b">
                 <div className="container mx-auto px-4">
-                    <nav className="flex space-x-8" aria-label="Media type tabs">
+                    <nav className="flex gap-4 overflow-x-auto sm:gap-8" aria-label="Media type tabs">
                         {TABS.map((tab) => (
                             <button
                                 key={tab.id}

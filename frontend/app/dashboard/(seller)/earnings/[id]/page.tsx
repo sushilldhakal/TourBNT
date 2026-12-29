@@ -7,7 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { ArrowLeft, Printer } from 'lucide-react';
 import { SellerGuard } from '@/components/dashboard/RoleGuard';
-import { Badge } from '@/components/ui/badge';
+import { StatusBadge } from '@/components/dashboard/home/HomeShared';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -39,11 +39,11 @@ export default function PayoutStatementPage({ params }: { params: Promise<{ id: 
                                     <h1 className="text-2xl font-bold">Payout statement</h1>
                                     <p className="text-sm text-muted-foreground mt-1">Statement ID {p.id.slice(0, 8).toUpperCase()}</p>
                                 </div>
-                                <div className="text-sm text-right space-y-0.5">
+                                <div className="text-sm space-y-0.5 sm:text-right">
                                     <p><span className="text-muted-foreground">Seller:</span> <strong>{p.sellerName}</strong></p>
                                     <p className="text-muted-foreground">{p.sellerEmail}</p>
                                     <p><span className="text-muted-foreground">Created:</span> {format(new Date(p.createdAt), 'd MMM yyyy')}</p>
-                                    <p><span className="text-muted-foreground">Status:</span> <Badge variant={p.status === 'paid' ? 'default' : 'secondary'}>{p.status === 'paid' ? `Paid ${p.paidAt ? format(new Date(p.paidAt), 'd MMM yyyy') : ''}` : 'Awaiting transfer'}</Badge></p>
+                                    <p><span className="text-muted-foreground">Status:</span> <StatusBadge status={p.status} label={p.status === 'paid' ? `Paid ${p.paidAt ? format(new Date(p.paidAt), 'd MMM yyyy') : ''}` : 'Awaiting transfer'} /></p>
                                     {p.reference && <p><span className="text-muted-foreground">Transfer reference:</span> {p.reference}</p>}
                                 </div>
                             </div>

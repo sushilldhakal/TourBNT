@@ -767,7 +767,9 @@ export function EnhancedChatInterface({
       </div>
 
       {/* Desktop */}
-      <ResizablePanelGroup direction="horizontal" className="hidden md:flex flex-1">
+      {/* The panel group sets its own inline display, so the breakpoint has to sit on a wrapper. */}
+      <div className="hidden min-w-0 flex-1 md:flex">
+      <ResizablePanelGroup direction="horizontal" className="flex-1">
         {showUserListProp && (
           <>
             <ResizablePanel defaultSize={35} minSize={25} maxSize={45} className="flex min-h-0 flex-col">
@@ -878,6 +880,7 @@ export function EnhancedChatInterface({
           )}
         </ResizablePanel>
       </ResizablePanelGroup>
+      </div>
 
       {/* New message drawer (left side, admin only) */}
       {isAdmin && showUserList && (

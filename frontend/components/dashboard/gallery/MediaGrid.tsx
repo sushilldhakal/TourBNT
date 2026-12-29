@@ -441,11 +441,11 @@ export function MediaGrid({
     return (
         <div className="w-full" ref={gridRef}>
             {/* Row-based Grid Layout using CSS Grid */}
-            <div className="p-4">
+            <div className="py-4">
                 <div
-                    className="grid gap-4 auto-rows-max"
+                    className="grid gap-3 sm:gap-4 auto-rows-max"
                     style={{
-                        gridTemplateColumns: 'repeat(auto-fill, minmax(min(250px, 100%), 1fr))',
+                        gridTemplateColumns: 'repeat(auto-fill, minmax(clamp(140px, 38vw, 250px), 1fr))',
                     }}
                 >
                     {/* Media items */}

@@ -140,6 +140,9 @@
     [data-dashboard-page]:not([data-dashboard-fluid]) > .container {
       padding: 0 !important;
     }
+    [data-dashboard-page]:not([data-dashboard-fluid]) .container {
+      padding-inline: 0 !important;
+    }
 
     /* Public pages sit inside ContentContainer (same grid line as header/footer). */
     [data-public-page] .container,
@@ -244,6 +247,7 @@ body:has([data-dashboard-layout]) {
   --warning: oklch(0.55 0.12 70);
   --destructive: oklch(0.54 0.2 27);
   --info: oklch(0.5 0.12 240);
+  --pill-highlight: oklch(0.48 0.17 300);
   --sidebar: oklch(1 0 0);
   --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--primary);
@@ -274,6 +278,7 @@ body:has([data-dashboard-layout]) {
   --warning: oklch(0.8 0.13 80);
   --destructive: oklch(0.68 0.18 25);
   --info: oklch(0.75 0.11 235);
+  --pill-highlight: oklch(0.78 0.12 300);
   --sidebar: oklch(0.195 0.011 255);
   --sidebar-accent: oklch(0.27 0.015 255);
 }
@@ -306,4 +311,196 @@ body:has([data-dashboard-layout]) {
 /* Fields sit on the page as well as in cards. */
 [data-dashboard-page] :is([data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger'], select) {
   background-color: var(--card);
+}
+
+/* Card titles carry a blue icon, like the section headings on the public site. */
+[data-dashboard-page] [data-slot='card-title'] svg {
+  color: var(--primary);
+}
+/* Buttons already space their icon from the label. */
+[data-dashboard-page] [data-slot='button'] > svg.mr-2 {
+  margin-right: 0;
+}
+
+/* TABLES. One look everywhere: tinted heading row, edge cells in line with card padding. */
+[data-dashboard-page] [data-slot='table'] > thead > tr {
+  background-color: color-mix(in srgb, var(--muted) 60%, transparent);
+}
+@media (min-width: 640px) {
+  [data-dashboard-page] [data-slot='table'] > * > tr > :first-child {
+    padding-left: 1rem;
+  }
+  [data-dashboard-page] [data-slot='table'] > * > tr > :last-child {
+    padding-right: 1rem;
+  }
+}
+/* A card that holds only a table: the table fills it. */
+[data-dashboard-page] [data-slot='card']:has(> [data-slot='card-content'].p-0:only-child > [data-slot='table-container']) {
+  padding-block: 0;
+  gap: 0;
+  overflow: hidden;
+}
+
+/* Phones: a table row becomes a small card, so no column is hidden off the edge of the screen.
+   Cells get their column name from `data-label` (see ui/table.tsx). */
+@media (max-width: 639px) {
+  [data-dashboard-page] [data-slot='table'],
+  [data-dashboard-page] [data-slot='table'] > :is(thead, tbody, tfoot) {
+    display: block;
+  }
+  /* The heading row stays only as sort and select-all buttons. */
+  [data-dashboard-page] [data-slot='table'] > thead:not(:has(button)) {
+    display: none;
+  }
+  [data-dashboard-page] [data-slot='table'] > thead > tr {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    overflow-x: auto;
+    padding-inline: 1rem;
+    scrollbar-width: none;
+  }
+  [data-dashboard-page] [data-slot='table'] > thead > tr > th {
+    display: flex;
+    align-items: center;
+    height: 2.75rem;
+    width: auto;
+    padding: 0;
+  }
+  [data-dashboard-page] [data-slot='table'] > thead > tr > th:not(:has(button)) {
+    display: none;
+  }
+  [data-dashboard-page] [data-slot='table'] > :is(tbody, tfoot) > tr {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.625rem 1rem;
+    padding: 0.875rem 1rem;
+  }
+  [data-dashboard-page] [data-slot='table'] > :is(tbody, tfoot) > tr > td {
+    display: block;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    height: auto;
+    padding: 0;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  [data-dashboard-page] [data-slot='table'] > :is(tbody, tfoot) > tr > td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 0.125rem;
+    font-family: var(--font-nunito-sans), ui-sans-serif, sans-serif;
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: var(--muted-foreground);
+  }
+  /* The first cell names the row; cells without a heading (buttons, notes) take the full width too. */
+  [data-dashboard-page] [data-slot='table'] > :is(tbody, tfoot) > tr > td:is(:first-child, :not([data-label])) {
+    grid-column: 1 / -1;
+  }
+  [data-dashboard-page] [data-slot='table'] > :is(tbody, tfoot) > tr > td:first-child::before {
+    display: none;
+  }
+  [data-dashboard-page] [data-slot='table'] > tbody > tr > td:last-child:not([data-label]):not(:only-child) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  [data-dashboard-page] [data-slot='table'] > thead th:has([role='checkbox'])::after {
+    content: 'Select all';
+    margin-left: 0.75rem;
+    font-size: 0.875rem;
+    color: var(--muted-foreground);
+  }
+  /* A lone "more" button sits in the row's top corner. */
+  [data-dashboard-page] [data-slot='table'] > tbody > tr:has(> td:last-child > [aria-haspopup='menu']:only-child) > td:first-child {
+    padding-right: 2.5rem;
+  }
+  [data-dashboard-page] [data-slot='table'] > tbody > tr > td:last-child:has(> [aria-haspopup='menu']:only-child) {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    /* Place it against the row, not a grid column. */
+    grid-column: auto !important;
+  }
+  /* Rows with a tick box: the box sits beside the row, and the next cell names it. */
+  [data-dashboard-page] [data-slot='table'] > tbody > tr:has(> td:first-child [role='checkbox']) {
+    padding-left: 3rem;
+  }
+  [data-dashboard-page] [data-slot='table'] > tbody > tr > td:first-child:has([role='checkbox']) {
+    position: absolute;
+    top: 1rem;
+    left: 1rem;
+    grid-column: auto !important;
+  }
+  [data-dashboard-page] [data-slot='table'] > tbody > tr > td:first-child:has([role='checkbox']) + td {
+    grid-column: 1 / -1;
+  }
+  [data-dashboard-page] [data-slot='table'] > tbody > tr > td:first-child:has([role='checkbox']) + td::before {
+    display: none;
+  }
+
+  /* Rows that open: the arrow sits in the corner, and the next cell names the row. */
+  [data-dashboard-page] [data-slot='table'] > tbody > tr > td:first-child:has(> [aria-expanded]:only-child) {
+    position: absolute;
+    top: 0.625rem;
+    right: 0.75rem;
+    grid-column: auto !important;
+  }
+  [data-dashboard-page] [data-slot='table'] > tbody > tr > td:first-child:has(> [aria-expanded]:only-child) + td {
+    grid-column: 1 / -1;
+    padding-right: 2.5rem;
+    font-weight: 600;
+  }
+  [data-dashboard-page] [data-slot='table'] > tbody > tr > td:first-child:has(> [aria-expanded]:only-child) + td::before {
+    display: none;
+  }
+
+  /* Action buttons wrapped in their own row line up with the values. */
+  [data-dashboard-page] [data-slot='table'] > tbody > tr > td:last-child:not([data-label]) > .justify-end {
+    justify-content: flex-start;
+  }
+
+  /* Tabs scroll sideways in one line instead of stacking into a block. */
+  [data-dashboard-page] [data-slot='tabs-list'] {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  [data-dashboard-page] [data-slot='tabs-trigger'] {
+    flex-shrink: 0;
+    min-height: 2.5rem;
+  }
+  [data-dashboard-page] [data-slot='tabs-list'] {
+    height: auto;
+  }
+
+  /* Less padding inside cards leaves more room for the content. */
+  [data-dashboard-page] :is([data-slot='card-header'], [data-slot='card-content'].px-6, [data-slot='card-footer']) {
+    padding-inline: 1rem;
+  }
+}
+
+/* Side menus of the editors and settings pages: a sideways strip until there is room beside the form. */
+@media (max-width: 1023px) {
+  [data-dashboard-page] [data-slot='tabs-list'].flex-col {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 0.25rem;
+    width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  [data-dashboard-page] [data-slot='tabs-list'].flex-col > [data-slot='tabs-trigger'] {
+    width: auto;
+    flex-shrink: 0;
+    margin: 0;
+  }
 }

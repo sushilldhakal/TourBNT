@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { cn } from '@/lib/utils';
 import React, { useState, useCallback } from 'react';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { useTourContext } from '@/providers/TourProvider';
@@ -24,7 +25,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { toast } from '@/components/ui/use-toast';
-import { LayoutTemplate, FileText, Route, Loader2, Sparkles, Settings2 } from 'lucide-react';
+import { ChevronDown, LayoutTemplate, FileText, Route, Loader2, Sparkles, Settings2 } from 'lucide-react';
 import type { JSONContent } from 'novel';
 
 /** Convert plain text or HTML string to minimal Novel JSONContent */
@@ -68,6 +69,7 @@ export function ApplyPresetsBar() {
   const { user } = useAuth();
   const userId = user?.id ?? '';
 
+  const [open, setOpen] = useState(false);
   const [templateId, setTemplateId] = useState<string>('');
   const [contentPresetId, setContentPresetId] = useState<string>('');
   const [itineraryPresetId, setItineraryPresetId] = useState<string>('');
@@ -212,21 +214,28 @@ export function ApplyPresetsBar() {
 
   return (
     <div className="mb-6 rounded-xl border border-border/80 bg-gradient-to-b from-muted/40 to-muted/20 p-4 shadow-sm">
-      {/* Header */}
-      <div className="mb-4 flex items-center gap-2">
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
-          <Sparkles className="h-4 w-4" />
-        </div>
-        <div>
-          <p className="text-sm font-medium">Quick apply presets</p>
-          <p className="text-xs text-muted-foreground">
+      {/* Header: on phones the presets stay folded away until asked for, so the form starts near the top. */}
+      <button
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+        aria-expanded={open}
+        aria-controls="quick-presets"
+        className="flex w-full items-center gap-2 text-left md:pointer-events-none"
+      >
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+          <Sparkles className="h-4 w-4" aria-hidden="true" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-medium">Quick apply presets</span>
+          <span className="block text-xs text-muted-foreground">
             Fill pricing, dates, content or itinerary from your saved presets
-          </p>
-        </div>
-      </div>
+          </span>
+        </span>
+        <ChevronDown className={cn('h-5 w-5 shrink-0 text-muted-foreground transition-transform md:hidden', open && 'rotate-180')} aria-hidden="true" />
+      </button>
 
       {/* Preset rows */}
-      <div className="grid gap-3 sm:grid-cols-1 md:grid-cols-3">
+      <div id="quick-presets" className={cn('mt-4 gap-3 md:grid md:grid-cols-3', open ? 'grid' : 'hidden')}>
         {/* Tour template */}
         <div className="flex flex-col gap-2 rounded-lg border border-border/60 bg-background/60 p-3 transition-colors hover:border-primary/20">
           <div className="flex items-center gap-2">

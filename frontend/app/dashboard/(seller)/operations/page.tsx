@@ -6,7 +6,6 @@ import Link from 'next/link';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { format, formatDistanceToNowStrict } from 'date-fns';
 import { BellRing, Gauge, Building2, Utensils, Compass, Truck, AlertCircle, AlertTriangle, CheckCircle2, Search, ListChecks, Plane, Store, CalendarRange } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
 import { SellerGuard } from '@/components/dashboard/RoleGuard';
 import { AttentionBoard } from '@/components/dashboard/operations/AttentionBoard';
 import { useAuth } from '@/lib/hooks/useAuth';
@@ -28,27 +27,12 @@ import {
     getOperationsTripsPage,
     type PagedResult,
 } from '@/lib/api/adminLists';
+import { StatCard } from '@/components/dashboard/home/HomeShared';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 
 // ---------------------------------------------------------------------------
 // shared bits
 // ---------------------------------------------------------------------------
-function StatTile({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: number }) {
-    return (
-        <Card>
-            <CardContent className="py-5 flex items-center gap-3">
-                <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-                    <Icon className="h-5 w-5 text-primary" />
-                </div>
-                <div>
-                    <p className="text-2xl font-semibold leading-none">{value}</p>
-                    <p className="text-sm text-muted-foreground mt-1">{label}</p>
-                </div>
-            </CardContent>
-        </Card>
-    );
-}
-
 function AlertRow({ severity, label, count }: { severity: 'critical' | 'warning' | 'good'; label: string; count: number }) {
     const meta = {
         critical: { icon: AlertCircle, className: 'status-pill--critical' },
@@ -106,7 +90,7 @@ function PagedTable<T>({
     if (items.length === 0) return <EmptyState icon={<ListChecks className="h-14 w-14" />} title={emptyTitle} description="Try changing the filters or search." />;
     return (
         <>
-            <div className="rounded-md border overflow-x-auto">
+            <div className="overflow-hidden rounded-lg border bg-card">
                 <Table>
                     <TableHeader><TableRow>{head}</TableRow></TableHeader>
                     <TableBody>{items.map(row)}</TableBody>
@@ -127,15 +111,15 @@ function PagedTable<T>({
 // ---------------------------------------------------------------------------
 function OverviewTab() {
     const { data, isLoading } = useOperationsSummary();
-    if (isLoading || !data) return <div className="grid grid-cols-2 md:grid-cols-5 gap-4">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-20" />)}</div>;
+    if (isLoading || !data) return <div className="grid grid-cols-2 gap-3 md:grid-cols-5 md:gap-4">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-20" />)}</div>;
     return (
         <div className="space-y-6">
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-                <StatTile icon={Gauge} label="Active Trips" value={data.activeTrips} />
-                <StatTile icon={Building2} label="Hotels" value={data.partnerCounts.hotels} />
-                <StatTile icon={Utensils} label="Restaurants" value={data.partnerCounts.restaurants} />
-                <StatTile icon={Compass} label="Guides" value={data.partnerCounts.guides} />
-                <StatTile icon={Truck} label="Vehicles" value={data.partnerCounts.vehicles} />
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-5 md:gap-4">
+                <StatCard icon={Gauge} label="Active Trips" value={data.activeTrips} />
+                <StatCard icon={Building2} label="Hotels" value={data.partnerCounts.hotels} />
+                <StatCard icon={Utensils} label="Restaurants" value={data.partnerCounts.restaurants} />
+                <StatCard icon={Compass} label="Guides" value={data.partnerCounts.guides} />
+                <StatCard icon={Truck} label="Vehicles" value={data.partnerCounts.vehicles} />
             </div>
             <Card>
                 <CardContent className="py-5 space-y-2">
@@ -231,8 +215,8 @@ function TripsTab() {
                             <TableCell className="min-w-[180px]">
                                 {t.requestsTotal === 0 ? <span className="text-xs text-muted-foreground">No suppliers linked</span> : (
                                     <div className="space-y-1">
-                                        <div className="h-1.5 rounded-full bg-muted overflow-hidden"><div className={`h-full ${pct === 100 ? 'bg-emerald-500' : pct >= 60 ? 'bg-amber-500' : 'bg-red-500'}`} style={{ width: `${pct}%` }} /></div>
-                                        <div className="text-xs text-muted-foreground">{t.requestsConfirmed}/{t.requestsTotal} confirmed{t.requestsProblem ? <span className="text-red-600"> · {t.requestsProblem} problem</span> : null}</div>
+                                        <div className="h-1.5 rounded-full bg-muted overflow-hidden"><div className={`h-full ${pct === 100 ? 'bg-success' : pct >= 60 ? 'bg-warning' : 'bg-destructive'}`} style={{ width: `${pct}%` }} /></div>
+                                        <div className="text-xs text-muted-foreground">{t.requestsConfirmed}/{t.requestsTotal} confirmed{t.requestsProblem ? <span className="text-destructive"> · {t.requestsProblem} problem</span> : null}</div>
                                     </div>
                                 )}
                             </TableCell>
@@ -276,10 +260,10 @@ function SuppliersTab() {
                         <TableCell><div className="font-medium">{s.name}</div><div className="text-xs text-muted-foreground">{s.email}</div></TableCell>
                         <TableCell className="capitalize text-sm">{s.type}</TableCell>
                         <TableCell className="text-sm">{s.city ?? '—'}</TableCell>
-                        <TableCell className="text-right text-sm whitespace-nowrap">{s.totalUnits ? `${s.totalUnits} ${s.unitLabel}${s.totalUnits === 1 ? '' : 's'}` : '—'}</TableCell>
+                        <TableCell className="text-right text-sm whitespace-nowrap">{s.totalUnits ? `${s.totalUnits} ${s.unitLabel}${s.totalUnits === 1 || s.unitLabel.endsWith('s') ? '' : 's'}` : '—'}</TableCell>
                         <TableCell className="text-right text-sm">{s.openRequests ? <Badge variant="outline" className={REQUEST_STATUS_STYLE.held}>{s.openRequests}</Badge> : 0}</TableCell>
                         <TableCell className="text-right text-sm">{s.confirmedRequests}</TableCell>
-                        <TableCell className="text-right text-sm">{s.problemRequests ? <span className="text-red-600 font-medium">{s.problemRequests}</span> : 0}</TableCell>
+                        <TableCell className="text-right text-sm">{s.problemRequests ? <span className="text-destructive font-medium">{s.problemRequests}</span> : 0}</TableCell>
                     </TableRow>
                 )}
             />
@@ -300,9 +284,9 @@ export default function OperationsPage() {
         <SellerGuard>
             <div className="container mx-auto py-8 px-4 max-w-6xl space-y-6">
                 <DashboardCardHeader
-                    title={admin ? "Today's Operations" : 'Needs attention'}
+                    title={admin ? "Today's operations" : 'Needs attention'}
                     description={admin
-                        ? 'A live snapshot across every trip and supplier — the control center for TourBNT staff.'
+                        ? 'Every trip and supplier, as they stand right now.'
                         : 'Hotels, guesthouses, restaurants, guides and transport on your upcoming tours that haven\'t confirmed yet, soonest first. Call them, accept a proposed change, ask again or swap the supplier. The same actions are on each tour\'s itinerary.'}
                     actions={(
                         <Button variant="outline" size="sm" asChild>

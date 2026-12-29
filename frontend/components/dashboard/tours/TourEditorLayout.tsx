@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Card, CardContent, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -56,6 +56,14 @@ export function TourEditorLayout({
         return () => window.removeEventListener('hashchange', handleHashChange);
     }, []);
 
+    // The section strip scrolls sideways on phones: keep the open section in view.
+    const navRef = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        const strip = navRef.current;
+        const tab = strip?.querySelector<HTMLElement>('[data-state="active"]');
+        if (strip && tab) strip.scrollTo({ left: tab.offsetLeft - (strip.clientWidth - tab.clientWidth) / 2 });
+    }, [activeTab]);
+
     // Update URL hash when tab changes
     const handleTabChange = (tabId: string) => {
         setActiveTab(tabId);
@@ -65,25 +73,25 @@ export function TourEditorLayout({
     return (
         <div className="w-full">
             <Tabs value={activeTab} onValueChange={handleTabChange}>
-                <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-8 py-8">
+                <div className="grid grid-cols-1 gap-6 pb-6 lg:grid-cols-[260px_1fr] lg:gap-8">
 
                     {/* Sidebar Navigation */}
-                    <aside className="space-y-6 lg:sticky lg:top-18 lg:self-start lg:h-[calc(100vh-2rem)] lg:overflow-y-auto">
-                        <Card className="border shadow-sm pt-0" >
-                            <CardContent className="p-4">
-                                <TabsList className="flex flex-col h-auto bg-transparent space-y-1 w-full pt-0 pb-0">
+                    <aside className="sticky top-14 z-20 min-w-0 lg:top-18 lg:space-y-6 lg:max-h-[calc(100vh-5rem)] lg:self-start lg:overflow-y-auto">
+                        <Card className="gap-0 border py-0 shadow-sm">
+                            <CardContent className="p-2 lg:p-4">
+                                <TabsList ref={navRef} className="relative flex flex-col h-auto bg-transparent space-y-1 w-full pt-0 pb-0">
                                     {tourEditorTabs.map((tab) => {
                                         const Icon = tab.icon;
                                         return (
                                             <TabsTrigger
                                                 key={tab.id}
                                                 value={tab.id}
-                                                className="w-full justify-start gap-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary hover:bg-primary hover:text-primary-foreground transition-colors"
+                                                className="w-full justify-start gap-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none hover:bg-muted transition-colors"
                                             >
                                                 <Icon className="h-4 w-4 flex-shrink-0" />
                                                 <span className="flex-1 text-left">{tab.title}</span>
                                                 {activeTab === tab.id && (
-                                                    <CheckCircle2 className="h-4 w-4 flex-shrink-0 text-primary" />
+                                                    <CheckCircle2 className="hidden h-4 w-4 flex-shrink-0 text-primary lg:block" />
                                                 )}
                                             </TabsTrigger>
                                         );
@@ -93,7 +101,7 @@ export function TourEditorLayout({
 
                             {/* Save Button in Sidebar Footer */}
                             {onSave && (
-                                <CardFooter className="px-4 py-4 border-t">
+                                <CardFooter className="hidden border-t px-4 py-4 lg:flex">
                                     <Button
                                         onClick={onSave}
                                         className="w-full"
@@ -131,11 +139,21 @@ export function TourEditorLayout({
                     </aside>
 
                     {/* Main Content Area */}
-                    <main className="space-y-6 min-w-0">
+                    <main className="min-w-0">
                         {/* Render tab content - children should be TabsContent components */}
                         {children}
                     </main>
                 </div>
+
+                {/* Phones and tablets: saving stays in reach however long the form is. */}
+                {onSave && (
+                    <div className="sticky bottom-0 z-20 -mx-4 -mb-4 border-t bg-background/95 px-4 py-3 backdrop-blur-sm lg:hidden">
+                        <Button type="button" onClick={onSave} className="h-11 w-full" disabled={isSaving}>
+                            {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                            {isSaving ? 'Saving...' : saveLabel}
+                        </Button>
+                    </div>
+                )}
             </Tabs>
         </div>
     );

@@ -4,22 +4,16 @@ import { Fragment, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { StatusBadge } from '@/components/dashboard/home/HomeShared';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ChevronDown, ChevronRight, History } from 'lucide-react';
 import { LoadingState } from '@/components/dashboard/shared/LoadingState';
 import { EmptyState } from '@/components/dashboard/shared/EmptyState';
 import { ErrorState } from '@/components/dashboard/shared/ErrorState';
-import { listNewsletters, type Newsletter } from '@/lib/api/newsletters';
+import { listNewsletters} from '@/lib/api/newsletters';
 
 export const NEWSLETTERS_KEY = ['newsletters'];
-
-const STATUS: Record<Newsletter['status'], { label: string; variant: 'default' | 'secondary' | 'destructive' | 'outline' }> = {
-    sending: { label: 'Sending', variant: 'outline' },
-    sent: { label: 'Sent', variant: 'default' },
-    failed: { label: 'Failed', variant: 'destructive' },
-};
 
 export function NewsletterHistory() {
     const [openId, setOpenId] = useState<string | null>(null);
@@ -62,7 +56,6 @@ export function NewsletterHistory() {
                             <TableBody>
                                 {data.items.map((n) => {
                                     const open = openId === n.id;
-                                    const s = STATUS[n.status] ?? STATUS.sending;
                                     return (
                                         <Fragment key={n.id}>
                                             <TableRow>
@@ -72,7 +65,7 @@ export function NewsletterHistory() {
                                                     </Button>
                                                 </TableCell>
                                                 <TableCell className="font-medium max-w-xs truncate">{n.subject}</TableCell>
-                                                <TableCell><Badge variant={s.variant}>{s.label}</Badge></TableCell>
+                                                <TableCell><StatusBadge status={n.status} /></TableCell>
                                                 <TableCell className="text-right tabular-nums">{n.sentCount} / {n.recipientCount}</TableCell>
                                                 <TableCell className="text-right tabular-nums">{n.failedCount}</TableCell>
                                                 <TableCell className="text-sm whitespace-nowrap">{format(new Date(n.sentAt ?? n.createdAt), 'MMM dd, yyyy HH:mm')}</TableCell>
