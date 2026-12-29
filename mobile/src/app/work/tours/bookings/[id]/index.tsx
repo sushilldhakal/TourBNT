@@ -19,7 +19,7 @@ import { space } from '@/theme';
 function BookingScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const query = useQuery({ queryKey: ['me', 'work', 'bookings', 'one', id], queryFn: () => Api.getManagedBooking(id) });
-  const { setStatus, payments, busy } = useBookingActions();
+  const { setStatus, payments, asking, busy } = useBookingActions();
   const [paying, setPaying] = useState(false);
   return (
     <QueryView query={query}>
@@ -91,6 +91,7 @@ function BookingScreen() {
             </View>
             {live && <Button kind="danger" title="Cancel booking" busy={busy} onPress={() => void setStatus(b, 'cancelled')} />}
             <ActionSheet open={paying} onClose={() => setPaying(false)} title="Payment" actions={payments(b)} />
+            {asking}
           </Screen>
         );
       }}

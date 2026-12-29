@@ -206,6 +206,7 @@ export interface Message {
 
 export interface AppNotification {
   id: string;
+  type?: string;
   title: string;
   message: string;
   isRead: boolean;

@@ -13,6 +13,7 @@ import { StatCard, StatusBadge } from '@/components/dashboard/home/HomeShared';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -66,9 +67,14 @@ export default function TourBookingsPage() {
         onSuccess: () => { toast({ title: 'Booking updated' }); refresh(); },
         onError: (e: Error) => toast({ title: 'Could not update booking', description: e.message, variant: 'destructive' }),
     });
+    // Part paid needs the amount: the traveller's receipt and the invoice show it.
+    const [part, setPart] = useState<{ b: ManagedBooking; amount: string } | null>(null);
+    const askPart = (b: ManagedBooking) => setPart({ b, amount: b.paidAmount > 0 && b.paidAmount < b.pricing.totalPrice ? String(b.paidAmount) : '' });
+    const partAmount = Number(part?.amount);
+    const partOk = !!part && partAmount > 0 && partAmount < part.b.pricing.totalPrice;
     const paymentMutation = useMutation({
-        mutationFn: ({ b, next }: { b: ManagedBooking; next: PaymentStatus }) =>
-            updatePaymentStatus(b.id, next, next === 'paid' ? b.pricing.totalPrice : next === 'unpaid' ? 0 : undefined),
+        mutationFn: ({ b, next, amount }: { b: ManagedBooking; next: PaymentStatus; amount?: number }) =>
+            updatePaymentStatus(b.id, next, next === 'paid' ? b.pricing.totalPrice : next === 'unpaid' ? 0 : amount),
         onSuccess: () => { toast({ title: 'Payment updated' }); refresh(); },
         onError: (e: Error) => toast({ title: 'Could not update payment', description: e.message, variant: 'destructive' }),
     });
@@ -171,8 +177,8 @@ export default function TourBookingsPage() {
                                                                 </>
                                                             )}
                                                             <DropdownMenuLabel>Payment</DropdownMenuLabel>
-                                                            {(['paid', 'partial', 'unpaid', 'refunded'] as const).filter((p) => p !== b.paymentStatus).map((p) => (
-                                                                <DropdownMenuItem key={p} className="capitalize" onClick={() => paymentMutation.mutate({ b, next: p })}>Mark {p}</DropdownMenuItem>
+                                                            {(['paid', 'partial', 'unpaid', 'refunded'] as const).filter((p) => p !== b.paymentStatus || p === 'partial').map((p) => (
+                                                                <DropdownMenuItem key={p} className="capitalize" onClick={() => (p === 'partial' ? askPart(b) : paymentMutation.mutate({ b, next: p }))}>{p === b.paymentStatus ? 'Change paid amount' : `Mark ${p}`}</DropdownMenuItem>
                                                             ))}
                                                             <DropdownMenuSeparator />
                                                             <DropdownMenuItem asChild><Link href={`/booking/${b.id}/invoice`}>View invoice</Link></DropdownMenuItem>
@@ -194,6 +200,33 @@ export default function TourBookingsPage() {
                         />
                     )}
             </div>
+            <Dialog open={!!part} onOpenChange={(open) => { if (!open) setPart(null); }}>
+                <DialogContent>
+                    {part && (
+                        <form
+                            className="space-y-4"
+                            onSubmit={(e) => {
+                                e.preventDefault();
+                                if (!partOk) return;
+                                paymentMutation.mutate({ b: part.b, next: 'partial', amount: partAmount });
+                                setPart(null);
+                            }}
+                        >
+                            <DialogHeader>
+                                <DialogTitle>Part paid</DialogTitle>
+                                <DialogDescription>
+                                    How much has {part.b.contactName} paid in total? The price is {part.b.pricing.currency} {part.b.pricing.totalPrice}.
+                                </DialogDescription>
+                            </DialogHeader>
+                            <Input type="number" inputMode="decimal" step="0.01" min="0.01" max={part.b.pricing.totalPrice - 0.01} required autoFocus aria-label="Paid so far" value={part.amount} onChange={(e) => setPart({ ...part, amount: e.target.value })} />
+                            <DialogFooter>
+                                <Button type="button" variant="outline" onClick={() => setPart(null)}>Cancel</Button>
+                                <Button type="submit" disabled={!partOk}>Save</Button>
+                            </DialogFooter>
+                        </form>
+                    )}
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }

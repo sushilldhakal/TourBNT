@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
-import { router } from 'expo-router';
+import { type Href, router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { Bell, Building2, FileText, Heart, KeyRound, LayoutDashboard, LogOut, MessageCircle, Newspaper, PenLine, Star, Trash2, UserRound, LifeBuoy } from 'lucide-react-native';
+import { Bell, Briefcase, Building2, FileText, Heart, Hotel, KeyRound, LayoutDashboard, LogOut, MessageCircle, Newspaper, PenLine, Star, Trash2, UserRound, LifeBuoy } from 'lucide-react-native';
 import { useState } from 'react';
 import { View } from 'react-native';
 import * as Api from '@/api';
@@ -67,13 +67,20 @@ export default function Profile() {
       {error && <Notice tone="bad">{error}</Notice>}
       {user && (
         <View>
-          <ListRow icon={MessageCircle} title="Messages" onPress={() => router.push('/messages')} end={messages ? <Pill tone="good" label={`${messages} new`} /> : undefined} />
+          <ListRow icon={MessageCircle} title="Messages" onPress={() => router.push(isStaff(user.roles) ? '/work/message' as Href : '/messages')} end={messages ? <Pill tone="good" label={`${messages} new`} /> : undefined} />
           <ListRow icon={Bell} title="Notifications" onPress={() => router.push('/notifications')} end={unread ? <Pill tone="good" label={`${unread} new`} /> : undefined} />
           <ListRow icon={Star} title="My reviews" onPress={() => router.push('/my-reviews')} />
-          <ListRow icon={PenLine} title="Your details" onPress={() => router.push('/edit-profile')} />
+          <ListRow icon={PenLine} title="Your details" onPress={() => router.push(isStaff(user.roles) ? '/work/profile' as Href : '/edit-profile')} />
           <ListRow icon={KeyRound} title="Change password" onPress={() => router.push('/change-password')} />
           {isStaff(user.roles) && <ListRow icon={LayoutDashboard} title="Dashboard" onPress={() => router.push('/dashboard')} />}
           {isStaff(user.roles) && <ListRow icon={Heart} title="Saved tours" onPress={() => router.push('/saved')} />}
+        </View>
+      )}
+      {user && user.roles !== 'admin' && (
+        <View>
+          <SectionTitle title="Work with TourBNT" />
+          {user.roles !== 'seller' && <ListRow icon={Briefcase} title="Sell your tours" text="Apply as a tour operator" onPress={() => router.push('/apply-seller')} />}
+          <ListRow icon={Hotel} title="List your business" text="Hotel, restaurant, guide, transport or advertising" onPress={() => router.push('/apply-partner')} />
         </View>
       )}
       <View>

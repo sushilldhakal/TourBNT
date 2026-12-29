@@ -128,3 +128,20 @@ export function workMenu(role: string | null | undefined, businesses: { type: Bu
     .filter((section) => section.items.length > 0);
 }
 
+
+const BUSINESS_PAGE: Record<string, string> = {
+  [UserRole.HOTEL]: '/work/hotels', [UserRole.GUESTHOUSE]: '/work/hotels', [UserRole.RESTAURANT]: '/work/restaurants',
+  [UserRole.GUIDE]: '/work/guides', [UserRole.TRANSPORT]: '/work/logistics', [UserRole.ADVERTISER]: '/work/advertising',
+};
+
+/** The page a notification is about, or null when there is none for this account. */
+export function notificationPage(type: string | undefined, role: string | null | undefined): string | null {
+  if (!type || !role || !isStaff(role)) return null;
+  if (type.startsWith('destination_')) return canOpen('/work/tours/destination', role) ? '/work/tours/destination' : null;
+  if (type.startsWith('ad_')) return '/work/advertising';
+  const toAuthor = ['itinerary_request_confirmed', 'itinerary_request_declined', 'itinerary_request_expired', 'itinerary_request_countered'].includes(type);
+  if (toAuthor && canOpen('/work/operations', role)) return '/work/operations';
+  // An operator with a business of their own finds it on the dashboard.
+  if (type.startsWith('itinerary_request_') || type.startsWith('business_')) return BUSINESS_PAGE[role] ?? '/dashboard';
+  return null;
+}

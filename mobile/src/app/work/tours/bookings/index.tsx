@@ -28,30 +28,33 @@ function Bookings() {
   const number = (key: string) => (key === 'all' ? sum((r) => r.count) : rows.find((r) => r._id === key)?.count ?? 0);
   const filters = { status, paymentStatus, q };
   return (
-    <PagedList
-      queryKey={['me', 'work', 'bookings', 'list', filters]}
-      load={(page, signal) => Api.getBookings(page, filters, signal)}
-      gap={space.m}
-      header={() => (
-        <View style={{ gap: space.m }}>
-          {!!stats.data && (
-            <Stats
-              items={[
-                { label: 'Total bookings', value: count(number('all')) },
-                { label: 'To confirm', value: count(number('pending')), tone: number('pending') ? 'warn' : 'calm', onPress: () => setStatus('pending') },
-                { label: 'Booked revenue', value: money(Math.round(sum((r) => (r._id === 'cancelled' ? 0 : r.totalRevenue)))) },
-                { label: 'Collected', value: money(Math.round(sum((r) => r.paidRevenue))) },
-              ]}
-            />
-          )}
-          <SearchField value={search} onChange={setSearch} placeholder="Reference, traveller or tour" />
-          <Filters options={STATUSES.map(([value, label]) => ({ value: value as string, label: stats.data ? `${label} ${count(number(value))}` : label }))} value={status} onChange={setStatus} />
-          <Select label="Payment" options={PAYMENTS} value={paymentStatus} onChange={setPaymentStatus} />
-        </View>
-      )}
-      render={(b) => <BookingCard booking={b} actions={actions.all(b)} />}
-      empty={<Empty icon={CalendarCheck} title="No bookings found" text="Try another status, payment or search." />}
-    />
+    <>
+      <PagedList
+        queryKey={['me', 'work', 'bookings', 'list', filters]}
+        load={(page, signal) => Api.getBookings(page, filters, signal)}
+        gap={space.m}
+        header={() => (
+          <View style={{ gap: space.m }}>
+            {!!stats.data && (
+              <Stats
+                items={[
+                  { label: 'Total bookings', value: count(number('all')) },
+                  { label: 'To confirm', value: count(number('pending')), tone: number('pending') ? 'warn' : 'calm', onPress: () => setStatus('pending') },
+                  { label: 'Booked revenue', value: money(Math.round(sum((r) => (r._id === 'cancelled' ? 0 : r.totalRevenue)))) },
+                  { label: 'Collected', value: money(Math.round(sum((r) => r.paidRevenue))) },
+                ]}
+              />
+            )}
+            <SearchField value={search} onChange={setSearch} placeholder="Reference, traveller or tour" />
+            <Filters options={STATUSES.map(([value, label]) => ({ value: value as string, label: stats.data ? `${label} ${count(number(value))}` : label }))} value={status} onChange={setStatus} />
+            <Select label="Payment" options={PAYMENTS} value={paymentStatus} onChange={setPaymentStatus} />
+          </View>
+        )}
+        render={(b) => <BookingCard booking={b} actions={actions.all(b)} />}
+        empty={<Empty icon={CalendarCheck} title="No bookings found" text="Try another status, payment or search." />}
+      />
+      {actions.asking}
+    </>
   );
 }
 
