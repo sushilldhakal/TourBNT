@@ -397,7 +397,8 @@ function buildTourFormData(values: TourEditorValues, original: TourEditorValues 
             pricingOptionsEnabled: p.pricingOptionsEnabled,
             paymentOptions: p.paymentOptions,
             discount: toApiDiscount(p.discount),
-            ...(p.priceLockDate ? { priceLockDate: storedDay(p.priceLockDate) } : {}),
+            // null takes the date away; leaving it out would keep the old one.
+            priceLockDate: storedDay(p.priceLockDate) ?? null,
         }));
         formData.append('price', String(Number(p.price) || 0));
         formData.append('minSize', String(Number(p.minSize) || 1));
