@@ -1,4 +1,4 @@
-//! API keys that sellers save, encrypted in the database. Same format as `server/src/utils/encryption.ts`:
+//! API keys that sellers save, encrypted in the database:
 //! `<iv as hex>:<AES-256-CBC as base64>`.
 
 use aes::Aes256;

@@ -5,22 +5,17 @@
     "private": true,
     "workspaces": [
         "shared",
-        "frontend",
-        "server"
+        "frontend"
     ],
     "scripts": {
         "build:frontend": "npm run build --prefix frontend",
         "build": "npm run build:frontend",
-        "dev:server": "node --env-file=server/.env scripts/dev-api.mjs",
+        "dev:server": "cd server-rs && RUST_API_PORT=${PORT:-8000} cargo run",
         "dev:frontend": "npm run dev --prefix frontend",
         "dev": "concurrently \"npm run dev:server\" \"npm run dev:frontend\"",
         "dev:server:lan": "RUST_API_HOST=0.0.0.0 FRONTEND_DOMAIN=\"http://$(ipconfig getifaddr en0):3000,http://localhost:3000,http://localhost:8000\" npm run dev:server",
         "dev:frontend:lan": "NEXT_PUBLIC_BACKEND_URL=\"http://$(ipconfig getifaddr en0):8000\" npm run dev --prefix frontend -- -H 0.0.0.0",
-        "dev:lan": "concurrently \"npm run dev:server:lan\" \"npm run dev:frontend:lan\"",
-        "db:generate": "npm run db:generate --prefix server",
-        "db:migrate": "npm run db:migrate --prefix server",
-        "db:push": "npm run db:push --prefix server",
-        "db:studio": "npm run db:studio --prefix server"
+        "dev:lan": "concurrently \"npm run dev:server:lan\" \"npm run dev:frontend:lan\""
     },
     "engines": {
         "node": ">=22.22.0",
@@ -32,17 +27,11 @@
         "travel",
         "nextjs",
         "rust",
-        "postgres",
-        "drizzle"
+        "postgres"
     ],
     "author": "TourBNT Team",
     "license": "MIT",
     "devDependencies": {
-        "concurrently": "^8.2.2",
-        "drizzle-orm": "^0.45.3"
-    },
-    "dependencies": {
-        "@neon/config": "^1.8.2",
-        "@neon/env": "^1.4.7"
+        "concurrently": "^8.2.2"
     }
 }

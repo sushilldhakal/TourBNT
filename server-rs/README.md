@@ -1,17 +1,18 @@
 # TourBNT API in Rust
 
 The only TourBNT API. It replaced the Node one, whose code was removed in December 2026 and is in git history before
-that. `server/` keeps the database schema, the migrations and the admin scripts.
+that. No part of it needs Node.
 
-To run it for development: `npm run dev:server` in the project's root, with the settings in `server/.env`.
+To run it for development: `npm run dev:server` in the project's root, with the settings in `server-rs/.env`.
 
 ## Run it in Dokploy
 
 1. Put the production settings in `/etc/dokploy/tourbnt-api.env` on the server (owner root, mode 600).
 2. Create a service of type **Docker Compose** from this repository; the file is `docker-compose.yml`.
-3. Deploy. Database migrations run first; if they fail, the log says `MIGRATIONS FAILED` and the API still starts.
+3. Deploy. Missing database migrations run as the API starts; if one fails, the log says `MIGRATIONS FAILED` and the
+   API still starts.
 
-A push to `main` that changes `server-rs`, `server/drizzle`, `docker-compose.yml` or `Dockerfile` deploys it again,
+A push to `main` that changes `server-rs` or `docker-compose.yml` deploys it again,
 through a GitHub webhook.
 
 It listens on `127.0.0.1:8002`. nginx sends `tourbnt.com/api/` and `/api-docs` there. An older copy of
@@ -20,9 +21,17 @@ this server on 8001 answers only while Dokploy restarts the new one. The website
 Don't publish the API's port. It believes the visitor address that the proxy sends, and a request without
 one counts as the website's own server and has no rate limit.
 
+## Database
+
+Postgres, through SQLx. To change the tables, add the next numbered SQL file to `migrations/`. Never edit a file that
+has run: the server refuses to go on. A database that Drizzle set up before December 2026 is recognised, and nothing
+that already ran is run again.
+
+An admin account: `ADMIN_EMAIL=... ADMIN_PASSWORD=... tourbnt-api create-admin`.
+
 ## Settings
 
-The ones in `server/.env.example`, plus:
+The ones in `.env.example`, plus:
 
 | Name | Default |
 |---|---|
@@ -38,8 +47,8 @@ The ones in `server/.env.example`, plus:
 cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
 ```
 
-`tests/bug-fixes.mjs` checks fixed bugs against a running API (`RUST_URL`) on a throwaway database loaded with
-`tests/seed.sql`.
+`tests/bug_fixes.rs` checks fixed bugs against a running API (`RUST_URL`) on a throwaway database (`RUST_DB`) loaded
+with `tests/seed.sql`: `cargo test --test bug_fixes -- --ignored`, with the API's `JWT_SECRET`.
 
 Not covered: currency rates, Turnstile, a successful Google or Facebook sign-in, a successful answer
 from an AI provider, and Sentry.

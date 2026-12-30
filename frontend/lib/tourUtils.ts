@@ -5,7 +5,7 @@ import type { Departure, PricingOption, TourDates } from '@/types/types';
 // ---------------------------------------------------------------------------
 // Booking pricing preview
 // ---------------------------------------------------------------------------
-// Mirrors server/src/api/bookings/utils/pricingCalculator.ts so the price a
+// Mirrors server-rs/src/pricing.rs so the price a
 // traveler sees while booking matches what the server actually charges (the
 // server always recomputes this authoritatively — this is display-only).
 

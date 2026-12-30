@@ -67,9 +67,8 @@ frontend/docs/
 /frontend/.next/
 /frontend/out/
 
-# Server build
-/server/dist/
-/server/build/
+# What is left on disk of the old Node server
+/server/
 
 # Production builds
 /build
