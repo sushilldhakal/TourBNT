@@ -97,7 +97,7 @@ export function OpenDatesTab({ businessPartnerId }: { businessPartnerId: string 
 
     if (isLoading) return <p className="text-sm text-muted-foreground">Loading open dates...</p>;
     if (!slots || slots.length === 0) {
-        return <Card><CardContent className="py-8 text-center text-muted-foreground">No open dates you are free for right now.</CardContent></Card>;
+        return <Card><CardContent className="py-8 text-center text-muted-foreground">No open dates you are free for right now. Dates show here once an operator leaves a day open and you have room: check the numbers on the Capacity tab.</CardContent></Card>;
     }
 
     return (

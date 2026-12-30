@@ -79,10 +79,7 @@ enum Diary {
     /// A guide's hours: day, start and end. Without both times it is the whole day.
     Hours(Vec<(String, String, String)>),
     /// What anyone else has left per day.
-    Units {
-        left: HashMap<String, i64>,
-        usual: i64,
-    },
+    Units(HashMap<String, i64>),
 }
 
 impl Diary {
@@ -98,32 +95,20 @@ impl Diary {
             let query = sqlx::query_as(AssertSqlSafe(sql)).bind(id).bind(days);
             return Ok(Self::Hours(query.fetch_all(&app.db).await?));
         }
-        let usual: Option<i32> = sqlx::query_scalar(
-            "select default_daily_capacity from business_partner_capacity where business_partner_id = $1",
-        )
-        .bind(id)
-        .fetch_optional(&app.db)
-        .await?;
-        let usual = i64::from(usual.unwrap_or(0));
+        let room = suppliers::room_on("d");
         let sql = format!(
-            "select d::text, (coalesce((select capacity from business_partner_capacity_overrides where business_partner_id = $1 and date = d), $3) \
+            "select d::text, ({room} \
                - coalesce((select sum({TAKEN}) from itinerary_partner_requests where business_partner_id = $1 and service_date = d and status in {LIVE}), 0))::int8 \
              from unnest($2::date[]) d"
         );
-        let query = sqlx::query_as(AssertSqlSafe(sql))
-            .bind(id)
-            .bind(days)
-            .bind(usual);
+        let query = sqlx::query_as(AssertSqlSafe(sql)).bind(id).bind(days);
         let left: Vec<(String, i64)> = query.fetch_all(&app.db).await?;
-        Ok(Self::Units {
-            left: left.into_iter().collect(),
-            usual,
-        })
+        Ok(Self::Units(left.into_iter().collect()))
     }
 
     fn is_free(&self, slot: &Slot) -> bool {
         match self {
-            Self::Units { left, usual } => *left.get(&slot.day).unwrap_or(usual) > 0,
+            Self::Units(left) => left.get(&slot.day).is_some_and(|left| *left > 0),
             Self::Hours(busy) => {
                 !busy
                     .iter()

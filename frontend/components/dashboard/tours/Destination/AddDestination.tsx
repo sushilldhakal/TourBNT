@@ -78,7 +78,7 @@ const AddDestination = ({ onDestinationAdded }: AddDestinationProps) => {
         onError: (error) => {
             toast({
                 title: "Failed to add destination",
-                description: "There was an error adding the destination.",
+                description: error.message,
                 variant: "destructive",
             });
             console.error(error);
@@ -99,6 +99,10 @@ const AddDestination = ({ onDestinationAdded }: AddDestinationProps) => {
 
     // Handle form submission
     const onSubmit = async (values: DestinationFormData) => {
+        if (!position) {
+            toast({ title: 'Place the pin on the map', description: 'Search for the place or click the map. Tour route maps need its position.', variant: 'destructive' });
+            return;
+        }
         const formData = new FormData();
         formData.append('name', values.name);
         formData.append('description', values.description);
@@ -109,12 +113,10 @@ const AddDestination = ({ onDestinationAdded }: AddDestinationProps) => {
         formData.append('region', values.region);
         formData.append('city', values.city);
         formData.append('popularity', values.popularity.toString());
-        if (position) {
-            formData.append('latitude', String(position.latitude));
-            formData.append('longitude', String(position.longitude));
-        }
+        formData.append('latitude', String(position.latitude));
+        formData.append('longitude', String(position.longitude));
         values.featuredTours.forEach((id) => formData.append('featuredTours[]', id));
-        await destinationMutation.mutateAsync(formData);
+        destinationMutation.mutate(formData);
     };
 
     // Handle image selection from gallery
@@ -319,7 +321,7 @@ const AddDestination = ({ onDestinationAdded }: AddDestinationProps) => {
 
                                     {/* Map position */}
                                     <div className="space-y-2">
-                                        <FormLabel className="text-sm font-medium">Location on the map</FormLabel>
+                                        <FormLabel className="text-sm font-medium">Location on the map *</FormLabel>
                                         <LocationPicker value={position} onChange={setPosition} />
                                     </div>
 

@@ -10,10 +10,10 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { StatusPill } from '@/components/common/StatusPill';
 import { StatusBadge } from '@/components/dashboard/home/HomeShared';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { toast } from '@/components/ui/use-toast';
 import { DashboardCardHeader } from '@/components/dashboard/layout/CardHeader';
 import type { LucideIcon } from 'lucide-react';
@@ -48,7 +48,7 @@ import { createAvailabilityBlock, deleteAvailabilityBlock } from '@/lib/api/avai
 import { useMyBusinessPartners, useMyCapacity, useCapacityOverrides, useMyItineraryRequests, useUnitTypes, useUnitTypeInventory, useAvailabilityBlocks } from '@/lib/queries';
 import { queryKeys } from '@/lib/queries/queryKeys';
 import type { DestinationTypes } from '@/types/types';
-import AddDestination from '@/components/dashboard/tours/Destination/AddDestination';
+import { SuggestDestinationDialog } from '@/components/dashboard/tours/Destination/SuggestDestinationDialog';
 import { addIsoDays, localIsoDate } from '@tourbnt/shared';
 
 const ADD_DESTINATION = '__add_destination__';
@@ -132,7 +132,7 @@ export function BusinessTypeDashboard({ types, title, description, showLogistics
             {business.approvalStatus === 'rejected' && business.rejectionReason && (
                 <Card className="border-destructive">
                     <CardContent className="py-4 text-sm">
-                        <span className="font-medium">Rejection reason:</span> {business.rejectionReason}
+                        <span className="font-medium">Rejection reason:</span> {business.rejectionReason}. <Link href="/dashboard/profile" className="text-primary underline">Correct your profile</Link> and save it to send it in again.
                     </CardContent>
                 </Card>
             )}
@@ -209,7 +209,13 @@ export function BusinessProfileSection() {
         <div className="space-y-4">
             {businesses.map((b) => (
                 <div key={b.id} className="space-y-2">
-                    <h2 className="text-lg font-semibold">{b.name}</h2>
+                    <div className="flex flex-wrap items-center gap-3">
+                        <h2 className="text-lg font-semibold">{b.name}</h2>
+                        <StatusPill status={b.approvalStatus} label={STATUS_LABEL[b.approvalStatus]} />
+                    </div>
+                    {b.approvalStatus === 'rejected' && (
+                        <p className="text-sm text-red-800 dark:text-red-300">{b.rejectionReason ? `Not approved: ${b.rejectionReason}. ` : 'Not approved. '}Correct the details and save to send it in again.</p>
+                    )}
                     <ProfileTab business={b} />
                 </div>
             ))}
@@ -251,8 +257,9 @@ function ProfileTab({ business }: { business: BusinessPartner }) {
         },
         staleTime: 5 * 60 * 1000,
     });
-    const destinations = createdDestination && !approvedDestinations.some((d) => String(d._id) === createdDestination._id)
-        ? [...approvedDestinations, createdDestination as unknown as DestinationTypes]
+    const waiting = createdDestination ?? (business.destinationId ? { _id: business.destinationId, name: 'Your place (being checked)' } : null);
+    const destinations = waiting && !approvedDestinations.some((d) => String(d._id) === waiting._id)
+        ? [...approvedDestinations, waiting as unknown as DestinationTypes]
         : approvedDestinations;
 
     const mutation = useMutation({
@@ -264,7 +271,7 @@ function ProfileTab({ business }: { business: BusinessPartner }) {
             return saved;
         },
         onSuccess: () => {
-            toast({ title: 'Profile updated' });
+            toast({ title: business.approvalStatus === 'rejected' ? 'Sent in again for review' : 'Profile updated' });
             queryClient.invalidateQueries({ queryKey: ['business-partners', 'mine'] });
         },
         onError: (error: Error) => toast({ title: 'Update failed', description: error.message, variant: 'destructive' }),
@@ -326,7 +333,7 @@ function ProfileTab({ business }: { business: BusinessPartner }) {
                                 setDestinationId(v);
                             }}
                         >
-                            <SelectTrigger className="w-full">
+                            <SelectTrigger className="w-full" aria-label={multiDestination ? 'Home destination' : 'Location'}>
                                 <SelectValue placeholder="Where are you based?" />
                             </SelectTrigger>
                             <SelectContent className="z-[9999]">
@@ -410,23 +417,14 @@ function ProfileTab({ business }: { business: BusinessPartner }) {
                 </form>
             </CardContent>
 
-            <Dialog open={addDestinationOpen} onOpenChange={setAddDestinationOpen}>
-                <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-                    <DialogHeader>
-                        <DialogTitle>Add destination</DialogTitle>
-                    </DialogHeader>
-                    <AddDestination
-                        onDestinationAdded={(created) => {
-                            setAddDestinationOpen(false);
-                            const id = created && typeof created === 'object' ? ((created as { _id?: string; id?: string })._id || (created as { _id?: string; id?: string }).id) : undefined;
-                            if (id) {
-                                setDestinationId(id);
-                                setCreatedDestination({ _id: id, name: String((created as { name?: string }).name ?? 'New destination') });
-                            }
-                        }}
-                    />
-                </DialogContent>
-            </Dialog>
+            <SuggestDestinationDialog
+                open={addDestinationOpen}
+                onOpenChange={setAddDestinationOpen}
+                onAdded={(place) => {
+                    setDestinationId(place.id);
+                    setCreatedDestination({ _id: place.id, name: place.name });
+                }}
+            />
         </Card>
     );
 }
@@ -765,7 +763,7 @@ function CapacityTab({ businessPartnerId, businessType }: { businessPartnerId: s
                         {isGuide
                             ? 'The most tourists you can personally guide in one engagement. Checked in addition to the time-window availability above — leave at 0 for no limit.'
                             : unitTypeCopy
-                                ? `Fallback capacity for any day a seller links you without picking one of your ${unitTypeCopy.itemNounPlural} above.`
+                                ? `Fallback capacity for any day a seller links you without picking one of your ${unitTypeCopy.itemNounPlural} above. At 0, all of them together count.`
                                 : `How many ${unitLabel || 'units'} you can typically offer per day. Sellers see this as how much room they have to work with when planning an itinerary.`}
                     </p>
                     <div className="flex items-end gap-4 max-w-md">

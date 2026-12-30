@@ -6,12 +6,14 @@ import { PageBanner, PageBody } from '@/components/layout/PageBanner';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Button } from '@/components/ui/button';
 import { useRouter } from 'next/navigation';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from '@/components/ui/use-toast';
 import { applyAsBusinessPartner, BusinessPartnerType } from '@/lib/api/businessPartners';
 import { getApprovedDestinations } from '@/lib/api/globalApi';
 import { listFrom } from '@/lib/api/apiClient';
+import { queryKeys } from '@/lib/queries/queryKeys';
 import { useAuth } from '@/lib/hooks/useAuth';
+import { SuggestDestinationDialog } from '@/components/dashboard/tours/Destination/SuggestDestinationDialog';
 
 const SUBTITLE = 'Guides, hotels, guesthouses, restaurants, transport providers and advertisers: get listed, linked in tour itineraries, and reviewed by travelers.';
 
@@ -36,6 +38,7 @@ export default function ApplyPartnerPage() {
     const { isAuthenticated, isHydrated } = useAuth();
 
     const [destinations, setDestinations] = useState<Array<{ id: string; name: string }>>([]);
+    const [addingPlace, setAddingPlace] = useState(false);
     const [type, setType] = useState<BusinessPartnerType | ''>('');
     const [formData, setFormData] = useState({
         name: '', email: '', phone: '', website: '', destinationId: '',
@@ -49,11 +52,13 @@ export default function ApplyPartnerPage() {
             .catch(() => setDestinations([]));
     }, []);
 
+    const queryClient = useQueryClient();
     const mutation = useMutation({
         mutationFn: (fd: FormData) => applyAsBusinessPartner(fd),
         onSuccess: () => {
             toast({ title: 'Application submitted', description: 'Our team will review it and get back to you soon.' });
-            router.push('/');
+            queryClient.invalidateQueries({ queryKey: queryKeys.businessPartners.mine() });
+            router.push('/account?tab=business');
         },
         onError: (error: Error) => {
             toast({ title: 'Submission failed', description: error.message, variant: 'destructive' });
@@ -81,6 +86,10 @@ export default function ApplyPartnerPage() {
         }
         if (!type) {
             toast({ title: 'Select a business type', variant: 'destructive' });
+            return;
+        }
+        if (!formData.destinationId && type !== 'advertiser') {
+            toast({ title: 'Choose your destination', description: 'Tour operators find you by the place you are in.', variant: 'destructive' });
             return;
         }
 
@@ -126,6 +135,7 @@ export default function ApplyPartnerPage() {
                             <button
                                 type="button"
                                 key={pt.value}
+                                aria-pressed={type === pt.value}
                                 onClick={() => setType(pt.value)}
                                 className={`rounded-xl border p-4 text-left transition ${type === pt.value ? 'border-primary ring-2 ring-primary/40 bg-primary/5' : 'border-border hover:border-primary/50'}`}
                             >
@@ -144,14 +154,15 @@ export default function ApplyPartnerPage() {
                                     placeholder="Your business name" />
                             </div>
                             <div>
-                                <label htmlFor="destinationId" className="block text-sm font-medium mb-2">Primary Destination</label>
-                                <select id="destinationId" name="destinationId" value={formData.destinationId} onChange={handleChange}
+                                <label htmlFor="destinationId" className="block text-sm font-medium mb-2">Primary Destination{type === 'advertiser' ? '' : ' *'}</label>
+                                <select id="destinationId" name="destinationId" required={type !== 'advertiser'} value={formData.destinationId} onChange={handleChange}
                                     className="min-h-11 w-full rounded-lg border border-input bg-background px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                                     <option value="">Select destination</option>
                                     {destinations.map((d) => (
                                         <option key={d.id} value={d.id}>{d.name}</option>
                                     ))}
                                 </select>
+                                <button type="button" className="inline-flex min-h-11 items-center text-sm text-primary underline" onClick={() => setAddingPlace(true)}>My place isn&apos;t listed</button>
                             </div>
                         </div>
 
@@ -231,6 +242,14 @@ export default function ApplyPartnerPage() {
                             {mutation.isPending ? 'Submitting...' : 'Submit Application'}
                         </Button>
                     </form>
+                    <SuggestDestinationDialog
+                        open={addingPlace}
+                        onOpenChange={setAddingPlace}
+                        onAdded={(place) => {
+                            setDestinations((list) => [...list, place]);
+                            setFormData((prev) => ({ ...prev, destinationId: place.id }));
+                        }}
+                    />
                 </div>
 
                 <div className="mt-8 rounded-xl border bg-secondary/60 p-6">

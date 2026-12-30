@@ -4,12 +4,13 @@ import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { Menu, X, Bell, Search, User, Loader2 } from 'lucide-react';
+import { Menu, X, Search, User, Loader2 } from 'lucide-react';
 import { ModeToggle } from '@/components/ui/ModeToggle';
 import Logo from '@/components/icons/Logo';
 import { useRole } from '@/lib/hooks/useRole';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { ContentContainer } from './PublicLayoutClient';
+import { NotificationBell } from './NotificationBell';
 
 const menuItems = [
     { id: 'home', title: 'Home', url: '/' },
@@ -32,7 +33,7 @@ export function MainHeader({ onSearchToggle }: MainHeaderProps) {
     const headerRef = useRef<HTMLDivElement>(null);
 
     // Use centralized role hook; AuthBootstrap (in root layout) fetches /users/me on public routes so header shows correct state after 404 or full load
-    const { isAuthenticated, isHydrated, canAccessDashboard: userCanAccessDashboard } = useRole();
+    const { isAuthenticated, isHydrated, userId, isAdminOrSeller, canAccessDashboard: userCanAccessDashboard } = useRole();
     const { logout } = useAuth();
 
     useEffect(() => {
@@ -145,13 +146,7 @@ export function MainHeader({ onSearchToggle }: MainHeaderProps) {
                             {isHydrated && isAuthenticated ? (
                                 <>
                                     {/* Notifications */}
-                                    <button
-                                        type="button"
-                                        className="ml-3 relative rounded-full bg-primary/20 p-1 text-muted-foreground hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-secondary"
-                                    >
-                                        <span className="sr-only">View notifications</span>
-                                        <Bell className="h-6 w-6" />
-                                    </button>
+                                    <NotificationBell userId={userId} />
 
                                     {/* User Menu */}
                                     <div className="relative ml-3">
@@ -223,13 +218,15 @@ export function MainHeader({ onSearchToggle }: MainHeaderProps) {
                                                 >
                                                     My Enquiries
                                                 </Link>
-                                                <Link
-                                                    href="/settings"
-                                                    className="block px-4 py-2 text-sm hover:bg-accent hover:text-accent-foreground"
-                                                    onClick={() => setShowUserMenu(false)}
-                                                >
-                                                    Settings
-                                                </Link>
+                                                {isAdminOrSeller && (
+                                                    <Link
+                                                        href="/dashboard/settings"
+                                                        className="block px-4 py-2 text-sm hover:bg-accent hover:text-accent-foreground"
+                                                        onClick={() => setShowUserMenu(false)}
+                                                    >
+                                                        Settings
+                                                    </Link>
+                                                )}
                                                 <button
                                                     onClick={handleLogout}
                                                     className="block w-full text-left px-4 py-2 text-sm hover:bg-accent hover:text-accent-foreground"

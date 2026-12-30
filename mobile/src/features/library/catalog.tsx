@@ -239,7 +239,7 @@ function CatalogForm({ kind, admin, entry }: { kind: Library.CatalogKind; admin:
   const set = (change: Partial<typeof form>) => setForm((f) => ({ ...f, ...change }));
   const again = needsReason(entry?.approvalStatus, admin);
   const tooLong = !place && form.description.length > MAX_CATEGORY_TEXT;
-  const missing = !form.name.trim() ? 'Fill in the name.' : !toPlainText(form.description).trim() ? 'Write a description.' : place && !form.country.trim() ? 'Fill in the country.'
+  const missing = !form.name.trim() ? 'Fill in the name.' : !toPlainText(form.description).trim() ? 'Write a description.' : place && !form.country.trim() ? 'Fill in the country.' : place && (form.latitude == null || form.longitude == null) ? 'Put a pin on the map.'
     : tooLong ? 'Shorten the description.' : again && reason.trim().length < MIN_REASON ? `Say why, in at least ${MIN_REASON} characters.` : null;
   const save = useMutation({
     mutationFn: () => {

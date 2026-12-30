@@ -107,6 +107,9 @@ async fn fixed_bugs_stay_fixed() {
     replaced_supplier(&site).await;
     destinations(&site).await;
     renamed_business(&site).await;
+    applying(&site).await;
+    rooms_without_a_daily_capacity(&site).await;
+    guide_without_hours(&site).await;
 }
 
 async fn payout_of_an_unpayable_booking(site: &Site) {
@@ -326,7 +329,7 @@ async fn replaced_supplier(site: &Site) {
 
 async fn destinations(site: &Site) {
     site.run(format!(
-        "insert into global_destinations (id, name, description, country, created_by, is_approved, is_active, approval_status) values ('fix-place', 'Fix place', 'Text', 'Nepal', '{SELLER}', true, true, 'approved')"
+        "insert into global_destinations (id, name, description, country, created_by, is_approved, is_active, approval_status, latitude, longitude) values ('fix-place', 'Fix place', 'Text', 'Nepal', '{SELLER}', true, true, 'approved', 27.7, 85.3)"
     ))
     .await;
     let path = "/global/destinations/fix-place";
@@ -358,4 +361,100 @@ async fn renamed_business(site: &Site) {
     let body = json!({ "itinerary": tour["itinerary"] });
     assert_eq!(site.patch(SELLER, "/tours/cmp-trip", body).await.0, 200);
     assert_eq!(site.read(asked).await, before);
+}
+
+/// A new destination needs its position, a business needs a destination, and a rejected business can try again.
+async fn applying(site: &Site) {
+    let submit = async |extra: Value| {
+        let mut body = json!({ "name": "New place", "description": "Text", "country": "Nepal" });
+        for (name, value) in extra.as_object().expect("fields") {
+            body[name] = value.clone();
+        }
+        site.call(BUYER, Method::POST, "/global/destinations/submit", body)
+            .await
+    };
+    assert_eq!(submit(json!({})).await.0, 400, "no position");
+    let half = json!({ "latitude": 28.1 });
+    assert_eq!(submit(half).await.0, 400, "half a position");
+    let (status, place) = submit(json!({ "latitude": 28.1, "longitude": 84.2 })).await;
+    assert_eq!(status, 201, "{place}");
+    let place = &place["data"]["id"];
+    let unplaced =
+        sqlx::raw_sql("update global_destinations set latitude = null where id = 'cmp-dest'");
+    assert!(unplaced.execute(&site.db).await.is_err());
+
+    let apply = async |kind: &str, place: &Value| {
+        let body = json!({ "type": kind, "name": format!("Fix {kind}"), "destinationId": place });
+        let path = "/business-partners";
+        site.call(BUYER, Method::POST, path, body).await
+    };
+    for kind in ["guide", "hotel", "guesthouse", "restaurant", "transport"] {
+        assert_eq!(apply(kind, &Value::Null).await.0, 400, "{kind} nowhere");
+        assert_eq!(apply(kind, &json!("gone")).await.0, 400, "{kind} unknown");
+        assert_eq!(apply(kind, place).await.0, 201, "{kind}");
+    }
+    assert_eq!(apply("advertiser", &Value::Null).await.0, 201);
+
+    let id = site
+        .read("select id from business_partners where name = 'Fix hotel'")
+        .await;
+    let path = format!("/business-partners/{}", id[0]);
+    let state = format!(
+        "select approval_status::text, rejection_reason from business_partners where id = '{}'",
+        id[0]
+    );
+    let reason = json!({ "reason": "No phone" });
+    let (status, _) = site.patch(ADMIN, &format!("{path}/reject"), reason).await;
+    assert_eq!(status, 200);
+    assert_eq!(site.read(&state).await, ["rejected|No phone"]);
+    let phone = json!({ "phone": "9800000000" });
+    assert_eq!(site.patch(BUYER, &path, phone).await.0, 200);
+    assert_eq!(site.read(&state).await, ["pending|"]);
+}
+
+/// A hotel that lists its rooms but no daily number still has room, less what is blocked.
+async fn rooms_without_a_daily_capacity(site: &Site) {
+    site.run(format!(
+        "insert into business_partners (id, owner_id, type, name, slug, is_approved, approval_status) values ('fix-hotel', '{OTHER}', 'hotel', 'Rooms', 'fix-rooms', true, 'approved');
+         insert into business_partner_unit_types (id, business_partner_id, name, total_units) values ('fix-unit', 'fix-hotel', 'Deluxe', 5), ('fix-unit-2', 'fix-hotel', 'Twin', 4);
+         insert into business_partner_unit_type_blocks (id, unit_type_id, date, channel, blocked_count) values ('fix-block', 'fix-unit', '2027-06-01', 'direct', 2);
+         insert into business_partner_capacity_overrides (id, business_partner_id, date, capacity) values ('fix-over', 'fix-hotel', '2027-06-02', 0);"
+    ))
+    .await;
+    for (day, expected) in [("2027-06-01", 7), ("2027-06-02", 0), ("2027-06-03", 9)] {
+        let path = format!("/business-partners/fix-hotel/capacity/available?date={day}");
+        let (_, reply) = site.get(OTHER, &path).await;
+        assert_eq!(
+            reply["data"]["available"],
+            json!(expected),
+            "{day}: {reply}"
+        );
+    }
+    site.run(
+        "insert into tour_itinerary_partners (id, tour_id, day_id, role, name, open_for_all) \
+           select 'fix-open', tour_id, day_id, 'accommodation', 'Open', true from tour_itinerary_partners where id = 'cmp-link-stay'",
+    )
+    .await;
+    let (status, open) = site
+        .get(OTHER, "/business-partners/fix-hotel/open-slots")
+        .await;
+    let open = open["data"].as_array().expect("dates");
+    let offered = open.iter().any(|slot| slot["linkId"] == "fix-open");
+    assert!(status == 200 && offered, "{open:?}");
+}
+
+/// Without hours the guide is asked for the whole day, which only fits on an empty one.
+async fn guide_without_hours(site: &Site) {
+    site.run(
+        "insert into itinerary_partner_requests (id, tour_id, tour_itinerary_partner_id, business_partner_id, role, service_date, headcount, units_requested, status, respond_by_at)
+           select 'fix-day-' || n, tour_id, id, 'fix-guide-2', 'guide', current_date + 50, 2, 1, 'pending', now() + interval '1 day' from tour_itinerary_partners, generate_series(1, 2) n where id = 'cmp-link-stay'",
+    )
+    .await;
+    for (ask, expected) in [("fix-day-1", 200), ("fix-day-2", 400)] {
+        let path = format!("/business-partners/fix-guide-2/requests/{ask}");
+        let (status, reply) = site
+            .patch(OTHER, &path, json!({ "action": "confirm", "units": 1 }))
+            .await;
+        assert_eq!(status, expected, "{ask}: {reply}");
+    }
 }

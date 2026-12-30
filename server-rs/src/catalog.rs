@@ -835,6 +835,13 @@ fn incomplete(errors: &[Value]) -> ApiError {
     ApiError::Ready(Box::new(reply::value(StatusCode::BAD_REQUEST, &body)))
 }
 
+/// Route maps, nearby ads and supplier areas all need to know where a destination is.
+fn no_position() -> ApiError {
+    let message = "Place the destination's pin on the map";
+    let body = json!({ "success": false, "message": message, "errors": [{ "field": "coordinates", "message": message }] });
+    ApiError::Ready(Box::new(reply::value(StatusCode::BAD_REQUEST, &body)))
+}
+
 async fn new_destination(user: &User, req: &Req) -> Result<Value, ApiError> {
     let position = coordinates(req)?;
     if !NEEDED.iter().all(|name| is_truthy(req.field(name))) {
@@ -848,10 +855,11 @@ async fn new_destination(user: &User, req: &Req) -> Result<Value, ApiError> {
         );
         return Err(incomplete(&errors));
     }
+    let [latitude, longitude] = position.ok_or_else(no_position)?;
     if same_place(req, None, true).await? {
         return Err(refuse(StatusCode::BAD_REQUEST, SAME_PLACE));
     }
-    let mut fields = json!({ "isActive": false, "createdBy": user.id });
+    let mut fields = json!({ "isActive": false, "createdBy": user.id, "latitude": latitude, "longitude": longitude });
     for name in [
         "name",
         "description",
@@ -866,10 +874,6 @@ async fn new_destination(user: &User, req: &Req) -> Result<Value, ApiError> {
     }
     if !req.field("popularity").is_null() {
         fields["popularity"] = req.field("popularity").clone();
-    }
-    if let Some([latitude, longitude]) = position {
-        fields["latitude"] = latitude.into();
-        fields["longitude"] = longitude.into();
     }
     Ok(db::insert(&req.app.db, "global_destinations", &fields).await?)
 }
@@ -946,6 +950,10 @@ async fn edit_destination(user: User, req: Req) -> Reply {
         .collect();
     if !absent.is_empty() {
         return Err(incomplete(&absent));
+    }
+    // An older app sends no position, which leaves the saved one as it is.
+    if position.is_none() && (current["latitude"].is_null() || current["longitude"].is_null()) {
+        return Err(no_position());
     }
     if same_place(&req, Some(id), false).await? {
         return Err(refuse(StatusCode::BAD_REQUEST, SAME_PLACE));

@@ -258,6 +258,26 @@ async fn free_slug(app: &App, name: &str) -> Result<String, ApiError> {
     Ok(numbered.find(|slug| !taken.contains(slug)).unwrap_or(base))
 }
 
+/// Operators look for suppliers by place, so a business without one is never found. An advertiser
+/// picks the places for each campaign instead.
+async fn check_place(app: &App, kind: &Value, place: &Value) -> Result<(), ApiError> {
+    if !is_truthy(place) {
+        if kind == "advertiser" {
+            return Ok(());
+        }
+        return Err(invalid(
+            "destinationId",
+            "Choose the destination your business is in",
+        ));
+    }
+    let known = "select exists (select 1 from global_destinations where id = $1 and deleted_at is null and approval_status <> 'rejected')";
+    let query = sqlx::query_scalar(known).bind(http::text(place));
+    if query.fetch_one(&app.db).await? {
+        return Ok(());
+    }
+    Err(invalid("destinationId", "Unknown destination"))
+}
+
 async fn apply(user: User, req: Req) -> Reply {
     let papers = uploads(&req)?;
     if !req
@@ -274,6 +294,7 @@ async fn apply(user: User, req: Req) -> Reply {
     if !is_truthy(name) {
         return Err(invalid("name", "name is required"));
     }
+    check_place(&req.app, req.field("type"), req.field("destinationId")).await?;
     let mut fields = json!({
         "ownerId": user.id, "type": req.field("type"), "name": name, "slug": free_slug(&req.app, &http::text(name)).await?,
         "description": req.field("description"), "email": req.field("email"), "phone": req.field("phone"), "website": req.field("website"),
@@ -386,6 +407,10 @@ async fn edit(user: User, req: Req) -> Reply {
         }
     }
     if let Some(place) = req.sent("destinationId") {
+        // The saved place may have been turned down since; the rest can still be edited.
+        if *place != old["destinationId"] {
+            check_place(&req.app, &old["type"], place).await?;
+        }
         fields.insert("destinationId".into(), http::or_null(place));
     }
     if let Some(active) = req.sent("isActive") {
@@ -393,6 +418,19 @@ async fn edit(user: User, req: Req) -> Reply {
         fields.insert("isActive".into(), active.into());
     }
     fields.extend(save_photos(&req, &papers).await?);
+    // Correcting a rejected application sends it in again.
+    if old["approvalStatus"] == "rejected" && !user.is_admin() {
+        fields.insert("approvalStatus".into(), "pending".into());
+        fields.insert("submittedAt".into(), http::now().into());
+        for name in [
+            "rejectionReason",
+            "rejectedBy",
+            "rejectedAt",
+            "approvalHoldReason",
+        ] {
+            fields.insert(name.into(), Value::Null);
+        }
+    }
     let app = &req.app;
     let saved = db::update(&app.db, TABLE, id(&req), &Value::Object(fields)).await?;
     let saved = saved.ok_or(ApiError::NotFound("Business not found"))?;

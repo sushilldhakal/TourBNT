@@ -75,6 +75,11 @@ export function BusinessPartnerPicker({ basePath, role, label, placeholder }: Bu
     const [query, setQuery] = useState(current?.openForAll ? '' : (current?.name || ''));
     const [results, setResults] = useState<BusinessPartner[]>([]);
     const [open, setOpen] = useState(false);
+    const [nearIds, setNearIds] = useState<Set<string>>(new Set());
+    const inputRef = useRef<HTMLInputElement>(null);
+    const latest = useRef(0);
+    const rawPlace = watch('destination') as unknown as string | { id?: string; _id?: string } | null | undefined;
+    const tourPlace = typeof rawPlace === 'string' ? rawPlace : rawPlace?.id ?? rawPlace?._id;
     const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
     // Linking a different partner shows its name in the search box (adjusted while rendering).
@@ -128,22 +133,26 @@ export function BusinessPartnerPicker({ basePath, role, label, placeholder }: Bu
         }
 
         if (debounceRef.current) clearTimeout(debounceRef.current);
-        if (value.trim().length < 2) {
-            setResults([]);
-            setOpen(false);
-            return;
+        debounceRef.current = setTimeout(() => load(value.trim()), 300);
+    };
+
+    /** Every business that fits, those serving the tour's destination first. */
+    const load = async (q: string) => {
+        const search = ++latest.current;
+        const params = { type: ROLE_TO_TYPES[role], q: q || undefined, limit: 100 };
+        try {
+            const [near, all] = await Promise.all([
+                tourPlace ? searchBusinessPartners({ ...params, destinationId: tourPlace }) : null,
+                searchBusinessPartners(params),
+            ]);
+            if (search !== latest.current) return;
+            const merged = [...new Map([...(near?.data ?? []), ...all.data].map((p) => [p.id, p])).values()];
+            setNearIds(new Set(near?.data.map((p) => p.id)));
+            setResults(merged);
+            setOpen(merged.length > 0 && document.activeElement === inputRef.current);
+        } catch {
+            if (search === latest.current) setResults([]);
         }
-        debounceRef.current = setTimeout(async () => {
-            try {
-                const types = ROLE_TO_TYPES[role];
-                const responses = await Promise.all(types.map((type) => searchBusinessPartners({ type, q: value, limit: 5 })));
-                const merged = responses.flatMap((r) => r.data);
-                setResults(merged);
-                setOpen(merged.length > 0);
-            } catch {
-                setResults([]);
-            }
-        }, 300);
     };
 
     const handleSelect = (partner: BusinessPartner) => {
@@ -204,11 +213,13 @@ export function BusinessPartnerPicker({ basePath, role, label, placeholder }: Bu
             </label>
             <div className="relative">
                 <Input
+                    ref={inputRef}
+                    aria-label={label}
                     placeholder={current?.openForAll ? 'Open — applications will come in' : placeholder}
                     value={query}
                     disabled={!!current?.openForAll}
                     onChange={(e) => handleQueryChange(e.target.value)}
-                    onFocus={() => results.length > 0 && setOpen(true)}
+                    onFocus={() => (results.length > 0 ? setOpen(true) : load(''))}
                     onBlur={() => setTimeout(() => setOpen(false), 150)}
                 />
                 {current?.businessPartnerId ? (
@@ -231,7 +242,7 @@ export function BusinessPartnerPicker({ basePath, role, label, placeholder }: Bu
                             className="w-full text-left px-3 py-2 text-sm hover:bg-accent flex items-center justify-between"
                         >
                             <span>{r.name}</span>
-                            <span className="text-xs text-muted-foreground capitalize">{r.type} · ★{r.averageRating.toFixed(1)}</span>
+                            <span className="text-xs text-muted-foreground first-letter:uppercase">{nearIds.has(r.id) ? 'In this destination · ' : ''}{r.type}{r.averageRating > 0 ? ` · ★${r.averageRating.toFixed(1)}` : ''}</span>
                         </button>
                     ))}
                 </div>

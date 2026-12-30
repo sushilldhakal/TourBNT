@@ -45,7 +45,7 @@ function Listing({ p }: { p: PartnerSummary }) {
                     <CardContent className="py-4 text-sm">
                         {p.approvalStatus === 'pending'
                             ? 'Your listing is waiting for admin approval. You will be notified as soon as it is reviewed.'
-                            : `Your application was rejected${p.rejectionReason ? `: ${p.rejectionReason}` : '.'} Update your listing and reapply.`}
+                            : `Your application was rejected${p.rejectionReason ? `: ${p.rejectionReason}` : '.'} Correct your business profile and save it to send it in again.`}
                     </CardContent>
                 </Card>
             )}

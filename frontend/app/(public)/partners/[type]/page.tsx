@@ -11,8 +11,8 @@ export function generateStaticParams() {
 export default async function PartnerDirectoryPage({ params }: { params: Promise<{ type: string }> }) {
     const { type } = await params;
     const state = await pageData((client) => client.fetchQuery({
-        queryKey: ['partners-directory', type, ''],
-        queryFn: () => searchBusinessPartners({ type: type as BusinessPartnerType, q: undefined, limit: 24 }),
+        queryKey: ['partners-directory', type, '', 1],
+        queryFn: () => searchBusinessPartners({ type: type as BusinessPartnerType, q: undefined, page: 1, limit: 24 }),
     }));
     return <LivePage state={state}><PartnerDirectoryClient /></LivePage>;
 }

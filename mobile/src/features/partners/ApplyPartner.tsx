@@ -110,7 +110,7 @@ function Form({ from, defaults, onSent }: { from: BusinessPartner | null; defaul
   const { busy, error, submit } = useSubmit(MINE, SUMMARY);
   const field = (name: keyof typeof form) => ({ value: form[name], onChangeText: (text: string) => setForm({ ...form, [name]: text }) });
 
-  const missing = [!type && 'type of business', !form.name.trim() && 'name', !isEmail(form.email) && 'email', !form.phone.trim() && 'phone', !form.description.trim() && 'description', !agree && 'agreement'].filter(Boolean);
+  const missing = [!type && 'type of business', !form.name.trim() && 'name', !isEmail(form.email) && 'email', !form.phone.trim() && 'phone', !form.description.trim() && 'description', !place && type !== 'advertiser' && 'destination', !agree && 'agreement'].filter(Boolean);
   const send = async () => {
     const done = await submit(async () => {
       const { address, city, country, ...plain } = form;
@@ -139,7 +139,7 @@ function Form({ from, defaults, onSent }: { from: BusinessPartner | null; defaul
       <Select label="Type of business" options={TYPES} value={type} onChange={setType} />
       <Field label="Name of the business" {...field('name')} />
       <Field multiline label="About your business" {...field('description')} placeholder="What do you offer, and what do travellers like about it?" />
-      <PlaceSelect label="Destination (optional)" value={place} onChange={setPlace} />
+      <PlaceSelect canSuggest label={type === 'advertiser' ? 'Destination (optional)' : 'Destination'} value={place} onChange={setPlace} />
 
       <SectionTitle title="Contact" />
       <Field label="Email" {...field('email')} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} />
