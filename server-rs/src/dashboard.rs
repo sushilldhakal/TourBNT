@@ -10,6 +10,7 @@ use crate::{
     db,
     http::{Reply, Req, ok},
     json::str,
+    payouts::PAYABLE,
     reply::ApiError,
 };
 
@@ -42,7 +43,7 @@ async fn summary(user: User, req: Req) -> Reply {
 }
 
 async fn of_admin(app: &App) -> Result<Value, ApiError> {
-    let counts = sqlx::query(
+    let counts = format!(
         "select (select jsonb_build_object('total', count(*), 'sellers', count(*) filter (where role = 'seller'), 'customers', count(*) filter (where role = 'user'), \
              'partners', count(*) filter (where role in ('guide', 'hotel', 'guesthouse', 'restaurant', 'transport', 'advertiser'))) from users) as users, \
            (select jsonb_build_object('total', count(*), 'published', count(*) filter (where tour_status = 'Published'), \
@@ -52,7 +53,8 @@ async fn of_admin(app: &App) -> Result<Value, ApiError> {
              'active', count(*) filter (where campaign_status = 'active' and approval_status = 'approved')) from advertisements) as ads, \
            (select jsonb_build_object('open', count(*) filter (where status in ('pending', 'held', 'countered')), \
              'problems', count(*) filter (where status in ('declined', 'expired'))) from itinerary_partner_requests) as supplier_requests, \
-           (select count(*) from subscribers) as subscribers",
+           (select count(distinct b.seller_id) from bookings b where {PAYABLE}) as payouts_due, \
+           (select count(*) from subscribers) as subscribers"
     );
     let applied = format!(
         "select (select count(*) from users where {APPLIED}) as sellers, (select count(*) from business_partners where approval_status = 'pending') as partners"
@@ -65,7 +67,7 @@ async fn of_admin(app: &App) -> Result<Value, ApiError> {
     let bookings = format!("select {BOOKINGS} from bookings");
     let recent = format!("{RECENT} order by created_at desc limit 5");
     let (mut data, mut applied, bookings, recent, latest) = tokio::try_join!(
-        db::one(&app.db, counts),
+        db::one(&app.db, sqlx::query(AssertSqlSafe(counts))),
         db::one(&app.db, sqlx::query(AssertSqlSafe(applied))),
         db::one(&app.db, sqlx::query(AssertSqlSafe(bookings))),
         db::all(&app.db, sqlx::query(AssertSqlSafe(recent))),

@@ -135,12 +135,13 @@ export function WorkHome({ query }: { query: UseQueryResult<DashboardHomeSummary
         }
         return (
           <>
-            <SectionTitle title={d.pendingApplications.total + d.pendingReviews + d.ads.pending + d.supplierRequests.problems ? 'Needs your attention' : 'All clear for now'} />
+            <SectionTitle title={d.pendingApplications.total + d.pendingReviews + d.ads.pending + d.supplierRequests.problems + (d.payoutsDue ?? 0) ? 'Needs your attention' : 'All clear for now'} />
             <Stats items={[
               { label: 'Applications', value: d.pendingApplications.total, hint: `${d.pendingApplications.sellers} operators, ${d.pendingApplications.partners} businesses`, tone: warnIf(d.pendingApplications.total), onPress: go('/work/users/seller-applications') },
               { label: 'Reviews to check', value: d.pendingReviews, tone: warnIf(d.pendingReviews), onPress: go('/work/tours/reviews') },
               { label: 'Ads to approve', value: d.ads.pending, hint: `${d.ads.active} live`, tone: warnIf(d.ads.pending), onPress: go('/work/ads') },
               { label: 'Supplier problems', value: d.supplierRequests.problems, hint: `${d.supplierRequests.open} requests open`, tone: d.supplierRequests.problems ? 'bad' : 'calm', onPress: go('/work/operations') },
+              { label: 'Operators to pay', value: d.payoutsDue ?? 0, hint: 'Paid trips that are over', tone: warnIf(d.payoutsDue ?? 0), onPress: go('/work/payouts') },
             ]} />
             <SectionTitle title="TourBNT today" />
             <Stats items={[

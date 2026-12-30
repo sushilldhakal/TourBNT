@@ -353,7 +353,10 @@ async fn list(user: User, req: Req) -> Reply {
             .bind(q.clone())
     };
     let rows = format!(
-        "select b.*, {TOUR}, {TRAVELLER} {FROM} where {wanted} order by {column} {direction} limit $6 offset $7"
+        "select b.*, {TOUR}, {TRAVELLER}, {TRIP_OVER} as payout_due, (select name from users where id = b.seller_id) as seller_name, \
+           (select status from payouts where id = b.payout_id) as payout_status \
+         {FROM} where {wanted} order by {column} {direction} limit $6 offset $7",
+        TRIP_OVER = payouts::TRIP_OVER
     );
     let total = format!("select count(*) from bookings b where {wanted}");
     let (rows, total) = tokio::try_join!(
@@ -560,8 +563,9 @@ async fn change_status(
     Ok(booking)
 }
 
+/// Only an admin: TourBNT collects the money, and a paid booking is paid out to its seller.
 async fn set_payment(user: User, req: Req) -> Reply {
-    user.allow(&SELLERS)?;
+    user.allow(&["admin"])?;
     let app = &req.app;
     let status = req.field("paymentStatus");
     if !is_truthy(status) {
@@ -575,7 +579,6 @@ async fn set_payment(user: User, req: Req) -> Reply {
     }
     let old = db::find(&app.db, TABLE, id(&req)).await?;
     let old = old.ok_or(NOT_FOUND)?;
-    may_manage(app, str(&old["tourId"]), &user).await?;
     let mut fields = json!({ "paymentStatus": status });
     let paid = req.field("paidAmount");
     if !paid.is_null() && *paid != "" {

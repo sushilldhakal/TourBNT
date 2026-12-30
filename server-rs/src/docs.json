@@ -4605,7 +4605,7 @@
   "/api/v1/bookings/{bookingId}/payment": {
    "patch": {
     "summary": "Update payment status",
-    "description": "Update the payment status of a booking (admin/seller only)",
+    "description": "Update the payment status of a booking (admin only)",
     "tags": [
      "Bookings"
     ],

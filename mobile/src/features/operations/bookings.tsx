@@ -12,6 +12,7 @@ import { Button, Card, Pill, styles } from '@/components/ui';
 import { type Action, More, StatusPill } from '@/components/work';
 import { confirm, tell } from '@/lib/dialog';
 import { day, money, plural } from '@/lib/format';
+import { useSession } from '@/store/session';
 import { space } from '@/theme';
 import { dayOf } from './logic';
 
@@ -38,6 +39,8 @@ function PartPaid({ booking: { pricing, paidAmount, contactName }, onSave, onClo
 /** What an operator can do with a booking, for the list's menu and the booking's own screen. */
 export function useBookingActions() {
   const client = useQueryClient();
+  // TourBNT collects the money, so only an admin records payments.
+  const admin = useSession().user?.roles === 'admin';
   const [part, setPart] = useState<Booking | null>(null);
   const change = useMutation({
     mutationFn: (work: () => Promise<unknown>) => work(),
@@ -64,7 +67,7 @@ export function useBookingActions() {
   );
 
   const payments = (b: Booking): Action[] =>
-    (['paid', 'partial', 'unpaid', 'refunded'] as const).filter((p) => p !== b.paymentStatus || p === 'partial')
+    (admin ? ['paid', 'partial', 'unpaid', 'refunded'] as const : []).filter((p) => p !== b.paymentStatus || p === 'partial')
       .map((p) => ({ title: p === b.paymentStatus ? 'Change the paid amount' : `Mark as ${PAYMENT_LABEL[p].toLowerCase()}`, icon: Banknote, onPress: () => (p === 'partial' ? setPart(b) : setPayment(b, p)) }));
   const all = (b: Booking): Action[] => [
     // The API refuses to reopen a cancelled booking.
