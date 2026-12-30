@@ -2,23 +2,24 @@
 
 import { formatCalendarDay } from '@/lib/calendarDay';
 import { format } from 'date-fns';
-import { ClipboardCheck, Users, MapPin, CalendarCheck, DollarSign, Star, Megaphone, AlertTriangle } from 'lucide-react';
+import { ClipboardCheck, Users, MapPin, CalendarCheck, DollarSign, Star, Megaphone, AlertTriangle, Banknote } from 'lucide-react';
 import type { AdminHomeSummary } from '@/lib/api/adminLists';
 import { Empty, Section, StatCard, StatusBadge, money, num } from './HomeShared';
 
 export function AdminHome({ data }: { data: AdminHomeSummary }) {
-    const attention = data.pendingApplications.total + data.pendingReviews + data.ads.pending + data.supplierRequests.problems;
+    const attention = data.pendingApplications.total + data.pendingReviews + data.ads.pending + data.supplierRequests.problems + (data.payoutsDue ?? 0);
     return (
         <div className="space-y-6">
             <div>
                 <h3 className="text-lg font-semibold mb-3">Needs your attention {attention === 0 && <span className="text-sm font-normal text-muted-foreground">— all clear</span>}</h3>
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+                <div className="grid grid-cols-2 gap-3 lg:grid-cols-5 lg:gap-4">
                     <StatCard icon={ClipboardCheck} label="Applications to review" value={data.pendingApplications.total} href="/dashboard/users/seller-applications"
                         hint={`${data.pendingApplications.sellers} sellers · ${data.pendingApplications.partners} businesses`} tone={data.pendingApplications.total ? 'warn' : undefined} />
                     <StatCard icon={Star} label="Reviews to moderate" value={data.pendingReviews} href="/dashboard/tours/reviews" tone={data.pendingReviews ? 'warn' : undefined} />
                     <StatCard icon={Megaphone} label="Ads awaiting approval" value={data.ads.pending} href="/dashboard/ads" hint={`${data.ads.active} campaigns live`} tone={data.ads.pending ? 'warn' : undefined} />
                     <StatCard icon={AlertTriangle} label="Supplier problems" value={data.supplierRequests.problems} href="/dashboard/operations"
                         hint={`${data.supplierRequests.open} requests still open`} tone={data.supplierRequests.problems ? 'bad' : undefined} />
+                    <StatCard icon={Banknote} label="Sellers to pay" value={data.payoutsDue ?? 0} href="/dashboard/payouts" hint="Paid trips that are over" tone={data.payoutsDue ? 'warn' : undefined} />
                 </div>
             </div>
 

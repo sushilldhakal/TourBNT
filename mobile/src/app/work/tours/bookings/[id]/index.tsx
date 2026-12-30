@@ -81,7 +81,7 @@ function BookingScreen() {
                 [`Commission${b.commissionRate != null ? ` (${b.commissionRate}%)` : ''}`, b.commissionAmount != null ? money(b.commissionAmount, currency) : null],
                 ['Operator receives', b.sellerEarning != null ? money(b.sellerEarning, currency) : null],
               ]} />
-              <Button kind="soft" title="Change payment status" busy={busy} onPress={() => setPaying(true)} />
+              {payments(b).length > 0 && <Button kind="soft" title="Change payment status" busy={busy} onPress={() => setPaying(true)} />}
             </Card>
 
             <View>

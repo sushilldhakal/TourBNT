@@ -10,11 +10,14 @@ export interface EarningsSummary {
   paidOut: number;
 }
 
+export interface BankDetails { bankName?: string; accountHolderName?: string; accountNumber?: string; branchCode?: string }
+
 export interface Payout {
   id: string;
   sellerId: string;
   sellerName?: string;
   sellerEmail?: string;
+  bankDetails?: BankDetails | null;
   amount: number;
   currency: string;
   bookingCount: number;
@@ -46,6 +49,9 @@ export interface SellerBalance {
   commissionRate: number | null;
   amount: number;
   bookings: number;
+  /** When the oldest of these trips was over. */
+  dueSince?: string;
+  bankDetails?: BankDetails | null;
 }
 
 const get = async <T>(path: string) => (await api.get<Data<T>>(path)).data;

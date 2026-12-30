@@ -21,6 +21,9 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from '@/components/ui/use-toast';
 import { getBookingsPage, type BookingStatRow, type BookingStatus, type ManagedBooking, type PaymentStatus } from '@/lib/api/adminLists';
 import { getBookingStats, updateBookingStatus, updatePaymentStatus } from '@/lib/api/bookings';
+import { NOTHING, payoutState } from '@/lib/payoutState';
+import { useAuth } from '@/lib/hooks/useAuth';
+import { isAdmin } from '@tourbnt/shared';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 
 const STATUS_TABS: Array<{ key: 'all' | BookingStatus; label: string }> = [
@@ -36,6 +39,8 @@ const selectClass = 'h-9 rounded-md border bg-background px-3 text-sm';
 
 export default function TourBookingsPage() {
     const queryClient = useQueryClient();
+    // TourBNT collects the money, so only an admin records payments.
+    const admin = isAdmin(useAuth().user.roles);
     const [status, setStatus] = useState<'all' | BookingStatus>('all');
     const [paymentStatus, setPaymentStatus] = useState('all');
     const [search, setSearch] = useState('');
@@ -87,7 +92,7 @@ export default function TourBookingsPage() {
         <div className="container space-y-5">
             <DashboardCardHeader
                 title="Bookings"
-                description="Every booking made on the tours you can manage"
+                description={admin ? 'Every booking made on the tours you can manage' : 'Every booking made on your tours. TourBNT collects the money and pays you after the trip.'}
             />
 
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -137,6 +142,7 @@ export default function TourBookingsPage() {
                                         <TableHead className="text-right">Total / paid</TableHead>
                                         <TableHead>Status</TableHead>
                                         <TableHead>Payment</TableHead>
+                                        <TableHead>{admin ? 'Seller payout' : 'Your payout'}</TableHead>
                                         <TableHead className="w-px"><span className="sr-only">Actions</span></TableHead>
                                     </TableRow>
                                 </TableHeader>
@@ -161,6 +167,11 @@ export default function TourBookingsPage() {
                                                 <TableCell className="text-right text-sm whitespace-nowrap">{money(b.pricing.totalPrice, b.pricing.currency)}<div className="text-xs text-muted-foreground">{money(b.paidAmount, b.pricing.currency)} paid</div></TableCell>
                                                 <TableCell><StatusBadge status={b.status} /></TableCell>
                                                 <TableCell><StatusBadge status={b.paymentStatus} /></TableCell>
+                                                <TableCell className="whitespace-nowrap text-sm">
+                                                    {admin && b.sellerName && <div className="max-w-44 truncate" title={b.sellerName}>{b.sellerName}</div>}
+                                                    {payoutState(b) !== NOTHING && <div title={`After ${money(b.commissionAmount ?? 0, b.pricing.currency)} commission`}><span className="font-medium">{money(b.sellerEarning ?? 0, b.pricing.currency)}</span>{b.commissionRate != null && <span className="text-xs text-muted-foreground"> after {b.commissionRate}%</span>}</div>}
+                                                    <div className="text-xs text-muted-foreground">{payoutState(b)}</div>
+                                                </TableCell>
                                                 <TableCell className="text-right">
                                                     <DropdownMenu>
                                                         <DropdownMenuTrigger asChild>
@@ -177,11 +188,11 @@ export default function TourBookingsPage() {
                                                                     <DropdownMenuSeparator />
                                                                 </>
                                                             )}
-                                                            <DropdownMenuLabel>Payment</DropdownMenuLabel>
-                                                            {(['paid', 'partial', 'unpaid', 'refunded'] as const).filter((p) => p !== b.paymentStatus || p === 'partial').map((p) => (
+                                                            {admin && <DropdownMenuLabel>Payment</DropdownMenuLabel>}
+                                                            {admin && (['paid', 'partial', 'unpaid', 'refunded'] as const).filter((p) => p !== b.paymentStatus || p === 'partial').map((p) => (
                                                                 <DropdownMenuItem key={p} className="capitalize" onClick={() => (p === 'partial' ? askPart(b) : paymentMutation.mutate({ b, next: p }))}>{p === b.paymentStatus ? 'Change paid amount' : `Mark ${p}`}</DropdownMenuItem>
                                                             ))}
-                                                            <DropdownMenuSeparator />
+                                                            {admin && <DropdownMenuSeparator />}
                                                             <DropdownMenuItem asChild><Link href={`/booking/${b.id}/invoice`}>View invoice</Link></DropdownMenuItem>
                                                         </DropdownMenuContent>
                                                     </DropdownMenu>

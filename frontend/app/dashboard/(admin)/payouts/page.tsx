@@ -18,10 +18,21 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { useToast } from '@/components/ui/use-toast';
 import {
     createPayout, deletePayout, getAllPayouts, getDefaultCommission, getSellerBalances, markPayoutPaid,
-    setDefaultCommission, setSellerCommission, type Payout, type SellerBalance,
+    setDefaultCommission, setSellerCommission, type BankDetails, type Payout, type SellerBalance,
 } from '@/lib/api/payouts';
 
 const usd = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+/** Where to send the money, or a link to fill it in. */
+function BankAccount({ bank, sellerId }: { bank?: BankDetails | null; sellerId: string }) {
+    if (!bank?.accountNumber) return <Link className="tap-area text-sm text-warning underline" href={`/dashboard/users/edit/${sellerId}`}>No account yet, add it</Link>;
+    return (
+        <div className="text-sm">
+            <div className="font-mono select-all">{bank.accountNumber}</div>
+            <div className="text-xs text-muted-foreground">{[bank.accountHolderName, bank.bankName, bank.branchCode && `Branch ${bank.branchCode}`].filter(Boolean).join(' · ')}</div>
+        </div>
+    );
+}
 
 export default function AdminPayoutsPage() {
     const { toast } = useToast();
@@ -91,11 +102,11 @@ export default function AdminPayoutsPage() {
                 <section>
                     <h2 className="text-lg font-semibold mb-3">Ready to pay out</h2>
                     {balances.length === 0 ? (
-                        <EmptyState icon={<Banknote className="h-8 w-8" />} title="Nothing to pay out right now" description="A booking appears here once it is paid in full, confirmed, and its trip finished (a day after departure)." />
+                        <EmptyState icon={<Banknote className="h-8 w-8" />} title="Nothing to pay out right now" description="A booking appears here once it is paid in full, confirmed, and its trip is over." />
                     ) : (
                         <Card><CardContent className="p-0 overflow-x-auto">
                             <Table>
-                                <TableHeader><TableRow><TableHead>Seller</TableHead><TableHead>Commission</TableHead><TableHead>Bookings</TableHead><TableHead className="text-right">Owed</TableHead><TableHead /></TableRow></TableHeader>
+                                <TableHeader><TableRow><TableHead>Seller</TableHead><TableHead>Commission</TableHead><TableHead>Bookings</TableHead><TableHead>Due since</TableHead><TableHead>Send to</TableHead><TableHead className="text-right">Owed</TableHead><TableHead /></TableRow></TableHeader>
                                 <TableBody>
                                     {balances.map((b) => (
                                         <TableRow key={b.sellerId}>
@@ -105,6 +116,8 @@ export default function AdminPayoutsPage() {
                                                 <button className="tap-area text-xs text-primary underline" onClick={() => { setRateSeller(b); setSellerRate(b.commissionRate != null ? String(b.commissionRate) : ''); }}>change</button>
                                             </TableCell>
                                             <TableCell>{b.bookings}</TableCell>
+                                            <TableCell className="whitespace-nowrap">{b.dueSince ? format(new Date(b.dueSince), 'd MMM yyyy') : '—'}</TableCell>
+                                            <TableCell><BankAccount bank={b.bankDetails} sellerId={b.sellerId} /></TableCell>
                                             <TableCell className="text-right font-semibold">{usd(b.amount)}</TableCell>
                                             <TableCell className="text-right"><Button size="sm" onClick={() => create.mutate(b)} disabled={create.isPending}>Create payout</Button></TableCell>
                                         </TableRow>
@@ -149,6 +162,7 @@ export default function AdminPayoutsPage() {
                             <DialogTitle>Mark payout as paid</DialogTitle>
                             <DialogDescription>{payTarget && `${usd(payTarget.amount)} to ${payTarget.sellerName}. Do this after the transfer has been made; the seller is emailed the reference.`}</DialogDescription>
                         </DialogHeader>
+                        {payTarget && <BankAccount bank={payTarget.bankDetails} sellerId={payTarget.sellerId} />}
                         <div className="grid gap-2">
                             <Label htmlFor="ref">Transfer reference</Label>
                             <Input id="ref" value={reference} onChange={(e) => setReference(e.target.value)} placeholder="Bank transaction ID" />

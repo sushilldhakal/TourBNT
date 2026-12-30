@@ -218,6 +218,14 @@ export interface ManagedBooking {
     status: BookingStatus;
     paymentStatus: PaymentStatus;
     paidAmount: number;
+    sellerId?: string | null;
+    sellerName?: string | null;
+    commissionRate?: number | null;
+    commissionAmount?: number;
+    sellerEarning?: number;
+    /** When the trip is over and the seller's share can be paid out. */
+    payoutDue?: string;
+    payoutStatus?: 'pending' | 'paid' | null;
     specialRequests?: string | null;
     cancellationReason?: string | null;
     tour?: { id: string; title: string; code: string; coverImage?: string | null } | null;
@@ -296,6 +304,8 @@ export interface AdminHomeSummary {
     tours: { total: number; published: number; draft: number };
     bookings: { total: number; pending: number; confirmed: number; upcoming: number; revenue: number; collected: number };
     pendingReviews: number;
+    /** Sellers with money ready to pay out. */
+    payoutsDue?: number;
     ads: { pending: number; active: number };
     supplierRequests: { open: number; problems: number };
     subscribers: number;

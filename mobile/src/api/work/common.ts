@@ -41,6 +41,7 @@ export interface AdminHomeSummary {
   tours: { total: number; published: number; draft: number };
   bookings: { total: number; pending: number; confirmed: number; upcoming: number; revenue: number; collected: number };
   pendingReviews: number;
+  payoutsDue?: number;
   ads: { pending: number; active: number };
   supplierRequests: { open: number; problems: number };
   subscribers: number;

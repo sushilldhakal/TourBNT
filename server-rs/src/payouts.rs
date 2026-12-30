@@ -22,9 +22,23 @@ use crate::{
 const TABLE: &str = "payouts";
 const SELLERS: [&str; 2] = ["seller", "admin"];
 const NOT_FOUND: ApiError = ApiError::NotFound("Payout not found.");
+/// When the trip of booking `b` is over: a day after it leaves for each day it takes.
+macro_rules! trip_over {
+    () => {
+        "(b.departure_date + interval '1 day' * coalesce((select greatest(1, \
+            case when jsonb_typeof(t.itinerary) = 'array' then jsonb_array_length(t.itinerary) end, \
+            case when t.tour_dates->>'days' ~ '^[0-9]{1,3}$' then (t.tour_dates->>'days')::int end) \
+          from tours t where t.id = b.tour_id), 1))"
+    };
+}
+pub const TRIP_OVER: &str = trip_over!();
 /// Paid bookings `b` whose trip is over and that are in no payout yet.
-const PAYABLE: &str = "b.payout_id is null and b.payment_status = 'paid' and b.status in ('confirmed', 'completed') \
-    and b.departure_date < now() - interval '1 day' and b.seller_earning > 0";
+pub const PAYABLE: &str = concat!(
+    "b.payout_id is null and b.payment_status = 'paid' and b.status in ('confirmed', 'completed') \
+     and b.seller_earning > 0 and ",
+    trip_over!(),
+    " < now()"
+);
 
 pub fn routes() -> Router<AppState> {
     Router::new()
@@ -144,8 +158,10 @@ async fn summary(user: User, req: Req) -> Reply {
            (select coalesce(sum(amount) filter (where status = 'pending'), 0)::float8 from payouts where seller_id = $1) as waiting, \
            (select coalesce(sum(amount) filter (where status = 'paid'), 0)::float8 from payouts where seller_id = $1) as paid \
          from bookings b where b.seller_id = $1",
-        UPCOMING = "b.payout_id is null and b.payment_status = 'paid' and b.status in ('pending', 'confirmed', 'completed') \
-            and b.departure_date >= now() - interval '1 day' and b.seller_earning > 0"
+        UPCOMING = format_args!(
+            "b.payout_id is null and b.payment_status = 'paid' and b.status in ('pending', 'confirmed', 'completed') \
+            and b.seller_earning > 0 and {TRIP_OVER} >= now()"
+        )
     );
     let query = sqlx::query(AssertSqlSafe(query)).bind(&user.id);
     let sums = db::one(&app.db, query).await?;
@@ -162,8 +178,9 @@ async fn summary(user: User, req: Req) -> Reply {
 async fn balances(user: User, req: Req) -> Reply {
     user.allow(&["admin"])?;
     let query = format!(
-        "select b.seller_id, u.name, u.email, u.commission_rate, sum(b.seller_earning)::float8 as amount, count(*) as bookings \
-         from bookings b join users u on u.id = b.seller_id where {PAYABLE} group by b.seller_id, u.name, u.email, u.commission_rate order by 5 desc"
+        "select u.id as seller_id, u.name, u.email, u.commission_rate, sum(b.seller_earning)::float8 as amount, count(*) as bookings, \
+           min({TRIP_OVER}) as due_since, u.seller_info->'bankDetails' as bank_details \
+         from bookings b join users u on u.id = b.seller_id where {PAYABLE} group by u.id order by amount desc"
     );
     let mut rows = db::all(&req.app.db, sqlx::query(AssertSqlSafe(query))).await?;
     for row in &mut rows {
@@ -175,7 +192,7 @@ async fn balances(user: User, req: Req) -> Reply {
 // Payouts
 
 async fn list(app: &App, seller: Option<&str>) -> Result<Vec<Value>, ApiError> {
-    let query = "select p.*, u.name as seller_name, u.email as seller_email from payouts p join users u on u.id = p.seller_id \
+    let query = "select p.*, u.name as seller_name, u.email as seller_email, u.seller_info->'bankDetails' as bank_details from payouts p join users u on u.id = p.seller_id \
          where $1::text is null or p.seller_id = $1 order by p.created_at desc";
     Ok(db::all(&app.db, sqlx::query(query).bind(seller)).await?)
 }

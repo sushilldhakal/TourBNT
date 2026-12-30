@@ -97,6 +97,7 @@ impl Site {
 async fn fixed_bugs_stay_fixed() {
     let site = Site::new().await;
     payout_of_an_unpayable_booking(&site).await;
+    payout_after_the_trip(&site).await;
     rejected_business(&site).await;
     verification_link(&site).await;
     long_conversation(&site).await;
@@ -139,6 +140,35 @@ async fn payout_of_an_unpayable_booking(site: &Site) {
         site.read(payout).await.is_empty(),
         "an empty payout is removed"
     );
+}
+
+/// The trip takes three days, and its seller can't say that it was paid.
+async fn payout_after_the_trip(site: &Site) {
+    let owed = async |days: f64| {
+        site.run(format!(
+            "update bookings set status = 'confirmed', payment_status = 'paid', payout_id = null, departure_date = now() - interval '1 day' * {days} where id = 'cmp-book-7'"
+        ))
+        .await;
+        let (_, reply) = site.get(ADMIN, "/payouts/admin/balances").await;
+        let (_, home) = site.get(ADMIN, "/dashboard/summary").await;
+        let rows = reply["data"].as_array().expect("balances").clone();
+        assert_eq!(home["data"]["payoutsDue"], rows.len());
+        rows.iter()
+            .find(|row| row["sellerId"] == SELLER)
+            .map(|row| row["amount"].clone())
+    };
+    assert_eq!(owed(2.9).await, None, "on its third day");
+    assert_eq!(owed(3.1).await, Some(json!(180)));
+    let (_, reply) = site.get(SELLER, "/payouts/me/summary").await;
+    assert_eq!(reply["data"]["payable"]["amount"], 180);
+    let (_, reply) = site.get(SELLER, "/bookings?q=CMP-7").await;
+    let row = &reply["items"][0];
+    assert!(row["payoutDue"].is_string() && row["sellerName"].is_string());
+    let paid = json!({ "paymentStatus": "paid" });
+    let (status, _) = site
+        .patch(SELLER, "/bookings/cmp-book-7/payment", paid)
+        .await;
+    assert_eq!(status, 403);
 }
 
 async fn rejected_business(site: &Site) {

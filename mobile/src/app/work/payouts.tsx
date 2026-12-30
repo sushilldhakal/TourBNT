@@ -9,11 +9,16 @@ import { Sheet } from '@/components/Sheet';
 import { Text } from '@/components/Text';
 import { Button, Card, Empty, Field, Notice, Screen, SectionTitle } from '@/components/ui';
 import { Lines, useAct, workScreen } from '@/components/work';
-import { PayoutRow } from '@/features/money/PayoutRow';
+import { dayOf, PayoutRow } from '@/features/money/PayoutRow';
 import { tell } from '@/lib/dialog';
 import { money, plural } from '@/lib/format';
 
 const KEY = ['me', 'work', 'money'];
+
+/** The account to send the money to, for a list of facts. */
+const bankRows = (bank?: Money.BankDetails | null): [string, string | undefined][] => (bank?.accountNumber
+  ? [['Account', bank.accountNumber], ['Account name', bank.accountHolderName], ['Bank', [bank.bankName, bank.branchCode && `branch ${bank.branchCode}`].filter(Boolean).join(', ')]]
+  : [['Account', 'Not filled in yet']]);
 
 /** The default rate, or one operator's own (empty: the default). */
 function RateSheet({ seller, rate, usual, onClose }: { seller?: Money.SellerBalance; rate: number | null; usual: number; onClose: () => void }) {
@@ -49,6 +54,7 @@ function PaySheet({ payout, onClose }: { payout: Money.Payout; onClose: () => vo
   return (
     <Sheet open onClose={onClose} title="Mark as paid" footer={<Button title="Mark as paid" busy={pay.isPending} disabled={!reference.trim()} onPress={() => pay.mutate()} />}>
       <Text color="muted">{money(payout.amount)} to {payout.sellerName}. Do this after you made the transfer. The operator gets the reference by email.</Text>
+      <Lines rows={bankRows(payout.bankDetails)} />
       <Field label="Transfer reference" value={reference} onChangeText={setReference} placeholder="Bank transaction number" autoCapitalize="characters" />
       {pay.isError && <Notice tone="bad">{pay.error.message}</Notice>}
     </Sheet>
@@ -90,7 +96,7 @@ function Payouts() {
       <SectionTitle title="Ready to pay out" />
       <QueryView query={balances}>
         {(list) => list.length === 0
-          ? <Empty icon={Banknote} title="Nothing to pay out now" text="A booking shows up here once it is confirmed, paid in full and its trip is over (a day after departure)." />
+          ? <Empty icon={Banknote} title="Nothing to pay out now" text="A booking shows up here once it is confirmed, paid in full and its trip is over." />
           : list.map((b) => (
             <Card key={b.sellerId}>
               <Text kind="strong">{b.name}</Text>
@@ -98,6 +104,8 @@ function Payouts() {
                 ['Email', b.email],
                 ['Bookings', b.bookings],
                 ['Commission', b.commissionRate != null ? `${b.commissionRate}% (own rate)` : `${usual}% (default)`],
+                ['Due since', b.dueSince ? dayOf(b.dueSince) : undefined],
+                ...bankRows(b.bankDetails),
                 ['Owed', <Text key="o" kind="strong">{money(b.amount)}</Text>],
               ]} />
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
