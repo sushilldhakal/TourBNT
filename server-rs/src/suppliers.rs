@@ -145,6 +145,18 @@ pub fn fits(role: &str, kind: &str) -> bool {
 
 // Capacity
 
+/// SQL for what business `$1` has on `day`: that day's exception, else its daily capacity, else all its
+/// rooms or vehicles together. Without the last one, a hotel that only lists its rooms has no room at all.
+pub fn room_on(day: &str) -> String {
+    format!(
+        "coalesce((select capacity from business_partner_capacity_overrides where business_partner_id = $1 and date = {day}), \
+           (select nullif(default_daily_capacity, 0) from business_partner_capacity where business_partner_id = $1), \
+           (select greatest(0, sum(total_units) - coalesce((select sum(b.blocked_count) from business_partner_unit_type_blocks b \
+               join business_partner_unit_types t on t.id = b.unit_type_id where t.business_partner_id = $1 and t.is_active and b.date = {day}), 0)) \
+             from business_partner_unit_types where business_partner_id = $1 and is_active), 0)"
+    )
+}
+
 /// What a business has left on a day, of one unit type if given.
 pub async fn left(
     app: &App,
@@ -153,12 +165,12 @@ pub async fn left(
     except: Option<&str>,
     unit_type: Option<&str>,
 ) -> Result<i64, ApiError> {
+    let room = room_on("$2::date");
     let sql = format!(
         "select greatest(0, case when $4::text is not null \
              then greatest(0, coalesce((select total_units from business_partner_unit_types where id = $4), 0) \
                - (select coalesce(sum(blocked_count), 0) from business_partner_unit_type_blocks where unit_type_id = $4 and date = $2::date)) \
-             else coalesce((select capacity from business_partner_capacity_overrides where business_partner_id = $1 and date = $2::date), \
-               (select default_daily_capacity from business_partner_capacity where business_partner_id = $1), 0) end \
+             else {room} end \
            - (select coalesce(sum({TAKEN}), 0) from {REQUESTS} where service_date = $2::date and status in {LIVE} \
                and case when $4::text is not null then unit_type_id = $4 else business_partner_id = $1 end \
                and ($3::text is null or id <> $3)))::int8"
@@ -205,10 +217,12 @@ async fn check_room(
 ) -> Result<(), ApiError> {
     if kind == "guide" {
         let (start, end) = (str(time), str(&request["serviceEndTime"]));
+        // Without both times the work takes the whole day.
         if start.is_empty() || end.is_empty() {
-            return Err(ApiError::bad(
-                "This request has no start/end time to check availability against",
-            ));
+            if is_time_free(app, request, day, "00:00", "24:00").await? {
+                return Ok(());
+            }
+            return Err(ApiError::bad(format!("Not available on {day}")));
         }
         if !is_time_free(app, request, day, start, end).await? {
             return Err(ApiError::bad(format!(

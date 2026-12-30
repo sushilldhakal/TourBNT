@@ -154,7 +154,7 @@ export const replyToReview = (id: string, comment: string) => api.post(`/busines
 
 export const getPlaces = async () => (await api.get<Data<Named[]>>('/global/destinations/approved')).data;
 export const getTourTypes = async () => (await api.get<Data<Named[]>>('/global/categories/approved')).data;
-export const suggestPlace = async (place: { name: string; country: string; region: string; city: string; description: string; reason: string }) =>
+export const suggestPlace = async (place: { name: string; country: string; region: string; city: string; description: string; reason: string; latitude: number; longitude: number }) =>
   (await api.post<Data<Named>>('/global/destinations/submit', place)).data;
 
 // Becoming a tour operator

@@ -154,7 +154,9 @@ export class ApiError extends Error {
 export const handleApiError = (error: unknown, context: string): never => {
     if (axios.isAxiosError(error)) {
         const statusCode = error.response?.status || 500;
-        const serverMessage = error.response?.data?.message || error.message;
+        // "Validation failed" alone doesn't say what to correct; the first field's message does.
+        const firstError = error.response?.data?.errors?.[0]?.message;
+        const serverMessage = firstError || error.response?.data?.message || error.message;
         const errorData = error.response?.data;
         const errorCode = error.response?.data?.code;
 

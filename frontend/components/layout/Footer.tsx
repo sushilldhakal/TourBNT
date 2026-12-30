@@ -129,6 +129,14 @@ export function Footer() {
                                             Apply to become a Seller
                                         </Link>
                                     </li>
+                                    <li>
+                                        <Link
+                                            href="/apply-partner"
+                                            className="inline-block text-base leading-loose text-muted-foreground hover:text-primary transition-colors"
+                                        >
+                                            List your hotel, restaurant or service
+                                        </Link>
+                                    </li>
                                 </ul>
                             </div>
                         </div>

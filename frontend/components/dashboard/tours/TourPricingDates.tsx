@@ -291,10 +291,10 @@ export function TourPricingDates() {
                     {/* 3. Price Lock Date */}
                     <div className="space-y-2">
                         <Label htmlFor="pricing.priceLockDate" className="text-base font-semibold">
-                            Price Lock Until (Optional)
+                            Sell Until (Optional)
                         </Label>
                         <p className="text-sm text-muted-foreground">
-                            Hide this tour after this date
+                            The tour leaves the tour list after this date. Leave it empty to keep selling.
                         </p>
                         <PriceLockDatePicker />
                     </div>

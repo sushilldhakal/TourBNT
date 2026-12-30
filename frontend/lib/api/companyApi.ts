@@ -15,7 +15,8 @@ export const mockCompanyInfo: CompanyInfo = {
         { title: "Travel Guides", link: "/blog" },
         { title: "Tour Packages", link: "/tours" },
         { title: "Destinations", link: "/destinations" },
-        { title: "Tour Operators", link: "/agencies" }
+        { title: "Tour Operators", link: "/agencies" },
+        { title: "Hotels, Guides & Services", link: "/partners/hotel" }
     ],
     quickLinks: [
         { title: "About Us", link: "/about" },

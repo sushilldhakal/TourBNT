@@ -19,8 +19,8 @@ insert into users (id, name, email, password, role, created_at) values
   ('cmp-admin', 'Compare Admin', 'compare-admin@example.test', 'x', 'admin', '2026-10-02'),
   ('cmp-other', 'Other Seller', 'compare-other@example.test', 'x', 'seller', '2026-10-03'),
   ('cmp-buyer', 'Compare Buyer', 'compare-buyer@example.test', 'x', 'user', '2026-10-04');
-insert into global_destinations (id, name, description, country, created_by, is_approved, is_active, approval_status, popularity)
-  values ('cmp-dest', 'Pokhara', 'Lakes', 'Nepal', 'cmp-user', true, true, 'approved', 7);
+insert into global_destinations (id, name, description, country, created_by, is_approved, is_active, approval_status, popularity, latitude, longitude)
+  values ('cmp-dest', 'Pokhara', 'Lakes', 'Nepal', 'cmp-user', true, true, 'approved', 7, 28.2096, 83.9856);
 insert into global_categories (id, name, description, slug, created_by, is_approved, approval_status, usage_count)
   values ('cmp-cat', 'Trekking', 'Walks', 'cmp-trekking', 'cmp-user', true, 'approved', 3),
          ('cmp-cat-hidden', 'Hidden', 'Not approved', 'cmp-hidden', 'cmp-user', false, 'pending', 9);
@@ -80,10 +80,10 @@ insert into tour_categories (tour_id, category_id) values ('11111111-1111-4111-8
 insert into global_categories (id, name, description, slug, created_by, is_approved, approval_status, submitted_at, created_at)
   values ('cmp-cat-2', 'Rafting', 'Water', 'cmp-rafting', 'cmp-other', true, 'approved', '2026-11-01', '2026-11-01'),
          ('cmp-cat-3', 'Free', 'Unused', 'cmp-free', 'cmp-admin', true, 'approved', '2026-11-02', '2026-11-02');
-insert into global_destinations (id, name, description, country, city, created_by, is_approved, is_active, approval_status, submitted_at, created_at)
-  values ('cmp-dest-2', 'Lukla', 'Airport', 'Nepal', 'Lukla', 'cmp-other', true, true, 'approved', '2026-11-01', '2026-11-01'),
-         ('cmp-dest-3', 'Waiting', 'Not yet', 'Nepal', null, 'cmp-user', false, true, 'pending', '2026-11-02', '2026-11-02'),
-         ('cmp-dest-4', 'Free', 'Unused', 'India', null, 'cmp-admin', true, true, 'approved', '2026-11-03', '2026-11-03');
+insert into global_destinations (id, name, description, country, city, created_by, is_approved, is_active, approval_status, submitted_at, created_at, latitude, longitude)
+  values ('cmp-dest-2', 'Lukla', 'Airport', 'Nepal', 'Lukla', 'cmp-other', true, true, 'approved', '2026-11-01', '2026-11-01', 27.6869, 86.7297),
+         ('cmp-dest-3', 'Waiting', 'Not yet', 'Nepal', null, 'cmp-user', false, true, 'pending', '2026-11-02', '2026-11-02', 28.0, 84.0),
+         ('cmp-dest-4', 'Free', 'Unused', 'India', null, 'cmp-admin', true, true, 'approved', '2026-11-03', '2026-11-03', 27.17, 78.04);
 update users set seller_info = '{"companyName": "Cmp", "category": [{"categoryId": "cmp-cat", "categoryName": "Trekking", "isActive": true, "approvalStatus": "approved"}, {"categoryId": "cmp-cat", "categoryName": "Twice"}, {"categoryId": "gone"}],
   "destination": [{"destinationId": "cmp-dest-3", "destinationName": "Waiting", "isActive": false, "approvalStatus": "pending", "addedAt": "2026-11-02T00:00:00.000Z"}]}' where id = 'cmp-user';
 insert into seller_destination_preferences (id, seller_id, destination_id, sort_order) values ('cmp-pref-1', 'cmp-user', 'cmp-dest-2', 2), ('cmp-pref-2', 'cmp-user', 'cmp-dest', 1);
@@ -101,8 +101,6 @@ insert into business_partner_capacity_overrides (id, business_partner_id, date, 
 insert into business_partner_unit_types (id, business_partner_id, name, total_units, sort_order) values ('cmp-unit', 'cmp-lodge', 'Deluxe', 5, 1), ('cmp-unit-2', 'cmp-lodge', 'Twin', 4, 2);
 insert into business_partner_unit_type_blocks (id, unit_type_id, date, channel, blocked_count) values ('cmp-block', 'cmp-unit', '2027-06-01', 'direct', 2);
 insert into business_partner_availability_blocks (id, business_partner_id, date, start_time, end_time) values ('cmp-busy', 'cmp-guide', '2027-06-01', '13:00', '15:00');
-update global_destinations set latitude = 28.2096, longitude = 83.9856 where id = 'cmp-dest';
-update global_destinations set latitude = 27.6869, longitude = 86.7297 where id = 'cmp-dest-2';
 update users set seller_info = seller_info || '{"isApproved": true, "businessDescription": "Treks", "phone": "", "businessAddress": {"city": "Pokhara", "country": "Nepal"}}' where id = 'cmp-user';
 insert into tours (id, title, code, description, tour_status, destination_id, price, max_size, tour_dates, itinerary, created_at) values
  ('cmp-trip', 'Lake trip', 'CMP6', 'Lakes and hills', 'Published', 'cmp-dest', 100, 6,

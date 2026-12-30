@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
-import { Bookmark, Calendar, CreditCard, Lock, MessageSquare, Star, Wallet } from 'lucide-react';
+import { Bookmark, Building2, Calendar, CreditCard, Lock, MessageSquare, Star, Wallet } from 'lucide-react';
 import { PageBanner, PageBody } from '@/components/layout/PageBanner';
 import { LoadingState } from '@/components/common/LoadingState';
 import { StatusPill } from '@/components/common/StatusPill';
@@ -31,10 +31,12 @@ import {
     type CardBrand,
     type SavedCard,
 } from '@/lib/api/account';
+import { BusinessProfileSection } from '@/components/dashboard/business/BusinessTypeDashboard';
+import { useMyBusinessPartners } from '@/lib/queries';
 import { useRole } from '@/lib/hooks/useRole';
 import useUserStore from '@/lib/store/useUserStore';
 
-const TABS = ['bookings', 'bookmarks', 'activity', 'payments', 'cards', 'password'] as const;
+const TABS = ['bookings', 'bookmarks', 'activity', 'payments', 'cards', 'password', 'business'] as const;
 type AccountTab = (typeof TABS)[number];
 
 const keys = {
@@ -82,6 +84,8 @@ export function TravelerAccount() {
     const searchParams = useSearchParams();
     const { isAuthenticated, isHydrated } = useRole();
     const name = useUserStore((state) => state.user.name);
+    // Until a first application is approved the dashboard is closed, so it is followed up here.
+    const { data: businesses } = useMyBusinessPartners(isAuthenticated);
     const requested = searchParams.get('tab');
     const [tab, setTab] = useState<AccountTab>(isTab(requested) ? requested : 'bookings');
     const [seenRequest, setSeenRequest] = useState(requested);
@@ -122,13 +126,14 @@ export function TravelerAccount() {
             />
             <PageBody>
             <Tabs value={tab} onValueChange={selectTab}>
-                <TabsList className="mb-8 grid h-auto w-full grid-cols-2 gap-1 rounded-xl border bg-secondary p-1.5 sm:grid-cols-3 lg:grid-cols-6">
+                <TabsList className="mb-8 grid h-auto w-full grid-cols-2 gap-1 rounded-xl border bg-secondary p-1.5 sm:grid-cols-3 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none">
                     <TabsTrigger className="min-h-11 rounded-lg font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground" value="bookings"><Calendar className="mr-1.5 h-4 w-4" />Bookings</TabsTrigger>
                     <TabsTrigger className="min-h-11 rounded-lg font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground" value="bookmarks"><Bookmark className="mr-1.5 h-4 w-4" />Bookmarks</TabsTrigger>
                     <TabsTrigger className="min-h-11 rounded-lg font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground" value="activity"><MessageSquare className="mr-1.5 h-4 w-4" />Reviews</TabsTrigger>
                     <TabsTrigger className="min-h-11 rounded-lg font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground" value="payments"><Wallet className="mr-1.5 h-4 w-4" />Payments</TabsTrigger>
                     <TabsTrigger className="min-h-11 rounded-lg font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground" value="cards"><CreditCard className="mr-1.5 h-4 w-4" />Cards</TabsTrigger>
                     <TabsTrigger className="min-h-11 rounded-lg font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground" value="password"><Lock className="mr-1.5 h-4 w-4" />Password</TabsTrigger>
+                    {!!businesses?.length && <TabsTrigger className="min-h-11 rounded-lg font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground" value="business"><Building2 className="mr-1.5 h-4 w-4" />My business</TabsTrigger>}
                 </TabsList>
 
                 <TabsContent value="bookings"><BookingsPanel /></TabsContent>
@@ -137,6 +142,7 @@ export function TravelerAccount() {
                 <TabsContent value="payments"><PaymentsPanel /></TabsContent>
                 <TabsContent value="cards"><CardsPanel /></TabsContent>
                 <TabsContent value="password"><PasswordPanel /></TabsContent>
+                <TabsContent value="business"><BusinessProfileSection /></TabsContent>
             </Tabs>
             </PageBody>
         </>

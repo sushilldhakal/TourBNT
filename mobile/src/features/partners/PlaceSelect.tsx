@@ -5,6 +5,7 @@ import { getPlaces, getTourTypes, suggestPlace } from '@/api/work/partners';
 import { Select } from '@/components/form';
 import { Text } from '@/components/Text';
 import { Button, Field } from '@/components/ui';
+import { MapField } from '@/features/library/MapView';
 import { FormSheet } from './FormSheet';
 
 const options = (list: { id: string; name: string }[] | undefined) => (list ?? []).map((x) => ({ value: x.id, label: x.name })).sort((a, b) => a.label.localeCompare(b.label));
@@ -40,21 +41,23 @@ export function PlaceSelect({ label, value, onChange, hint, canSuggest }: { labe
 
 function SuggestSheet({ onClose, onDone }: { onClose: () => void; onDone: (place: { id: string; name: string }) => void }) {
   const [form, setForm] = useState({ name: '', city: '', region: '', country: 'Nepal', description: '', reason: '' });
+  const [spot, setSpot] = useState<{ latitude: number; longitude: number } | null>(null);
   const field = (name: keyof typeof form) => ({ value: form[name], onChangeText: (text: string) => setForm({ ...form, [name]: text }) });
   return (
     <FormSheet
       title="Add a place"
       onClose={onClose}
       action="Add this place"
-      ready={!!form.name.trim() && !!form.country.trim() && !!form.description.trim()}
+      ready={!!spot && !!form.name.trim() && !!form.country.trim() && !!form.description.trim()}
       keys={[['me', 'work', 'destinations']]}
-      onSubmit={async () => onDone(await suggestPlace(form))}
+      onSubmit={async () => onDone(await suggestPlace({ ...form, ...spot! }))}
     >
       <Text color="muted">You can use it now. Others see it once an admin has checked it.</Text>
       <Field label="Name of the place" {...field('name')} />
       <Field label="City (optional)" {...field('city')} />
       <Field label="Region (optional)" {...field('region')} />
       <Field label="Country" {...field('country')} />
+      <MapField latitude={spot?.latitude ?? null} longitude={spot?.longitude ?? null} onChange={setSpot} />
       <Field multiline label="What is there to see?" {...field('description')} />
       <Field label="Why should it be added? (optional)" {...field('reason')} />
     </FormSheet>

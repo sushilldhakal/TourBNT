@@ -28,6 +28,9 @@ const SELLER_TYPES = [
     { value: 'advertisement_company', label: 'Advertisement company' },
 ];
 
+/** These don't run tours themselves: as a business partner they are listed and get requests from operators. */
+const PARTNER_KINDS = ['guide', 'hotel', 'guest_house', 'restaurant_cafe', 'transport', 'advertisement_company'];
+
 const COMPANY_TYPES = [
     { value: 'sole_proprietorship', label: 'Sole proprietorship' },
     { value: 'partnership', label: 'Partnership' },
@@ -269,6 +272,11 @@ export default function ApplySellerPage() {
                                 <SelectContent>{SELLER_TYPES.map((t) => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}</SelectContent>
                             </Select>
                         </Field>
+                        {PARTNER_KINDS.includes(form.sellerType) && (
+                            <p role="status" className="rounded-lg border border-primary/40 bg-primary/5 p-3 text-sm md:col-span-2">
+                                This form is for companies that sell tours. To be listed and get requests from tour operators, <Link href="/apply-partner" className="font-medium text-primary underline">list your business instead</Link>.
+                            </p>
+                        )}
                         <div className="md:col-span-2"><Field label="Website"><Input type="url" placeholder="https://" value={form.website} onChange={set('website')} /></Field></div>
                         <div className="md:col-span-2"><Field label="Business description" required><Textarea rows={4} value={form.businessDescription} onChange={set('businessDescription')} placeholder="What tours do you run, where, and for whom?" /></Field></div>
                     </CardContent>

@@ -3,10 +3,13 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
+import { cn } from '@/lib/utils';
 import { Search, Star } from 'lucide-react';
 import { PageBanner, PageBody } from '@/components/layout/PageBanner';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -24,18 +27,22 @@ export const PARTNER_TYPE_LABELS: Record<string, string> = {
 
 export function PartnerDirectoryClient() {
     const { type } = useParams<{ type: string }>();
-    const [q, setQ] = useState('');
+    const [search, setSearch] = useState('');
+    const [page, setPage] = useState(1);
+    const q = useDebouncedValue(search.trim());
 
     if (!PARTNER_TYPE_LABELS[type]) {
         notFound();
     }
 
     const { data, isLoading } = useQuery({
-        queryKey: ['partners-directory', type, q],
-        queryFn: () => searchBusinessPartners({ type: type as BusinessPartnerType, q: q || undefined, limit: 24 }),
+        queryKey: ['partners-directory', type, q, page],
+        queryFn: () => searchBusinessPartners({ type: type as BusinessPartnerType, q: q || undefined, page, limit: 24 }),
+        placeholderData: keepPreviousData,
     });
 
     const partners = data?.data ?? [];
+    const totalPages = data?.pagination?.totalPages ?? 1;
 
     return (
         <>
@@ -45,9 +52,21 @@ export function PartnerDirectoryClient() {
                 crumbs={[{ label: PARTNER_TYPE_LABELS[type] }]}
             />
             <PageBody>
+            <nav aria-label="Business types" className="mb-6 flex flex-wrap gap-2">
+                {Object.entries(PARTNER_TYPE_LABELS).map(([kind, label]) => (
+                    <Link
+                        key={kind}
+                        href={`/partners/${kind}`}
+                        aria-current={kind === type ? 'page' : undefined}
+                        className={cn('inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-medium transition-colors', kind === type ? 'border-primary bg-primary text-primary-foreground' : 'bg-card hover:border-primary hover:text-primary')}
+                    >
+                        {label}
+                    </Link>
+                ))}
+            </nav>
             <div className="relative mb-8 max-w-md">
                 <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-primary" aria-hidden="true" />
-                <Input type="search" aria-label="Search by name" placeholder="Search by name…" value={q} onChange={(e) => setQ(e.target.value)} className="h-12 rounded-xl pl-11 text-base" />
+                <Input type="search" aria-label="Search by name" placeholder="Search by name…" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} className="h-12 rounded-xl pl-11 text-base" />
             </div>
 
             {isLoading && <p className="text-muted-foreground">Loading...</p>}
@@ -78,6 +97,17 @@ export function PartnerDirectoryClient() {
                         </Card>
                     </Link>
                 ))}
+            </div>
+            {totalPages > 1 && (
+                <div className="mt-8 flex items-center justify-center gap-3">
+                    <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Previous</Button>
+                    <span className="text-sm text-muted-foreground">Page {page} of {totalPages}</span>
+                    <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>Next</Button>
+                </div>
+            )}
+            <div className="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-secondary/60 p-5 sm:p-6">
+                <p className="font-medium">Do you run a business travelers need? Get listed and receive requests from tour operators.</p>
+                <Button asChild><Link href="/apply-partner">List your business</Link></Button>
             </div>
             </PageBody>
         </>

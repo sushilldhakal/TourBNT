@@ -13,6 +13,7 @@ import { Gallery } from "@/components/dashboard/gallery/Gallery";
 import { MultiSelect } from "@/components/ui/MultiSelect";
 
 const NovelEditor = dynamic(() => import("@/components/dashboard/editor/NovelEditor"), { ssr: false });
+import { toast } from "@/components/ui/use-toast";
 import { useAuth } from "@/lib/hooks/useAuth";
 import { useDestinationById, useTourTitles, useUpdateDestination } from '@/lib/queries/useDestinations';
 import { EditDestinationDialogProps, TourTitle, TourObject, DescriptionContent } from "@/types/types";
@@ -111,6 +112,11 @@ export const EditDestinationDialog = ({ destinationId, open, onOpenChange, onSuc
             return;
         }
 
+        if (!position) {
+            toast({ title: 'Place the pin on the map', description: 'Click the map where this destination is. Tour route maps need its position.', variant: 'destructive' });
+            return;
+        }
+
         const formData = new FormData();
         formData.append('name', values.name || '');
         formData.append('description', JSON.stringify(descriptionContent));
@@ -119,10 +125,8 @@ export const EditDestinationDialog = ({ destinationId, open, onOpenChange, onSuc
         formData.append('country', values.country || '');
         formData.append('region', values.region || '');
         formData.append('city', values.city || '');
-        if (position) {
-            formData.append('latitude', String(position.latitude));
-            formData.append('longitude', String(position.longitude));
-        }
+        formData.append('latitude', String(position.latitude));
+        formData.append('longitude', String(position.longitude));
         formData.append('reason', values.reason || '');
 
         // If user is not admin, set approval status to pending for re-approval
@@ -250,7 +254,7 @@ export const EditDestinationDialog = ({ destinationId, open, onOpenChange, onSuc
 
                                         {/* Map position: used for the route maps on tour pages */}
                                         <div className="space-y-2">
-                                            <p className="text-xs font-medium text-muted-foreground">Location on the map</p>
+                                            <p className="text-xs font-medium text-muted-foreground">Location on the map *</p>
                                             {open && <LocationPicker value={position} onChange={setPosition} />}
                                         </div>
 

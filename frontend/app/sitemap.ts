@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { SITE_URL } from '@/lib/seo';
 import { listAll } from '@/lib/staticPages';
+import { PARTNER_TYPES } from '@/lib/api/businessPartners';
 
 export const dynamic = 'force-static';
 
@@ -28,6 +29,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         entry('/destinations', 'weekly', 0.8),
         entry('/categories', 'weekly', 0.7),
         entry('/agencies', 'weekly', 0.7),
+        ...PARTNER_TYPES.map((type) => entry(`/partners/${type}`, 'weekly', 0.6)),
+        entry('/apply-partner', 'monthly', 0.5),
+        entry('/apply-seller', 'monthly', 0.5),
         entry('/blog', 'weekly', 0.6),
         entry('/about', 'monthly', 0.4),
         entry('/contact', 'monthly', 0.4),
