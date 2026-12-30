@@ -13,16 +13,9 @@ services:
     mem_limit: 512m
     logging:
       options: { max-size: 10m, max-file: "3" }
-    depends_on:
-      migrate: { condition: service_completed_successfully }
     healthcheck:
       test: curl -sf -o /dev/null http://127.0.0.1:8002/api/v1/health
       interval: 10s
       timeout: 5s
       retries: 6
 
-  migrate:
-    build: .
-    network_mode: host
-    restart: "no"
-    env_file: /etc/dokploy/tourbnt-api.env

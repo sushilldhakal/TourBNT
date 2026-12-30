@@ -1,5 +1,6 @@
 //! The TourBNT API. See README.md.
 
+mod admin;
 mod ads;
 mod agencies;
 mod ai;
@@ -24,6 +25,7 @@ mod jobs;
 mod json;
 mod library;
 mod logins;
+mod migrations;
 mod monitoring;
 mod newsletters;
 mod notify;
@@ -88,6 +90,13 @@ fn report_errors() -> Option<sentry::ClientInitGuard> {
 
 async fn serve() -> anyhow::Result<()> {
     let config = config::Config::from_env()?;
+    if env::args().nth(1).as_deref() == Some("create-admin") {
+        return admin::create(&config.database_url).await;
+    }
+    // Loud in the log, but the site stays up: only new features that need the change will fail.
+    if let Err(error) = migrations::run(&config.database_url).await {
+        tracing::error!("MIGRATIONS FAILED: {error:#}");
+    }
     let address = config.listen;
     let app = app::App::new(config)?;
 

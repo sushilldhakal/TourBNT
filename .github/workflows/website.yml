@@ -28,20 +28,26 @@ jobs:
       NEXT_PUBLIC_FACEBOOK_APP_ID: "989287830870013"
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
       - uses: webfactory/ssh-agent@v0.9.0
         with:
           ssh-private-key: ${{ secrets.ORACLE_SSH_KEY }}
-      # Built on the Oracle server: Cloudflare answers 403 when GitHub's machines read the API.
-      # Its own folder, so the live site's files are not touched.
-      - name: Build on the server
+      # Built here, not on the Oracle server. The API is read through SSH: Cloudflare answers 403 to GitHub's machines.
+      - name: Build
+        env:
+          BUILD_API_URL: http://127.0.0.1:8002
         run: |
           ssh-keyscan -H 161.118.228.58 >> ~/.ssh/known_hosts
-          env | grep ^NEXT_PUBLIC_ > frontend/.env.production.local
-          rsync -az --delete --exclude=.git --exclude=node_modules --exclude=.next --exclude=/frontend/out ./ "$SERVER:tourbnt-website/"
-          ssh "$SERVER" 'cd tourbnt-website && npm install --legacy-peer-deps --workspace=frontend --workspace=shared && nice npm run build --prefix frontend'
-          # Kept for a month: while Cloudflare moves to a new version, and in pages left open, other builds' files are asked for.
-          ssh "$SERVER" 'cp -r tourbnt-website/frontend/out/_next/static/. /var/www/tourbnt-static/_next/static/ && find /var/www/tourbnt-static -type f -mtime +30 -delete'
-          rsync -az --delete "$SERVER:tourbnt-website/frontend/out/" frontend/out/
+          ssh -fN -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -L 8002:127.0.0.1:8002 "$SERVER"
+          curl -sf -o /dev/null "$BUILD_API_URL/api/v1/health"
+          npm install --legacy-peer-deps --workspace=frontend --workspace=shared
+          npm run build --prefix frontend
+      # Kept for a month: while Cloudflare moves to a new version, and in pages left open, other builds' files are asked for.
+      - name: Keep this build's files for open pages
+        run: |
+          rsync -az frontend/out/_next/static/ "$SERVER:/var/www/tourbnt-static/_next/static/"
+          ssh "$SERVER" 'find /var/www/tourbnt-static -type f -mtime +30 -delete'
       - run: npx --yes wrangler@4.177.0 deploy
         working-directory: frontend
         env:
