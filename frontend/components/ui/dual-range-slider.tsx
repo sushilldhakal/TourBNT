@@ -76,13 +76,13 @@ export function DualRangeSlider({
         }
     }
 
-    const handleMouseDown = (type: "min" | "max") => (e: React.MouseEvent) => {
+    const handlePointerDown = (type: "min" | "max") => (e: React.PointerEvent) => {
         e.preventDefault()
         setIsDragging(type)
     }
 
-    const handleMouseMove = useCallback(
-        (e: MouseEvent) => {
+    const handlePointerMove = useCallback(
+        (e: PointerEvent) => {
             if (!isDragging) return
 
             const newValue = getValueFromPosition(e.clientX)
@@ -100,20 +100,20 @@ export function DualRangeSlider({
         [isDragging, currentValue, getValueFromPosition, onValueChange],
     )
 
-    const handleMouseUp = useCallback(() => {
+    const handlePointerUp = useCallback(() => {
         setIsDragging(null)
     }, [])
 
     React.useEffect(() => {
         if (isDragging) {
-            document.addEventListener("mousemove", handleMouseMove)
-            document.addEventListener("mouseup", handleMouseUp)
+            document.addEventListener("pointermove", handlePointerMove)
+            document.addEventListener("pointerup", handlePointerUp)
             return () => {
-                document.removeEventListener("mousemove", handleMouseMove)
-                document.removeEventListener("mouseup", handleMouseUp)
+                document.removeEventListener("pointermove", handlePointerMove)
+                document.removeEventListener("pointerup", handlePointerUp)
             }
         }
-    }, [isDragging, handleMouseMove, handleMouseUp])
+    }, [isDragging, handlePointerMove, handlePointerUp])
 
     const generateTicks = () => {
         const ticks = []
@@ -157,11 +157,11 @@ export function DualRangeSlider({
                 {/* Min handle */}
                 <div
                     className={cn(
-                        "absolute w-6 h-6 bg-background border-3 border-primary rounded-full cursor-grab transform -translate-x-1/2 -translate-y-1/2 top-1/2 transition-all duration-200 shadow-lg",
+                        "absolute w-6 h-6 touch-none bg-background border-3 border-primary rounded-full cursor-grab transform -translate-x-1/2 -translate-y-1/2 top-1/2 transition-all duration-200 shadow-lg",
                         isDragging === "min" && "cursor-grabbing shadow-xl scale-125",
                     )}
                     style={{ left: `${minPercentage}%` }}
-                    onMouseDown={handleMouseDown("min")}
+                    onPointerDown={handlePointerDown("min")}
                 >
                     <div className="absolute inset-2 bg-primary rounded-full" />
                 </div>
@@ -169,11 +169,11 @@ export function DualRangeSlider({
                 {/* Max handle */}
                 <div
                     className={cn(
-                        "absolute w-6 h-6 bg-background border-3 border-primary rounded-full cursor-grab transform -translate-x-1/2 -translate-y-1/2 top-1/2 transition-all duration-200 shadow-lg",
+                        "absolute w-6 h-6 touch-none bg-background border-3 border-primary rounded-full cursor-grab transform -translate-x-1/2 -translate-y-1/2 top-1/2 transition-all duration-200 shadow-lg",
                         isDragging === "max" && "cursor-grabbing shadow-xl scale-125",
                     )}
                     style={{ left: `${maxPercentage}%` }}
-                    onMouseDown={handleMouseDown("max")}
+                    onPointerDown={handlePointerDown("max")}
                 >
                     <div className="absolute inset-2 bg-primary rounded-full" />
                 </div>
@@ -202,7 +202,7 @@ export function DualRangeSlider({
                                 tick.showLabel && (
                                     <div
                                         key={index}
-                                        className="absolute text-sm font-medium text-muted-foreground transform -translate-x-1/2"
+                                        className={cn("absolute text-sm font-medium text-muted-foreground", index === 0 ? "-translate-x-2" : index === tickCount - 1 ? "-translate-x-[calc(100%-0.5rem)]" : "-translate-x-1/2")}
                                         style={{ left: `${tick.percentage}%` }}
                                     >
                                         {label ? label(tick.value) : tick.value}
@@ -228,7 +228,7 @@ export function DualRangeSlider({
                                 value={inputValues[0]}
                                 onChange={(e) => handleInputChange("min", e.target.value)}
                                 onBlur={() => setDrafts((prev) => [null, prev[1]])}
-                                className="w-24 pl-8 pr-2 py-1 text-sm border border-border rounded-md bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                                className="w-24 pl-7 pr-1 py-1 text-sm [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none border border-border rounded-md bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                                 min={min}
                                 max={max}
                                 step={step}
@@ -250,7 +250,7 @@ export function DualRangeSlider({
                                 value={inputValues[1]}
                                 onChange={(e) => handleInputChange("max", e.target.value)}
                                 onBlur={() => setDrafts((prev) => [prev[0], null])}
-                                className="w-24 pl-8 pr-2 py-1 text-sm border border-border rounded-md bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                                className="w-24 pl-7 pr-1 py-1 text-sm [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none border border-border rounded-md bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                                 min={min}
                                 max={max}
                                 step={step}

@@ -71,8 +71,8 @@ export function PartnerDirectoryClient() {
                                 <p className="text-sm text-muted-foreground line-clamp-2 mt-1">{partner.description}</p>
                                 <div className="flex items-center gap-1 mt-2 text-sm">
                                     <Star className="h-4 w-4 fill-primary text-primary" />
-                                    <span>{partner.averageRating.toFixed(1)}</span>
-                                    <span className="text-muted-foreground">({partner.approvedReviewCount} reviews)</span>
+                                    {partner.approvedReviewCount > 0 && <span>{partner.averageRating.toFixed(1)}</span>}
+                                    <span className="text-muted-foreground">{partner.approvedReviewCount ? `(${partner.approvedReviewCount} review${partner.approvedReviewCount === 1 ? '' : 's'})` : 'No reviews yet'}</span>
                                 </div>
                             </CardContent>
                         </Card>

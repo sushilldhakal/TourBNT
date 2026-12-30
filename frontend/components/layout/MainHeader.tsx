@@ -76,9 +76,9 @@ export function MainHeader({ onSearchToggle }: MainHeaderProps) {
                 ref={headerRef}
                 id="main-header"
                 className={`${isHeaderFixed ? 'fixed top-0 h-[60px] shadow-lg' : 'relative h-[76px]'
-                    } z-50 bg-secondary w-full px-5 text-secondary-foreground border-t-2 border-primary transition-all duration-200`}
+                    } z-50 bg-secondary w-full text-secondary-foreground border-t-2 border-primary transition-all duration-200`}
             >
-                <ContentContainer className="h-full">
+                <ContentContainer className="h-full px-4">
                     <div className="relative flex items-center justify-between h-full">
                         {/* Mobile menu button */}
                         <div className="absolute inset-y-0 left-0 flex items-center md:hidden z-10">

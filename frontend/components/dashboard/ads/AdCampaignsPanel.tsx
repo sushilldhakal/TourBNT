@@ -193,7 +193,7 @@ function NewCampaignForm({ business, onCreated }: { business: BusinessLike; onCr
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="ad-image">Image (JPG or PNG)</Label>
-                        <input id="ad-image" type="file" accept="image/jpeg,image/png" onChange={(e) => setImage(e.target.files?.[0] || null)} className="text-sm" />
+                        <Input id="ad-image" type="file" accept="image/jpeg,image/png" onChange={(e) => setImage(e.target.files?.[0] || null)} className="cursor-pointer file:mr-3 file:cursor-pointer" />
                     </div>
 
                     <ChipPicker
@@ -250,7 +250,7 @@ function NewCampaignForm({ business, onCreated }: { business: BusinessLike; onCr
                     </fieldset>
 
                     {noPlace && (
-                        <p className="text-sm text-amber-600">
+                        <p className="text-sm text-warning">
                             Add at least one place, or set your business location / &ldquo;Where you show up&rdquo; destinations —
                             an ad with no places or tour types has nowhere relevant to show.
                         </p>
@@ -325,7 +325,7 @@ function CampaignCard({ ad, business }: { ad: Advertisement; business: BusinessL
             <CardContent className="space-y-4 text-sm">
                 {ad.rejectionReason && <p className="text-destructive">Rejected: {ad.rejectionReason}</p>}
                 {ad.approvalStatus === 'approved' && !ad.isPaid && (
-                    <p className="text-amber-600">Approved — pay {formatPrice(ad.priceAmount, ad.currency)} to go live. The admin will confirm your payment.</p>
+                    <p className="text-warning">Approved — pay {formatPrice(ad.priceAmount, ad.currency)} to go live. The admin will confirm your payment.</p>
                 )}
 
                 <AdStatsPanel adId={ad.id} />

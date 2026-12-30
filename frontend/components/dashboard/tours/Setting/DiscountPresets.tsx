@@ -278,7 +278,7 @@ export function DiscountPresets() {
                 <div className={`flex gap-1 ${preset.usageCount! > 0 ? 'ml-auto' : ''}`}>
                   <Button
                     variant="ghost"
-                    size="icon"
+                    size="icon" aria-label="Edit preset"
                     className="h-8 w-8"
                     onClick={() => handleOpenEditDialog(preset)}
                   >
@@ -286,7 +286,7 @@ export function DiscountPresets() {
                   </Button>
                   <Button
                     variant="ghost"
-                    size="icon"
+                    size="icon" aria-label="Duplicate preset"
                     className="h-8 w-8"
                     onClick={() => duplicateMutation.mutate(preset.id)}
                   >
@@ -294,7 +294,7 @@ export function DiscountPresets() {
                   </Button>
                   <Button
                     variant="ghost"
-                    size="icon"
+                    size="icon" aria-label="Delete preset"
                     className="h-8 w-8 text-destructive hover:text-destructive"
                     onClick={() => {
                       if (confirm('Are you sure you want to delete this preset?')) {

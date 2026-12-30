@@ -1,6 +1,7 @@
 'use client';
 
 import { FC, createElement, useEffect, useState } from 'react';
+import { Info } from 'lucide-react';
 import { loadLibrary, loadedLibrary, type IconLibrary } from '@/lib/iconLibraries';
 
 interface IconProps {
@@ -9,24 +10,6 @@ interface IconProps {
     size?: number | string;
     className?: string;
 }
-
-// Fallback icon to display when an icon can't be found
-const FallbackIcon = () => (
-    <div
-        style={{
-            width: '24px',
-            height: '24px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            border: '1px dashed currentColor',
-            borderRadius: '4px',
-            fontSize: '10px'
-        }}
-    >
-        icon
-    </div>
-);
 
 /** Names look like "fa:FaHiking" or "fa/FaHiking"; a name without a prefix is a Lucide icon. */
 function parseName(name: string): [library: string, icon: string] {
@@ -51,7 +34,7 @@ const Icon: FC<IconProps> = ({ name, color, size, className }) => {
     if (library === undefined) return <span className={className} style={{ display: 'inline-block', width: iconSize, height: iconSize }} />;
 
     const component = library?.[iconName];
-    if (!component) return <FallbackIcon />;
+    if (!component) return <Info size={iconSize} className={className} aria-hidden="true" />;
     return createElement(component, {
         size: iconSize,
         color: color || undefined,

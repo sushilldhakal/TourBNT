@@ -273,7 +273,7 @@ function NovelEditorCore({
     if (initialContent === undefined || !extensionsLoaded) {
         return (
             <div
-                className="relative w-full p-4 border-muted bg-background sm:rounded-lg sm:border sm:shadow-lg flex items-center justify-center"
+                className="relative w-full p-4 rounded-md border border-input shadow-xs flex items-center justify-center"
                 style={{ minHeight }}
             >
                 <div className="text-center text-muted-foreground">
@@ -285,14 +285,14 @@ function NovelEditorCore({
     }
 
     return (
-        <div className="relative w-full" style={{ minHeight }}>
+        <div className="relative w-full [&_.ProseMirror]:min-h-(--editor-min-height)!" style={{ '--editor-min-height': minHeight } as React.CSSProperties}>
             <EditorRoot>
                 <EditorContent
                     initialContent={initialContent}
                     extensions={[...memoizedExtensions, slashCommand]}
                     immediatelyRender={false}
                     className={cn(
-                        "relative pl-4 w-full border-muted bg-background sm:rounded-lg sm:border sm:shadow-lg",
+                        "relative w-full rounded-md border border-input bg-transparent pl-4 shadow-xs dark:bg-input/30",
                     )}
                     editorProps={editorProps}
                     onUpdate={({ editor }) => handleUpdate(editor as EditorInstance)}

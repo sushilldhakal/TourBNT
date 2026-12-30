@@ -57,7 +57,7 @@ function whenLabel(daysUntil: number): string {
 }
 
 function askLabel(r: AttentionRow): string {
-    const qty = r.unitsRequested > 0 ? `${r.unitsRequested} ${r.unitType || 'unit(s)'}` : null;
+    const qty = r.unitsRequested > 0 ? `${r.unitsRequested} ${r.unitType || (r.unitsRequested === 1 ? 'unit' : 'units')}` : null;
     const people = r.headcount > 0 ? `${r.headcount} people` : null;
     return [qty, people, r.serviceTime].filter(Boolean).join(' · ');
 }
@@ -114,7 +114,7 @@ function ItemRow({ row }: { row: AttentionRow }) {
             {row.status === 'countered' && (
                 <div className="rounded-md border border-violet-500/30 bg-violet-500/10 px-3 py-2 text-sm">
                     <span className="font-medium">Proposed instead:</span>
-                    {row.counterUnits != null && ` ${row.counterUnits} ${row.unitType || 'unit(s)'}`}
+                    {row.counterUnits != null && ` ${row.counterUnits} ${row.unitType || (row.counterUnits === 1 ? 'unit' : 'units')}`}
                     {row.counterDate && ` on ${format(parseISO(row.counterDate), 'EEE d MMM')}`}
                     {row.counterTime && ` at ${row.counterTime}`}
                     {row.counterNotes && <span className="text-muted-foreground"> — “{row.counterNotes}”</span>}

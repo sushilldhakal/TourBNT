@@ -110,7 +110,7 @@ function PricingOptionCard({ option }: PricingOptionCardProps) {
                             <Calendar className="h-3 w-3 sm:h-4 sm:w-4" aria-hidden="true" />
                             <span className="text-xs">
                                 Valid until{' '}
-                                {formatCalendarDay(option.discount.discountDateRange.to, 'MMM d')}
+                                {formatCalendarDay(option.discount.discountDateRange.to, 'd MMM')}
                             </span>
                         </div>
                     )}

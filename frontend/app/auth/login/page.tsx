@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { loginUser } from "@/lib/api/users";
 import { api, apiErrorMessage, extractResponseData } from "@/lib/api/apiClient";
 import useUserStore, { type User } from "@/lib/store/useUserStore";
@@ -305,7 +305,7 @@ function LoginPageContent() {
             <div className="relative isolate hidden overflow-hidden bg-slate-800 text-white lg:flex lg:flex-col lg:justify-end lg:p-12">
                 <Image src={DEFAULT_BANNER} alt="" fill priority sizes="50vw" className="-z-10 object-cover" />
                 <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-black/85 via-black/50 to-black/30" />
-                <p className="text-4xl font-bold leading-tight">Your next trip starts here</p>
+                <h2 className="text-4xl font-bold leading-tight">Your next trip starts here</h2>
                 <p className="mt-3 max-w-md text-lg text-white/90">Sign in to manage bookings, save tours and message local operators.</p>
             </div>
             <div className="flex flex-col items-center justify-center p-4 py-10">
@@ -314,7 +314,7 @@ function LoginPageContent() {
                 {showForm === 'login' && (
                     <Card className="rounded-xl">
                         <CardHeader>
-                            <CardTitle className="text-2xl font-bold">Welcome Back</CardTitle>
+                            <h1 className="text-2xl font-bold leading-none">Welcome Back</h1>
                             <CardDescription className="text-base">Sign in to your account</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
@@ -439,7 +439,7 @@ function LoginPageContent() {
                 {showForm === 'signup' && (
                     <Card className="rounded-xl">
                         <CardHeader>
-                            <CardTitle className="text-2xl font-bold">Create Account</CardTitle>
+                            <h1 className="text-2xl font-bold leading-none">Create Account</h1>
                             <CardDescription className="text-base">Sign up for a new account</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
@@ -585,7 +585,7 @@ function LoginPageContent() {
                 {showForm === 'forgot' && (
                     <Card className="rounded-xl">
                         <CardHeader>
-                            <CardTitle className="text-2xl font-bold">Reset Password</CardTitle>
+                            <h1 className="text-2xl font-bold leading-none">Reset Password</h1>
                             <CardDescription className="text-base">
                                 {searchParams.get('forgottoken')
                                     ? 'Enter your new password'
@@ -662,7 +662,7 @@ function LoginPageContent() {
                 {showForm === 'verify' && (
                     <Card className="rounded-xl">
                         <CardHeader>
-                            <CardTitle className="text-2xl font-bold">Check Your Email</CardTitle>
+                            <h1 className="text-2xl font-bold leading-none">Check Your Email</h1>
                             <CardDescription className="text-base">We&apos;ve sent you a verification link</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">

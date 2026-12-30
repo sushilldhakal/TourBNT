@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { formatDay } from '@/lib/tourDisplay';
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -111,6 +112,7 @@ const Destination = () => {
                     <div className="flex flex-wrap items-center gap-3">
                         <ViewToggle view={view} onViewChange={handleViewChange} />
                         <Button
+                            variant={isAddingDestination ? 'outline' : 'default'}
                             onClick={() => setIsAddingDestination(!isAddingDestination)}
                             className="gap-1.5"
                         >
@@ -147,12 +149,12 @@ const Destination = () => {
                                     </Badge>
                                 </div>
 
-                                <div className="space-y-6 mb-8">
+                                <div className="space-y-4 mb-8">
                                     {pendingDestinations.map((destination) => (
                                         <Card key={destination._id} className="overflow-hidden py-0 ">
                                             <div className="flex flex-col lg:flex-row">
                                                 {/* Image Section */}
-                                                <div className="h-44 lg:h-auto lg:w-60 lg:shrink-0 relative overflow-hidden bg-muted">
+                                                <div className={`${destination.coverImage ? 'h-44' : 'h-24'} lg:h-auto lg:w-52 lg:shrink-0 relative overflow-hidden bg-muted`}>
                                                     {destination.coverImage ? (
                                                         <Image
                                                             src={destination.coverImage}
@@ -166,13 +168,13 @@ const Destination = () => {
                                                             <MapPin className="h-12 w-12 text-muted-foreground" />
                                                         </div>
                                                     )}
-                                                    <Badge className="absolute right-3 top-3 bg-amber-600 text-white shadow-md">
+                                                    <Badge className="absolute right-3 top-3 bg-amber-700 text-white shadow-md">
                                                         Pending
                                                     </Badge>
                                                 </div>
 
                                                 {/* Content Section */}
-                                                <div className="min-w-0 flex-1 p-4 sm:p-6">
+                                                <div className="min-w-0 flex-1 p-4 sm:p-5">
                                                     <div className="flex flex-col h-full">
                                                         {/* Header */}
                                                         <div className="flex items-start justify-between mb-4">
@@ -217,16 +219,16 @@ const Destination = () => {
                                                             </div>
                                                         </div>
 
-                                                        {/* Reason for adding - always show */}
-                                                        <div className="mb-4 p-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-md">
+                                                        {/* Reason for adding */}
+                                                        {destination.reason?.trim() && <div className="mb-4 p-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-md">
                                                             <h4 className="text-sm font-semibold text-amber-900 dark:text-amber-100 mb-2 flex items-center gap-2">
                                                                 <span className="w-1.5 h-1.5 bg-amber-500 rounded-full"></span>
                                                                 Reason for adding
                                                             </h4>
                                                             <p className="text-sm text-amber-800 dark:text-amber-200 leading-relaxed">
-                                                                {destination.reason && destination.reason.trim() ? destination.reason : 'No reason provided'}
+                                                                {destination.reason}
                                                             </p>
-                                                        </div>
+                                                        </div>}
 
                                                         {/* Footer */}
                                                         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
@@ -234,7 +236,7 @@ const Destination = () => {
                                                             <div className="flex items-center gap-4 text-xs text-muted-foreground">
                                                                 <span className="flex items-center gap-1">
                                                                     <span className="w-2 h-2 bg-orange-400 rounded-full"></span>
-                                                                    Submitted: {destination.submittedAt ? new Date(destination.submittedAt).toLocaleDateString() : 'N/A'}
+                                                                    Submitted: {destination.submittedAt ? formatDay(String(destination.submittedAt)) : 'N/A'}
                                                                 </span>
                                                                 {destination.createdBy && (() => {
                                                                     const createdBy = destination.createdBy as { _id?: string; id?: string; name?: string; email?: string } | string;
@@ -325,7 +327,7 @@ const Destination = () => {
                                     </Badge>
                                 </div>
 
-                                <div className="space-y-6 mb-8">
+                                <div className="space-y-4 mb-8">
                                     {(changeRequests as Array<Record<string, unknown>>).map((request: Record<string, unknown>) => {
                                         const destination = request.destination as Record<string, unknown> | undefined;
                                         const requestedBy = request.requestedBy as Record<string, unknown> | undefined;
@@ -371,7 +373,7 @@ const Destination = () => {
                                                                     </div>
 
                                                                     <div className="mb-3 text-sm text-muted-foreground">
-                                                                        Requested by: {typeof requestedBy?.name === 'string' ? requestedBy.name : typeof requestedBy?.email === 'string' ? requestedBy.email : 'Unknown'} • {new Date((request.createdAt || request.created_at) as string | number).toLocaleDateString()}
+                                                                        Requested by: {typeof requestedBy?.name === 'string' ? requestedBy.name : typeof requestedBy?.email === 'string' ? requestedBy.email : 'Unknown'} • {formatDay(String((request.createdAt || request.created_at) as string | number))}
                                                                     </div>
 
                                                                     {/* Reason for Change Request */}

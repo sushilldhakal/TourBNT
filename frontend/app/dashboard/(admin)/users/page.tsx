@@ -19,7 +19,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { getUsersPage, getUserRoleCounts } from '@/lib/api/adminLists';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
-import { getRoleBadgeColor } from '@tourbnt/shared';
 
 // One tab per kind of account. `role` is the DB role value; 'all' means no filter.
 const TABS: Array<{ key: string; label: string; role?: string }> = [
@@ -132,7 +131,7 @@ export default function UsersPage() {
                                                                 <AvatarImage src={u.avatar} alt={displayName} />
                                                                 <AvatarFallback>{initials(displayName)}</AvatarFallback>
                                                             </Avatar>
-                                                            <div className="min-w-0">
+                                                            <div className="min-w-0 sm:max-w-52">
                                                                 <div className="font-medium truncate">{displayName}</div>
                                                                 <div className="text-sm text-muted-foreground truncate">{u.email}</div>
                                                             </div>
@@ -141,7 +140,7 @@ export default function UsersPage() {
                                                     <TableCell className="text-sm">{showContact ? contactName : '—'}</TableCell>
                                                     <TableCell className="text-sm">{u.phone || '—'}</TableCell>
                                                     <TableCell>
-                                                        <Badge variant={getRoleBadgeColor(userRole ?? null)} className="capitalize">{userRole}</Badge>
+                                                        <Badge variant="secondary" className="capitalize">{userRole}</Badge>
                                                     </TableCell>
                                                     <TableCell>
                                                         {u.verified ? (
@@ -150,7 +149,7 @@ export default function UsersPage() {
                                                             <span className="inline-flex items-center gap-1 text-sm text-warning"><MailWarning className="h-4 w-4" />Unverified</span>
                                                         )}
                                                     </TableCell>
-                                                    <TableCell className="text-sm whitespace-nowrap">{u.createdAt ? format(new Date(u.createdAt), 'MMM dd, yyyy') : '—'}</TableCell>
+                                                    <TableCell className="text-sm whitespace-nowrap">{u.createdAt ? format(new Date(u.createdAt), 'd MMM yyyy') : '—'}</TableCell>
                                                     <TableCell className="text-right">
                                                         <Button variant="outline" size="sm" asChild>
                                                             <Link href={`/dashboard/users/edit/${u.id}`}>

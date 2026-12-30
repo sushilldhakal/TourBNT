@@ -73,7 +73,7 @@ export function TourView({ id }: { id: string }) {
                     </div>
 
                     {/* Sidebar Column (1/3 width on desktop). On a phone it follows the content; the booking bar jumps to it. */}
-                    <div className="lg:col-span-1 space-y-6">
+                    <div className="lg:col-span-1 lg:flex lg:flex-col lg:justify-end">
                         <BookingWidgetClient tour={tour} />
                         {/* The server works out every place this tour touches (main destination,
                             itinerary stops, linked businesses' towns) and its tour types. */}

@@ -94,6 +94,7 @@ const FaqTableRow = ({
                 <td className="p-4 w-12">
                     <div onClick={(e) => e.stopPropagation()}>
                         <Checkbox
+                            aria-label={`Select ${faq?.question ?? 'question'}`}
                             checked={isSelected}
                             onCheckedChange={(checked) => {
                                 if (onSelectChange && (faq?.id || faq?._id) && typeof checked === 'boolean') {
@@ -114,6 +115,7 @@ const FaqTableRow = ({
                         <Button
                             variant="ghost"
                             size="sm"
+                            aria-label="Edit question"
                             onClick={handleEditClick}
                         >
                             <Edit className="h-4 w-4" />
@@ -121,6 +123,7 @@ const FaqTableRow = ({
                         <Button
                             variant="ghost"
                             size="sm"
+                            aria-label="Delete question"
                             onClick={() => setDeleteDialogOpen(true)}
                         >
                             <Trash2 className="h-4 w-4 text-destructive" />

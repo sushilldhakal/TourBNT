@@ -46,7 +46,7 @@ function LazyImage({
     if (hasError) {
         return (
             <div className={cn('flex items-center justify-center bg-muted', className)}>
-                <Icon name="hi/HiX" size={24} className="text-destructive" />
+                <Icon name="hi/HiPhotograph" size={32} className="text-muted-foreground" />
             </div>
         );
     }

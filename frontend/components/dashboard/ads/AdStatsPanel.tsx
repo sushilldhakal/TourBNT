@@ -1,6 +1,7 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
+import { formatDay } from '@/lib/tourDisplay';
 import { useQuery } from '@tanstack/react-query';
 import { Badge } from '@/components/ui/badge';
 import { StatusBadge } from '@/components/dashboard/home/HomeShared';
@@ -89,7 +90,7 @@ export function AdStatsPanel({ adId, days = 30 }: { adId: string; days?: number 
 
             {(stats.startDate || stats.endDate) && (
                 <p className="text-xs text-muted-foreground">
-                    Runs {stats.startDate ? new Date(stats.startDate).toLocaleDateString() : '—'} → {stats.endDate ? new Date(stats.endDate).toLocaleDateString() : '—'}
+                    Runs {stats.startDate ? formatDay(String(stats.startDate)) : '—'} → {stats.endDate ? formatDay(String(stats.endDate)) : '—'}
                 </p>
             )}
 

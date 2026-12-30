@@ -53,7 +53,7 @@ function when(value: string | null | undefined): string {
     if (!value) return '—';
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return '—';
-    return format(date, 'MMM d, yyyy');
+    return format(date, 'd MMM yyyy');
 }
 
 function money(amount: number | null | undefined, currency = 'USD'): string {

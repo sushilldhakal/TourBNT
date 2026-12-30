@@ -1,6 +1,7 @@
 'use client';
 
 import { signInLink } from '@/lib/signInRedirect';
+import { formatDay } from '@/lib/tourDisplay';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -282,11 +283,7 @@ function ReviewCard({ review, tourId, onUpdate }: ReviewCardProps) {
                                     ))}
                                 </div>
                                 <time className="text-sm text-muted-foreground" dateTime={review.createdAt}>
-                                    {new Date(review.createdAt).toLocaleDateString('en-US', {
-                                        year: 'numeric',
-                                        month: 'long',
-                                        day: 'numeric',
-                                    })}
+                                    {formatDay(String(review.createdAt))}
                                 </time>
                             </div>
                         </div>
@@ -493,11 +490,7 @@ function ReplyCard({ reply, tourId, reviewId, onUpdate }: ReplyCardProps) {
                     <div className="flex items-center gap-2">
                         <h5 className="font-medium text-sm">{userName}</h5>
                         <time className="text-xs text-muted-foreground" dateTime={reply.createdAt}>
-                            {new Date(reply.createdAt).toLocaleDateString('en-US', {
-                                year: 'numeric',
-                                month: 'short',
-                                day: 'numeric',
-                            })}
+                            {formatDay(String(reply.createdAt))}
                         </time>
                     </div>
                 </div>

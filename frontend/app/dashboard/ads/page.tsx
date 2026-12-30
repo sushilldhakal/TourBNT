@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { formatDay } from '@/lib/tourDisplay';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 ;
 import { Button } from '@/components/ui/button';
@@ -142,7 +143,7 @@ export default function AdsAdminPage() {
                                     </Button>
                                 )}
                                 {ad.approvalStatus !== 'rejected' && (
-                                    <Button size="sm" variant="destructive" onClick={() => setRejectTarget(ad)}>Reject</Button>
+                                    <Button size="sm" variant="outline" className="border-destructive/50 text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => setRejectTarget(ad)}>Reject</Button>
                                 )}
                                 <Button size="sm" variant="outline" onClick={() => setWhereTarget(ad)}>Where it shows</Button>
                                 <Button size="sm" variant="ghost" onClick={() => setStatsTarget(ad)}>View stats</Button>
@@ -239,7 +240,7 @@ function PricingCard() {
                 {example != null && (
                     <p className="text-xs text-muted-foreground mt-3">
                         At these prices 10,000 views cost {formatPrice(example)}.
-                        {pricing?.updatedAt && <> Last changed {new Date(pricing.updatedAt).toLocaleDateString()}.</>}
+                        {pricing?.updatedAt && <> Last changed {formatDay(String(pricing.updatedAt))}.</>}
                         {' '}<Badge variant="outline" className="ml-1">Applies to new campaigns only</Badge>
                     </p>
                 )}

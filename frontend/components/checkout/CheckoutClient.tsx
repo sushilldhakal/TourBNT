@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { formatDay } from '@/lib/tourDisplay';
+import { formatCalendarDay } from '@/lib/calendarDay';
 import { PageBanner, PageBody } from '@/components/layout/PageBanner';
 import { LoadingState } from '@/components/common/LoadingState';
 import { Button } from '@/components/ui/button';
@@ -64,7 +64,7 @@ export default function CheckoutClient() {
                                     <div key={booking.bookingReference} className="py-4 first:pt-0 last:pb-0 space-y-1">
                                         <p className="text-lg font-semibold">{booking.tourTitle}</p>
                                         <p className="text-muted-foreground">
-                                            Ref <span className="font-semibold text-foreground">{booking.bookingReference}</span> • {formatDay(booking.departureDate)}
+                                            Ref <span className="font-semibold text-foreground">{booking.bookingReference}</span> • {formatCalendarDay(booking.departureDate, 'd MMM yyyy')}
                                         </p>
                                         <p className="text-muted-foreground">
                                             {booking.contactName} • {booking.contactEmail} • {booking.contactPhone}

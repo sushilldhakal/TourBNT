@@ -216,6 +216,7 @@ export function PaxPresets() {
 
               <div className="flex items-center space-x-2">
                 <Switch
+                  aria-label="Price per person"
                   checked={formData.pricePerPerson}
                   onCheckedChange={(checked) =>
                     setFormData({ ...formData, pricePerPerson: checked })
@@ -290,7 +291,7 @@ export function PaxPresets() {
                 <div className={`flex gap-1 ${preset.usageCount! > 0 ? 'ml-auto' : ''}`}>
                   <Button
                     variant="ghost"
-                    size="icon"
+                    size="icon" aria-label="Edit preset"
                     className="h-8 w-8"
                     onClick={() => handleOpenEditDialog(preset)}
                   >
@@ -298,7 +299,7 @@ export function PaxPresets() {
                   </Button>
                   <Button
                     variant="ghost"
-                    size="icon"
+                    size="icon" aria-label="Duplicate preset"
                     className="h-8 w-8"
                     onClick={() => duplicateMutation.mutate(preset.id)}
                   >
@@ -306,7 +307,7 @@ export function PaxPresets() {
                   </Button>
                   <Button
                     variant="ghost"
-                    size="icon"
+                    size="icon" aria-label="Delete preset"
                     className="h-8 w-8 text-destructive hover:text-destructive"
                     onClick={() => {
                       if (confirm('Are you sure you want to delete this preset?')) {
@@ -327,7 +328,7 @@ export function PaxPresets() {
         <Card>
           <CardContent className="flex flex-col items-center justify-center py-12">
             <Users className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold mb-2">No pax presets yet</h3>
+            <h3 className="text-lg font-semibold mb-2">No group size presets yet</h3>
             <p className="text-sm text-muted-foreground text-center max-w-md">
               Create presets for common group sizes to quickly configure your tours.
             </p>

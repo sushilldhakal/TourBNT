@@ -700,7 +700,8 @@ export default function EditUserPage() {
                                                         <div className="relative">
                                                             <Input
                                                                 type={showPassword ? 'text' : 'password'}
-                                                                placeholder="Leave empty to keep current password"
+                                                                placeholder="New password"
+                                                                className="pr-11"
                                                                 {...field}
                                                             />
                                                             <Button
@@ -709,6 +710,7 @@ export default function EditUserPage() {
                                                                 size="icon"
                                                                 className="absolute right-0 top-0 h-full px-3"
                                                                 onClick={() => setShowPassword(!showPassword)}
+                                                                aria-label={showPassword ? 'Hide password' : 'Show password'}
                                                             >
                                                                 {showPassword ? (
                                                                     <EyeOff className="h-4 w-4" />

@@ -310,6 +310,7 @@ export function PricingPresets() {
                             </div>
                             <div className="flex items-center gap-2 pt-0 sm:pt-8">
                               <Switch
+                                aria-label="Option is active"
                                 checked={option.isActive !== false}
                                 onCheckedChange={(checked) =>
                                   handleOptionChange(index, 'isActive', checked)
@@ -351,7 +352,7 @@ export function PricingPresets() {
 
                         <Button
                           variant="ghost"
-                          size="icon"
+                          size="icon" aria-label="Remove"
                           onClick={() => handleRemoveOption(index)}
                           disabled={pricingOptions.length === 1}
                           className="self-start sm:self-auto shrink-0"
@@ -420,7 +421,7 @@ export function PricingPresets() {
                 <div className={`flex gap-1 ${preset.usageCount! > 0 ? 'ml-auto' : ''}`}>
                   <Button
                     variant="ghost"
-                    size="icon"
+                    size="icon" aria-label="Edit preset"
                     className="h-8 w-8"
                     onClick={() => handleOpenEditDialog(preset)}
                   >
@@ -428,7 +429,7 @@ export function PricingPresets() {
                   </Button>
                   <Button
                     variant="ghost"
-                    size="icon"
+                    size="icon" aria-label="Duplicate preset"
                     className="h-8 w-8"
                     onClick={() => duplicateMutation.mutate(preset.id)}
                   >
@@ -436,7 +437,7 @@ export function PricingPresets() {
                   </Button>
                   <Button
                     variant="ghost"
-                    size="icon"
+                    size="icon" aria-label="Delete preset"
                     className="h-8 w-8 text-destructive hover:text-destructive"
                     onClick={() => {
                       if (confirm('Are you sure you want to delete this preset?')) {

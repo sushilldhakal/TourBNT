@@ -37,6 +37,7 @@ body {
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -300,6 +301,15 @@ html:not(.dark) .public-site {
    BASE ELEMENTS
    ====================================================== */
 @layer base {
+  /* One arrow for every native select, with room around it. */
+  select:not([multiple], [size]) {
+    appearance: none;
+    padding-inline-end: 2.25rem !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%237a8b99' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-position: right 0.75rem center;
+    background-repeat: no-repeat;
+  }
+
   * {
     @apply border-border outline-ring/50;
   }

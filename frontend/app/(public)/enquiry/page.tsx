@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { LogIn, Mail, MessageCircle } from 'lucide-react';
+import { LogIn, Mail, MapPin, MessageCircle } from 'lucide-react';
 import { getConversations } from '@/lib/api/conversations';
 import type { Conversation } from '@/lib/api/conversations';
 import { PageBanner, PageBody } from '@/components/layout/PageBanner';
@@ -143,7 +143,7 @@ export default function EnquiriesPage() {
                                                                         className="h-full w-full object-cover"
                                                                     />
                                                                 ) : (
-                                                                    <div className="h-full w-full bg-gradient-to-br from-muted to-muted/80" />
+                                                                    <span className="flex h-full w-full items-center justify-center text-muted-foreground"><MapPin className="h-5 w-5" aria-hidden="true" /></span>
                                                                 )}
                                                             </div>
                                                             <div className="min-w-0">

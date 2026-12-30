@@ -79,7 +79,7 @@ export function NewsletterComposer() {
                 </div>
                 <div className="space-y-2">
                     <Label htmlFor="nl-body">Message</Label>
-                    <Textarea id="nl-body" value={body} onChange={(e) => setBody(e.target.value)} rows={10} disabled={busy} placeholder="Plain text. Leave a blank line to start a new paragraph." />
+                    <Textarea id="nl-body" value={body} onChange={(e) => setBody(e.target.value)} rows={10} disabled={busy} placeholder="What is new this month?" />
                     <p className="text-sm text-muted-foreground">Plain text. A blank line starts a new paragraph.</p>
                 </div>
 

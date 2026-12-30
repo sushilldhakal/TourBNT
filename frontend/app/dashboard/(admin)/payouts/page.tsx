@@ -75,10 +75,10 @@ export default function AdminPayoutsPage() {
                         <CardTitle className="flex items-center gap-2 text-lg"><Percent className="h-4 w-4" />Commission</CardTitle>
                         <CardDescription>TourBNT keeps this share of every booking. A seller can have their own rate (see the table below). Changing a rate only affects new bookings.</CardDescription>
                     </CardHeader>
-                    <CardContent className="flex flex-wrap items-end gap-3">
-                        <div>
-                            <p className="text-sm text-muted-foreground">Default rate</p>
-                            <p className="text-3xl font-semibold">{commission ? `${commission.defaultRate}%` : '…'}</p>
+                    <CardContent className="flex flex-wrap items-end gap-x-6 gap-y-3">
+                        <div className="grid gap-1.5">
+                            <p className="text-sm font-medium leading-none">Default rate</p>
+                            <p className="flex h-9 items-center text-3xl font-semibold">{commission ? `${commission.defaultRate}%` : '…'}</p>
                         </div>
                         <div className="grid gap-1.5">
                             <Label htmlFor="rate">New default (%)</Label>
@@ -102,7 +102,7 @@ export default function AdminPayoutsPage() {
                                             <TableCell>{b.name}<div className="text-xs text-muted-foreground">{b.email}</div></TableCell>
                                             <TableCell>
                                                 {b.commissionRate != null ? `${b.commissionRate}% (own)` : `${commission?.defaultRate ?? '…'}% (default)`}{' '}
-                                                <button className="text-xs text-primary underline" onClick={() => { setRateSeller(b); setSellerRate(b.commissionRate != null ? String(b.commissionRate) : ''); }}>change</button>
+                                                <button className="tap-area text-xs text-primary underline" onClick={() => { setRateSeller(b); setSellerRate(b.commissionRate != null ? String(b.commissionRate) : ''); }}>change</button>
                                             </TableCell>
                                             <TableCell>{b.bookings}</TableCell>
                                             <TableCell className="text-right font-semibold">{usd(b.amount)}</TableCell>

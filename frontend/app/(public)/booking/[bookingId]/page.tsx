@@ -13,7 +13,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { LoadingState } from '@/components/common/LoadingState';
 import { StatusPill } from '@/components/common/StatusPill';
 import { Button } from '@/components/ui/button';
-import { formatDay } from '@/lib/tourDisplay';
+import { formatCalendarDay } from '@/lib/calendarDay';
 import { formatMoney } from '@/lib/utils';
 
 export default function SingleBookingPage() {
@@ -73,7 +73,7 @@ export default function SingleBookingPage() {
     const canCancel = booking.status === 'pending' || booking.status === 'confirmed';
 
     const reference = booking.bookingReference ?? booking.id;
-    const departure = formatDay(booking.departureDate) || '—';
+    const departure = formatCalendarDay(booking.departureDate, 'd MMM yyyy') || '—';
 
     return (
         <>

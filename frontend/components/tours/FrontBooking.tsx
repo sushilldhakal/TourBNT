@@ -468,8 +468,8 @@ export function FrontBooking({ tourData, prefilledDate }: FrontBookingProps) {
                                     <CalendarIcon className="mr-2 h-4 w-4" />
                                     {dateRange?.from ? (
                                         <>
-                                            {format(dateRange.from, "LLL dd, y")} -{" "}
-                                            {format(dateRange.to, "LLL dd, y")}
+                                            {format(dateRange.from, "d MMM yyyy")} -{" "}
+                                            {format(dateRange.to, "d MMM yyyy")}
                                         </>
                                     ) : (
                                         <span>Pick a date</span>
@@ -615,9 +615,6 @@ return !availableDays.has(format(date, 'yyyy-MM-dd'));
                                     <div className="text-lg font-bold text-primary">
                                         ${formatPrice(pricing.unitPrice)}
                                     </div>
-                                )}
-                                {tourData.pricePerPerson && (
-                                    <div className="text-xs text-muted-foreground">per person</div>
                                 )}
                             </div>
                         </div>

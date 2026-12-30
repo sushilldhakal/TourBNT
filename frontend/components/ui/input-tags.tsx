@@ -77,7 +77,7 @@ export function InputTags({
     return (
         <div
             className={cn(
-                'flex flex-wrap gap-2 p-2 border rounded-md bg-background',
+                'flex flex-wrap gap-2 p-2 border border-input rounded-md shadow-xs dark:bg-input/30',
                 'focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2',
                 disabled && 'opacity-50 cursor-not-allowed',
                 className
@@ -114,7 +114,7 @@ export function InputTags({
                     onBlur={handleBlur}
                     placeholder={value.length === 0 ? placeholder : ''}
                     disabled={disabled}
-                    className="flex-1 min-w-[120px] border-0 focus-visible:ring-0 focus-visible:ring-offset-0 p-0 h-auto"
+                    className="flex-1 min-w-[120px] border-0 focus-visible:ring-0 focus-visible:ring-offset-0 p-0 px-1 h-6 shadow-none dark:bg-transparent"
                 />
             )}
         </div>

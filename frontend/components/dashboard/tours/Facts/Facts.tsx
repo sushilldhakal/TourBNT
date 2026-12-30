@@ -131,6 +131,7 @@ const TourFacts = () => {
                                 </Button>
                             )}
                             <Button
+                                variant={isAddFactOpen ? 'outline' : 'default'}
                                 onClick={() => setIsAddFactOpen(!isAddFactOpen)}
                                 className="flex items-center gap-2"
                                 aria-label={isAddFactOpen ? "Close add fact form" : "Add new fact"}

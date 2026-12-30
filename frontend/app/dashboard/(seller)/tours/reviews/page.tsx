@@ -105,18 +105,18 @@ export default function TourReviewsPage() {
                     {items.map((r) => (
                         <Card key={r.id}>
                             <CardContent className="p-5 space-y-3">
-                                <div className="flex items-start justify-between gap-3">
+                                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                                     <div className="flex items-center gap-3 min-w-0">
                                         <Avatar className="h-10 w-10 border">
                                             <AvatarImage src={r.user?.avatar ?? undefined} alt={r.user?.name} />
-                                            <AvatarFallback>{(r.user?.name ?? 'U').slice(0, 2).toUpperCase()}</AvatarFallback>
+                                            <AvatarFallback>{(r.user?.name ?? 'U').split(/\s+/).map((word) => word[0]).join('').slice(0, 2).toUpperCase()}</AvatarFallback>
                                         </Avatar>
                                         <div className="min-w-0">
                                             <div className="font-medium truncate">{r.user?.name ?? 'Former user'}</div>
-                                            <div className="text-xs text-muted-foreground truncate">{r.tourTitle}{r.tourCode ? ` · ${r.tourCode}` : ''} · {format(new Date(r.createdAt), 'MMM dd, yyyy')}</div>
+                                            <div className="text-xs text-muted-foreground sm:truncate">{r.tourTitle}{r.tourCode ? ` · ${r.tourCode}` : ''} · {format(new Date(r.createdAt), 'd MMM yyyy')}</div>
                                         </div>
                                     </div>
-                                    <div className="flex items-center gap-3 shrink-0">
+                                    <div className="flex items-center justify-between gap-3 shrink-0">
                                         <Stars rating={r.rating} />
                                         <StatusBadge status={r.status} />
                                     </div>
@@ -129,7 +129,7 @@ export default function TourReviewsPage() {
                                         {r.replies.map((rep) => (
                                             <div key={rep.id} className="text-sm">
                                                 <span className="font-medium">{rep.user?.name ?? 'Team'}</span>
-                                                <span className="text-xs text-muted-foreground"> · {format(new Date(rep.createdAt), 'MMM dd, yyyy')}</span>
+                                                <span className="text-xs text-muted-foreground"> · {format(new Date(rep.createdAt), 'd MMM yyyy')}</span>
                                                 <p className="text-muted-foreground">{rep.comment}</p>
                                             </div>
                                         ))}
@@ -156,7 +156,7 @@ export default function TourReviewsPage() {
                                             <Button size="sm" className="gap-1.5" disabled={statusMutation.isPending} onClick={() => statusMutation.mutate({ r, status: 'approved' })}><Check className="h-4 w-4" />Approve</Button>
                                         )}
                                         {r.status !== 'rejected' && (
-                                            <Button size="sm" variant="destructive" className="gap-1.5" disabled={statusMutation.isPending} onClick={() => statusMutation.mutate({ r, status: 'rejected' })}><X className="h-4 w-4" />Reject</Button>
+                                            <Button size="sm" variant="outline" className="gap-1.5 border-destructive/50 text-destructive hover:bg-destructive/10 hover:text-destructive" disabled={statusMutation.isPending} onClick={() => statusMutation.mutate({ r, status: 'rejected' })}><X className="h-4 w-4" />Reject</Button>
                                         )}
                                     </div>
                                 </div>

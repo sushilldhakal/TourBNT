@@ -125,6 +125,7 @@ const TourFaqs = () => {
                                 </Button>
                             )}
                             <Button
+                                variant={isAddFaqOpen ? 'outline' : 'default'}
                                 onClick={() => setIsAddFaqOpen(!isAddFaqOpen)}
                                 className="flex items-center gap-2"
                             >
@@ -203,6 +204,7 @@ const TourFaqs = () => {
                                             <tr className="border-b bg-muted/50">
                                                 <th className="p-4 w-12">
                                                     <Checkbox
+                                                        aria-label="Select all questions"
                                                         checked={filteredFaqs.length > 0 && selectedFaqs.size === filteredFaqs.length}
                                                         onCheckedChange={handleSelectAll}
                                                     />
@@ -233,10 +235,12 @@ const TourFaqs = () => {
                                 <p className="text-muted-foreground">Try adjusting your search query</p>
                             </div>
                         ) : (
-                            <div className="text-center py-12">
-                                <HelpCircle className="h-16 w-16 text-muted-foreground mx-auto mb-4 opacity-30" />
-                                <h3 className="font-medium text-lg mb-2">No FAQs added yet</h3>
-                                <p className="text-muted-foreground max-w-md mx-auto mb-6">
+                            <div className="text-center py-16">
+                                <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-muted mb-4">
+                                    <HelpCircle className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
+                                </div>
+                                <h3 className="font-semibold text-lg mb-2">No FAQs added yet</h3>
+                                <p className="text-sm text-muted-foreground max-w-md mx-auto mb-6">
                                     Create FAQs to answer common questions about your tours.
                                     They&apos;ll appear here once added.
                                 </p>

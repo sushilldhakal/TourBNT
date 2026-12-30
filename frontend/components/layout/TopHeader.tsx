@@ -21,8 +21,8 @@ export function TopHeader() {
     }, []);
 
     return (
-        <nav className="h-10 bg-secondary z-10 relative px-5">
-            <ContentContainer className="w-full h-full transition-all duration-300">
+        <nav className="h-10 bg-secondary z-10 relative">
+            <ContentContainer className="w-full h-full px-4 transition-all duration-300">
                 <div className="relative flex items-center justify-between h-full">
                     {/* Left Section - Layout Toggle & Phone Number & Opening Times */}
                     <div className="hidden md:flex items-center text-secondary-foreground text-xs space-x-4">
@@ -43,11 +43,11 @@ export function TopHeader() {
                     </div>
 
                     {/* Right Section - Social Icons */}
-                    <div className="hidden md:flex items-center space-x-2">
+                    <div className="hidden md:flex items-center space-x-1">
                         <Link
                             href="https://facebook.com/TourBNT"
                             aria-label="Facebook"
-                            className="p-1.5 text-primary bg-secondary-foreground rounded-md hover:bg-primary hover:text-white transition"
+                            className="p-1.5 text-primary rounded-md hover:bg-primary hover:text-primary-foreground transition"
                             target="_blank"
                             rel="noopener noreferrer"
                         >
@@ -56,7 +56,7 @@ export function TopHeader() {
                         <Link
                             href="https://instagram.com/TourBNT"
                             aria-label="Instagram"
-                            className="p-1.5 text-primary bg-secondary-foreground rounded-md hover:bg-primary hover:text-white transition"
+                            className="p-1.5 text-primary rounded-md hover:bg-primary hover:text-primary-foreground transition"
                             target="_blank"
                             rel="noopener noreferrer"
                         >
@@ -65,7 +65,7 @@ export function TopHeader() {
                         <Link
                             href="https://youtube.com"
                             aria-label="YouTube"
-                            className="p-1.5 text-primary bg-secondary-foreground rounded-md hover:bg-primary hover:text-white transition"
+                            className="p-1.5 text-primary rounded-md hover:bg-primary hover:text-primary-foreground transition"
                             target="_blank"
                             rel="noopener noreferrer"
                         >
@@ -74,7 +74,7 @@ export function TopHeader() {
                         <Link
                             href="https://twitter.com/TourBNT"
                             aria-label="Twitter"
-                            className="p-1.5 text-primary bg-secondary-foreground rounded-md hover:bg-primary hover:text-white transition"
+                            className="p-1.5 text-primary rounded-md hover:bg-primary hover:text-primary-foreground transition"
                             target="_blank"
                             rel="noopener noreferrer"
                         >
@@ -83,7 +83,7 @@ export function TopHeader() {
                         <Link
                             href="https://linkedin.com/company/TourBNT"
                             aria-label="LinkedIn"
-                            className="p-1.5 text-primary bg-secondary-foreground rounded-md hover:bg-primary hover:text-white transition"
+                            className="p-1.5 text-primary rounded-md hover:bg-primary hover:text-primary-foreground transition"
                             target="_blank"
                             rel="noopener noreferrer"
                         >

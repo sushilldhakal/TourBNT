@@ -32,7 +32,7 @@ export function Section({ title, action, children }: { title: string; action?: {
         <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0">
                 <CardTitle className="text-base">{title}</CardTitle>
-                {action && <Link href={action.href} className="text-sm text-primary inline-flex items-center gap-1 hover:underline">{action.label}<ArrowRight className="h-3 w-3" /></Link>}
+                {action && <Link href={action.href} className="tap-area shrink-0 text-sm text-primary inline-flex items-center gap-1 hover:underline">{action.label}<ArrowRight className="h-3 w-3" /></Link>}
             </CardHeader>
             <CardContent>{children}</CardContent>
         </Card>

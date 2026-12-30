@@ -164,7 +164,8 @@ export function safeStringifyJSONContent(
 export function createEmptyDocument(): JSONContent {
     return {
         type: 'doc',
-        content: [],
+        // The hint text and the cursor both need a paragraph to sit in.
+        content: [{ type: 'paragraph' }],
     };
 }
 
@@ -215,5 +216,6 @@ export function sanitizeJSONContent(content: JSONContent): JSONContent {
         return node;
     }
 
-    return sanitizeNode(sanitized) ?? { type: 'doc', content: [] };
+    const clean = sanitizeNode(sanitized);
+    return clean?.content?.length ? clean : createEmptyDocument();
 }

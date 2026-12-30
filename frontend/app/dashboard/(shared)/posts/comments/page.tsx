@@ -120,7 +120,7 @@ export default function CommentsPage() {
                                             <TableCell className="max-w-48 truncate">
                                                 {c.post?.id ? <Link href={`/dashboard/posts/edit/${c.post.id}`} className="hover:underline">{c.post.title || 'Untitled'}</Link> : '—'}
                                             </TableCell>
-                                            <TableCell className="text-muted-foreground">{c.createdAt ? format(new Date(c.createdAt), 'MMM d, yyyy') : '—'}</TableCell>
+                                            <TableCell className="text-muted-foreground">{c.createdAt ? format(new Date(c.createdAt), 'd MMM yyyy') : '—'}</TableCell>
                                             <TableCell><StatusBadge status={c.approve ? 'approved' : 'pending'} /></TableCell>
                                             <TableCell>
                                                 <div className="flex justify-end gap-1">

@@ -232,20 +232,20 @@ body:has([data-dashboard-layout]) {
   --card-foreground: var(--foreground);
   --popover: oklch(1 0 0);
   --popover-foreground: var(--foreground);
-  --primary: oklch(0.52 0.14 245);
+  --primary: oklch(0.5 0.14 245);
   --primary-foreground: oklch(1 0 0);
   --secondary: oklch(0.95 0.005 255);
   --secondary-foreground: var(--foreground);
   --muted: oklch(0.96 0.004 255);
-  --muted-foreground: oklch(0.5 0.02 255);
+  --muted-foreground: oklch(0.48 0.02 255);
   --accent: oklch(0.945 0.006 255);
   --accent-foreground: var(--foreground);
   --border: oklch(0.905 0.006 255);
   --input: oklch(0.87 0.008 255);
   --ring: oklch(0.6 0.13 245);
-  --success: oklch(0.5 0.13 150);
-  --warning: oklch(0.55 0.12 70);
-  --destructive: oklch(0.54 0.2 27);
+  --success: oklch(0.46 0.12 150);
+  --warning: oklch(0.49 0.11 65);
+  --destructive: oklch(0.52 0.2 27);
   --info: oklch(0.5 0.12 240);
   --pill-highlight: oklch(0.48 0.17 300);
   --sidebar: oklch(1 0 0);
@@ -284,7 +284,7 @@ body:has([data-dashboard-layout]) {
 }
 
 /* The dashboard uses the plain interface font; the display serif belongs to the public site. */
-[data-dashboard-layout] :is(h1, h2, h3) {
+body:has([data-dashboard-layout]) :is(h1, h2, h3) {
   font-family: var(--font-nunito-sans), ui-sans-serif, system-ui, sans-serif;
 }
 
@@ -300,13 +300,25 @@ body:has([data-dashboard-layout]) {
   padding-top: 0;
 }
 /* A CardContent with its own padding repeats the padding the card already has. */
-[data-dashboard-page] [data-slot='card'].py-6 > [data-slot='card-content']:is(.p-6, .p-4, .py-4) {
+[data-dashboard-page] [data-slot='card'].py-6 > [data-slot='card-content']:is(.p-6, .p-5, .p-4, .py-6, .py-4) {
   padding-block: 0;
+}
+body:has([data-dashboard-layout]) :is([data-dashboard-page], [data-slot='dialog-content']) [data-slot='card'].py-6 > [data-slot='card-content'].pt-6:first-child {
+  padding-top: 0;
 }
 /* An empty state is a card of its own; inside another card it needs no second frame. */
 [data-dashboard-page] [data-slot='card'] [data-slot='card'].border-dashed {
   border: 0;
   box-shadow: none;
+}
+/* Pickers fill their column, like the text fields beside them. */
+body:has([data-dashboard-layout]) [data-slot='dialog-content'] .grid > div > [data-slot='select-trigger'] {
+  width: 100%;
+}
+/* A long title stays clear of the close button. */
+body:has([data-dashboard-layout]) [data-slot='dialog-title'] {
+  padding-inline-end: 1.5rem;
+  line-height: 1.35;
 }
 /* Fields sit on the page as well as in cards. */
 [data-dashboard-page] :is([data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger'], select) {
@@ -465,6 +477,20 @@ body:has([data-dashboard-layout]) {
     justify-content: flex-start;
   }
 
+  /* A row's only labelled cell has nothing beside it, so it takes the full width. */
+  [data-dashboard-page] [data-slot='table'] > tbody > tr > td[data-label]:not(:first-child):not(td[data-label]:not(:first-child) ~ td):not(:has(~ td[data-label])) {
+    grid-column: 1 / -1;
+  }
+
+  [data-dashboard-page] [data-slot='table'] > tbody > tr > td:first-child:has([role='checkbox']) + td + td[data-label]:not(:has(~ td[data-label])),
+  [data-dashboard-page] [data-slot='table'] > tbody > tr > td:first-child:has([role='checkbox']) + td + td[data-label]:not(:has(~ td[data-label])) > * {
+    grid-column: 1 / -1;
+    max-width: none;
+  }
+  [data-dashboard-page] [data-slot='table'] > thead button:not([role='checkbox']) {
+    min-height: 2.75rem;
+  }
+
   /* Tabs scroll sideways in one line instead of stacking into a block. */
   [data-dashboard-page] [data-slot='tabs-list'] {
     display: flex;
@@ -485,6 +511,44 @@ body:has([data-dashboard-layout]) {
   /* Less padding inside cards leaves more room for the content. */
   [data-dashboard-page] :is([data-slot='card-header'], [data-slot='card-content'].px-6, [data-slot='card-footer']) {
     padding-inline: 1rem;
+  }
+}
+
+/* Phones: small controls keep their look but answer to a finger-sized area around them. */
+@media (max-width: 639px) {
+  [data-dashboard-layout] :is([role='checkbox'], [role='switch'], [role='radio'], .tap-area) {
+    position: relative;
+  }
+  [data-dashboard-layout] :is([role='checkbox'], [role='switch'], [role='radio'], .tap-area)::after {
+    content: '';
+    position: absolute;
+    inset: -0.75rem;
+  }
+}
+
+/* A strip of tabs that runs off the edge fades out there, so it is clear there is more to scroll to. */
+@media (max-width: 1023px) {
+  @supports (animation-timeline: scroll(self inline)) {
+    @property --fade-start {
+      syntax: '<length>';
+      inherits: false;
+      initial-value: 0px;
+    }
+    @property --fade-end {
+      syntax: '<length>';
+      inherits: false;
+      initial-value: 0px;
+    }
+    @keyframes dashboard-strip-fade {
+      0% { --fade-start: 0px; --fade-end: 2.5rem; }
+      12%, 88% { --fade-start: 2.5rem; --fade-end: 2.5rem; }
+      100% { --fade-start: 2.5rem; --fade-end: 0px; }
+    }
+    [data-dashboard-page] [data-slot='tabs-list'] {
+      mask-image: linear-gradient(to right, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent);
+      animation: dashboard-strip-fade linear;
+      animation-timeline: scroll(self inline);
+    }
   }
 }
 

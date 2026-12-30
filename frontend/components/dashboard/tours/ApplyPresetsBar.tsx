@@ -264,6 +264,7 @@ export function ApplyPresetsBar() {
             </Select>
             <Button
               size="sm"
+              variant="outline"
               className="h-9 shrink-0 gap-1.5 px-3"
               onClick={applyTemplate}
               disabled={!templateId || applying === 'template'}
@@ -305,7 +306,7 @@ export function ApplyPresetsBar() {
             </Select>
             <Button
               size="sm"
-              variant="secondary"
+              variant="outline"
               className="h-9 shrink-0 gap-1.5 px-3"
               onClick={applyContent}
               disabled={!contentPresetId || applying === 'content'}
@@ -347,7 +348,7 @@ export function ApplyPresetsBar() {
             </Select>
             <Button
               size="sm"
-              variant="secondary"
+              variant="outline"
               className="h-9 shrink-0 gap-1.5 px-3"
               onClick={applyItinerary}
               disabled={!itineraryPresetId || applying === 'itinerary'}

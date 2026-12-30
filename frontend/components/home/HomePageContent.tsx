@@ -69,7 +69,7 @@ export function HomePageContent() {
                     <ContentContainer className="w-full px-4 h-full relative transition-all duration-300">
                         <div className="absolute top-1/2 right-14 transform -translate-y-1/2 w-[360px] lg:w-[400px] z-10 hidden md:block pointer-events-auto">
                             <div className="bg-card/95 rounded-xl p-5 shadow-xl">
-                                <h2 className="text-primary text-xl font-bold mb-4 uppercase">SEARCH TOURS</h2>
+                                <h2 className="text-primary text-xl font-bold mb-4">Search Tours</h2>
                                 <Search />
                             </div>
                         </div>
@@ -77,15 +77,15 @@ export function HomePageContent() {
                 </div>
                 <div className="md:hidden py-6 px-4 bg-secondary">
                     <div className="w-full transition-all duration-300">
-                        <h2 className="text-primary text-xl font-bold mb-4 uppercase">SEARCH TOURS</h2>
+                        <h2 className="text-primary text-xl font-bold mb-4">Search Tours</h2>
                         <Search />
                     </div>
                 </div>
             </div>
 
             <Reveal className="py-16">
-                <div className="w-full px-4 transition-all duration-300">
-                    <ContentContainer>
+                <div>
+                    <ContentContainer className="px-4">
                         <div className="grid grid-cols-1 gap-x-8 gap-y-12 lg:grid-cols-3">
                             <div className="min-w-0 lg:col-span-2">
                                 <Suspense fallback={<SectionSkeleton />}>

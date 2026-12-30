@@ -15,8 +15,8 @@ interface BookingWidgetProps {
 }
 
 /**
- * Sidebar card with the call-centre number and the booking / enquiry form. It flows with the page
- * (the form is taller than most screens, so it can't stick); TourBookingBar takes over once it is out of view.
+ * Sidebar card with the call-centre number and the booking / enquiry form. The form is taller than most screens, so
+ * it sticks by its bottom edge; on narrow screens it follows the content and TourBookingBar takes over out of view.
  * A departure picked in the Price & Dates tab fills in its date here.
  */
 export function BookingWidget({ tour, prefilledDate, className }: BookingWidgetProps) {
@@ -29,7 +29,7 @@ export function BookingWidget({ tour, prefilledDate, className }: BookingWidgetP
             id="booking-widget"
             className={cn(
                 // Pulled up over the banner on wide layouts only; on narrower screens it follows the content.
-                'relative z-10 scroll-mt-24 lg:-mt-[190px]',
+                'relative z-10 scroll-mt-24 lg:sticky lg:bottom-4 lg:-mt-[190px]',
                 className
             )}
             aria-label="Tour booking"

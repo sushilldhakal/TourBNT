@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { ArrowRight, Calendar } from 'lucide-react';
 import type { AccountBooking } from '@/lib/api/account';
 import { StatusPill } from '@/components/common/StatusPill';
-import { formatDay } from '@/lib/tourDisplay';
+import { formatCalendarDay } from '@/lib/calendarDay';
 import { formatMoney } from '@/lib/utils';
 
 /** One of the traveller's bookings. The whole card opens it. */
@@ -15,7 +15,7 @@ export function BookingCard({ booking }: { booking: AccountBooking }) {
                     <Link href={`/booking/${booking.id}`} className="outline-none after:absolute after:inset-0 group-hover:text-primary">{booking.tourTitle}</Link>
                 </h2>
                 <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground">
-                    <span className="flex items-center gap-1.5"><Calendar className="h-4 w-4 text-primary" aria-hidden="true" />Departs {formatDay(booking.departureDate) || '—'}</span>
+                    <span className="flex items-center gap-1.5"><Calendar className="h-4 w-4 text-primary" aria-hidden="true" />Departs {formatCalendarDay(booking.departureDate, 'd MMM yyyy') || '—'}</span>
                     <span>Ref {booking.bookingReference}</span>
                 </p>
                 <p className="flex flex-wrap gap-2">

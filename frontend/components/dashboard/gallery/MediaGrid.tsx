@@ -10,6 +10,7 @@
 'use client';
 
 import React, { useEffect, useRef, useCallback } from 'react';
+import { formatDay } from '@/lib/tourDisplay';
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
 import Icon from '@/components/Icon';
@@ -361,7 +362,7 @@ export function MediaGrid({
                                         {media.width && media.height && ` • ${media.width}×${media.height}`}
                                     </p>
                                     <p className="text-xs text-muted-foreground mt-1">
-                                        {new Date(media.createdAt).toLocaleDateString()}
+                                        {formatDay(String(media.createdAt))}
                                     </p>
                                     {/* Show tags if available */}
                                     {media.tags && media.tags.length > 0 && (

@@ -14,7 +14,7 @@ import { useCacheManager } from '@/lib/queries/cacheUtils';
 import { useAuth } from "@/lib/hooks/useAuth";
 import { deleteDestination, removeExistingDestinationFromSeller, getDestinationUsage } from '@/lib/api/destinations';
 import { toast } from "@/components/ui/use-toast";
-import Image from "next/image";
+import { CoverThumb } from "@/components/dashboard/shared/CoverThumb";
 import RichTextRenderer from "@/components/RichTextRenderer";
 import { useToggleDestinationActive } from '@/lib/queries/useDestinations';
 import { UsageWarning } from '../UsageWarning';
@@ -124,19 +124,7 @@ const DestinationTableView = ({ destinations, isLoading, onRefresh }: Destinatio
                 const destination = row.original;
                 return (
                     <div className="flex items-center gap-3">
-                        <div className="h-12 w-12 rounded overflow-hidden bg-muted flex-shrink-0 relative">
-                            {destination.coverImage ? (
-                                <Image
-                                    src={destination.coverImage}
-                                    alt={`${destination.name} destination cover`}
-                                    fill
-                                    className="object-cover rounded"
-                                    sizes="48px"
-                                />
-                            ) : (
-                                <div className="h-full w-full bg-gradient-to-br from-muted to-muted/80" />
-                            )}
-                        </div>
+                        <CoverThumb src={destination.coverImage} />
                         <div className="min-w-0">
                             <p className="font-semibold text-sm truncate">{destination.name}</p>
                         </div>

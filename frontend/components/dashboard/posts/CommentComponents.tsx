@@ -488,15 +488,11 @@ export function CommentsSection({ postId }: CommentsSectionProps) {
     const deleteCommentMutation = useMutation({
         mutationFn: (commentId: string) => deleteComment(commentId),
         onSuccess: async () => {
-            console.log('🗑️ Comment deleted successfully, invalidating cache...');
-
             invalidateComments({ postId });
             await queryClient.refetchQueries({
                 queryKey: queryKeys.comments.list(postId),
                 exact: true
             });
-
-            console.log('✅ Cache invalidated and refetched');
 
             toast({
                 title: 'Comment removed',
@@ -543,7 +539,7 @@ export function CommentsSection({ postId }: CommentsSectionProps) {
     };
 
     if (isLoading) {
-        return <div className="text-center py-8">Loading comments...</div>;
+        return <p className="py-8 text-center text-sm text-muted-foreground">Loading comments…</p>;
     }
 
     // Handle the response structure
@@ -556,13 +552,18 @@ export function CommentsSection({ postId }: CommentsSectionProps) {
 
 
     if (!comments || comments.length === 0) {
-        return <div className="text-center py-8">No comments yet. Be the first to comment!</div>;
+        return (
+            <Card className="p-5">
+                <h2 className="text-lg font-semibold">Comments</h2>
+                <p className="text-sm text-muted-foreground">No comments on this post yet.</p>
+            </Card>
+        );
     }
 
     return (
         <>
             <div className="space-y-6 mt-6">
-                <h2 className="text-2xl font-bold">Comments ({comments.length})</h2>
+                <h2 className="text-lg font-semibold">Comments ({comments.length})</h2>
                 {comments.map((comment: PostComment) => {
                     const normalizedComment = normalizeComment(comment);
                     const commentId = getCommentId(normalizedComment);
@@ -572,7 +573,6 @@ export function CommentsSection({ postId }: CommentsSectionProps) {
                             comment={normalizedComment}
                             onRemove={handleRemoveComment}
                             onRefresh={() => {
-                                console.log('🔄 Parent refetch triggered');
                                 refetch();
                             }}
                             isAdmin={true}

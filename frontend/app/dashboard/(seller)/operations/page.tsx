@@ -41,7 +41,7 @@ function AlertRow({ severity, label, count }: { severity: 'critical' | 'warning'
     }[severity];
     const Icon = meta.icon;
     return (
-        <div className={`flex items-center gap-3 rounded-md border px-3 py-2.5 text-sm ${meta.className}`}>
+        <div className={`flex items-center gap-3 rounded-md border px-3 py-2.5 text-sm ${count > 0 ? meta.className : 'text-muted-foreground'}`}>
             <Icon className="h-4 w-4 shrink-0" />
             <span className="font-medium">{count}</span>
             <span>{label}</span>
@@ -115,7 +115,7 @@ function OverviewTab() {
     return (
         <div className="space-y-6">
             <div className="grid grid-cols-2 gap-3 md:grid-cols-5 md:gap-4">
-                <StatCard icon={Gauge} label="Active Trips" value={data.activeTrips} />
+                <StatCard icon={Gauge} label="Active trips" value={data.activeTrips} />
                 <StatCard icon={Building2} label="Hotels" value={data.partnerCounts.hotels} />
                 <StatCard icon={Utensils} label="Restaurants" value={data.partnerCounts.restaurants} />
                 <StatCard icon={Compass} label="Guides" value={data.partnerCounts.guides} />
@@ -123,12 +123,12 @@ function OverviewTab() {
             </div>
             <Card>
                 <CardContent className="py-5 space-y-2">
-                    <p className="text-sm font-medium mb-1">Alerts</p>
-                    <AlertRow severity="critical" label="supplier confirmations missing" count={data.alerts.missingConfirmations} />
-                    <AlertRow severity="warning" label="hotel requests unavailable (declined/expired)" count={data.alerts.hotelUnavailable} />
-                    <AlertRow severity="warning" label="transport requests unavailable (declined/expired)" count={data.alerts.transportMissing} />
-                    <AlertRow severity="critical" label="guides declined" count={data.alerts.guidesCancelled} />
-                    <AlertRow severity="good" label="bookings confirmed" count={data.alerts.bookingsConfirmed} />
+                    <p className="mb-3 text-base font-semibold">Alerts</p>
+                    <AlertRow severity="critical" label={data.alerts.missingConfirmations === 1 ? 'supplier confirmation missing' : 'supplier confirmations missing'} count={data.alerts.missingConfirmations} />
+                    <AlertRow severity="warning" label={`hotel request${data.alerts.hotelUnavailable === 1 ? '' : 's'} declined or expired`} count={data.alerts.hotelUnavailable} />
+                    <AlertRow severity="warning" label={`transport request${data.alerts.transportMissing === 1 ? '' : 's'} declined or expired`} count={data.alerts.transportMissing} />
+                    <AlertRow severity="critical" label={`guide${data.alerts.guidesCancelled === 1 ? '' : 's'} declined`} count={data.alerts.guidesCancelled} />
+                    <AlertRow severity="good" label={`booking${data.alerts.bookingsConfirmed === 1 ? '' : 's'} confirmed`} count={data.alerts.bookingsConfirmed} />
                 </CardContent>
             </Card>
         </div>
@@ -166,14 +166,14 @@ function RequestsTab() {
                 head={<><TableHead>Service date</TableHead><TableHead>Trip</TableHead><TableHead>Supplier</TableHead><TableHead>Service</TableHead><TableHead>Units</TableHead><TableHead>Status</TableHead><TableHead>Deadline / notes</TableHead></>}
                 row={(r) => (
                     <TableRow key={r.id}>
-                        <TableCell className="whitespace-nowrap text-sm">{formatCalendarDay(r.serviceDate, 'MMM dd, yyyy')}{r.serviceTime ? <span className="text-muted-foreground"> · {r.serviceTime}</span> : null}</TableCell>
+                        <TableCell className="whitespace-nowrap text-sm">{formatCalendarDay(r.serviceDate, 'd MMM yyyy')}{r.serviceTime ? <span className="text-muted-foreground"> · {r.serviceTime}</span> : null}</TableCell>
                         <TableCell><Link href={`/dashboard/tours`} className="font-medium hover:underline">{r.tourTitle}</Link><div className="text-xs text-muted-foreground">{r.tourCode}</div></TableCell>
                         <TableCell><div className="font-medium">{r.partnerName}</div><div className="text-xs text-muted-foreground capitalize">{r.partnerType}</div></TableCell>
                         <TableCell className="text-sm">{ROLE_LABEL[r.role] ?? r.role}</TableCell>
                         <TableCell className="text-sm whitespace-nowrap">{r.unitsRequested ? `${r.unitsRequested}${r.unitType ? ` × ${r.unitType}` : ''}` : '—'}{r.capacityConfirmed != null && <div className="text-xs text-muted-foreground">confirmed {r.capacityConfirmed}</div>}</TableCell>
                         <TableCell><Badge variant="outline" className={`capitalize ${REQUEST_STATUS_STYLE[r.status]}`}>{r.status}</Badge></TableCell>
                         <TableCell className="text-xs text-muted-foreground max-w-[220px]">
-                            {r.status === 'pending' && r.respondByAt && `Respond by ${format(new Date(r.respondByAt), 'MMM dd, HH:mm')}`}
+                            {r.status === 'pending' && r.respondByAt && `Respond by ${format(new Date(r.respondByAt), 'd MMM, HH:mm')}`}
                             {r.status === 'held' && r.holdExpiresAt && `Hold expires in ${formatDistanceToNowStrict(new Date(r.holdExpiresAt))}`}
                             {r.status === 'countered' && `Counter: ${r.counterUnits ?? '?'} units${r.counterDate ? ` on ${r.counterDate}` : ''}`}
                             {(r.status === 'declined' || r.status === 'confirmed') && (r.responseNotes ?? '')}
@@ -206,7 +206,7 @@ function TripsTab() {
                     const pct = t.requestsTotal ? Math.round((t.requestsConfirmed / t.requestsTotal) * 100) : 0;
                     return (
                         <TableRow key={`${t.tourId}-${t.departure}`}>
-                            <TableCell className="whitespace-nowrap text-sm font-medium">{formatCalendarDay(t.departure, 'EEE, MMM dd yyyy')}</TableCell>
+                            <TableCell className="whitespace-nowrap text-sm font-medium">{formatCalendarDay(t.departure, 'EEE d MMM yyyy')}</TableCell>
                             <TableCell><div className="font-medium">{t.title}</div><div className="text-xs text-muted-foreground">{t.code}</div></TableCell>
                             <TableCell className="text-sm">{t.destination ?? '—'}</TableCell>
                             <TableCell className="text-right text-sm">{t.bookings} <span className="text-xs text-muted-foreground">({t.confirmedBookings} confirmed)</span></TableCell>

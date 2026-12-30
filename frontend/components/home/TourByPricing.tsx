@@ -13,13 +13,15 @@ import {
 import { useReducedMotion } from "@/lib/hooks/useReducedMotion";
 import { useHomeFeed } from "@/lib/queries/useHome";
 import { getTourPricing } from "@/lib/tourPricing";
+import { TourTile } from "./LatestTour";
 
 // Kept outside the component: new objects on every render would restart the carousel.
 const CAROUSEL_OPTIONS = { align: "start", loop: true, axis: "y", dragFree: true } as const;
 const AUTO_SCROLL = { playOnInit: true, stopOnInteraction: false, stopOnMouseEnter: true, stopOnFocusIn: true, speed: 0.5 };
 
 const TourByPricing = () => {
-    const [progress, setProgress] = useState(0);
+    // null: every offer fits, so there is nothing to scroll.
+    const [progress, setProgress] = useState<number | null>(null);
     const [api, setApi] = useState<CarouselApi | null>(null);
     const reducedMotion = useReducedMotion();
     const { data } = useHomeFeed();
@@ -28,7 +30,7 @@ const TourByPricing = () => {
         if (!api) return;
         const update = () => {
             const last = api.scrollSnapList().length - 1;
-            setProgress(last > 0 ? (api.selectedScrollSnap() / last) * 100 : 100);
+            setProgress(last > 0 ? (api.selectedScrollSnap() / last) * 100 : null);
         };
         api.on("select", update);
         api.on("reInit", update);
@@ -51,6 +53,11 @@ const TourByPricing = () => {
             <h2 className="mb-6 text-2xl font-bold leading-10">Offered Tours</h2>
             {offers.length === 0 ? (
                 <p className="rounded-xl border bg-card p-6 text-muted-foreground">No offers right now. Check back soon.</p>
+            ) : offers.length <= 2 ? (
+                // The same cards in the same two rows as the tours next to them.
+                <div className="grid flex-1 gap-4 sm:max-lg:grid-cols-2">
+                    {offers.map(({ tour }) => <TourTile key={tour.id} tour={tour} />)}
+                </div>
             ) : (
                 <div className="relative min-h-[560px] flex-1">
                     <CarouselWithPlugins
@@ -87,9 +94,9 @@ const TourByPricing = () => {
                             ))}
                         </CarouselContent>
                     </CarouselWithPlugins>
-                    <div className="absolute inset-y-0 right-0 w-1 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+                    {progress !== null && <div className="absolute inset-y-0 right-0 w-1 overflow-hidden rounded-full bg-muted" aria-hidden="true">
                         <div className="w-full rounded-full bg-primary transition-[height] duration-1000" style={{ height: `${progress}%` }} />
-                    </div>
+                    </div>}
                 </div>
             )}
         </div>

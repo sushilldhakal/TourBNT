@@ -145,11 +145,11 @@ const TourSearch = ({ initial }: TourSearchProps) => {
                                     {date?.from ? (
                                         date.to ? (
                                             <>
-                                                {format(date.from, "LLL dd, y")} -{" "}
-                                                {format(date.to, "LLL dd, y")}
+                                                {format(date.from, "d MMM yyyy")} -{" "}
+                                                {format(date.to, "d MMM yyyy")}
                                             </>
                                         ) : (
-                                            format(date.from, "LLL dd, y")
+                                            format(date.from, "d MMM yyyy")
                                         )
                                     ) : (
                                         <span>Select a date range</span>

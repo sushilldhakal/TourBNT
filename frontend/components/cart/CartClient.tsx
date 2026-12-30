@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { ShoppingCart, Trash2, Calendar, Clock, Users, ShieldCheck, CreditCard } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { formatDay } from '@/lib/tourDisplay';
+import { formatCalendarDay } from '@/lib/calendarDay';
 import { PageBanner, PageBody } from '@/components/layout/PageBanner';
 import { EmptyState } from '@/components/common/EmptyState';
 import { LoadingState } from '@/components/common/LoadingState';
@@ -107,7 +107,7 @@ export default function CartClient() {
                                             <div className="grid sm:grid-cols-2 gap-2 mb-4">
                                                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                                                     <Calendar className="h-4 w-4 text-primary" aria-hidden="true" />
-                                                    <span>{formatDay(booking.departureDate)}</span>
+                                                    <span>{formatCalendarDay(booking.departureDate, 'd MMM yyyy')}</span>
                                                 </div>
                                                 {booking.tour?.duration && (
                                                     <div className="flex items-center gap-2 text-sm text-muted-foreground">

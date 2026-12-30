@@ -243,6 +243,7 @@ export function TourPricingDates() {
                                 </p>
                             </div>
                             <Switch
+                                aria-label="Price per person"
                                 checked={pricePerPerson}
                                 onCheckedChange={(checked) => setValue('pricing.pricePerPerson', checked)}
                             />
@@ -385,6 +386,7 @@ export function TourPricingDates() {
                                         type="button"
                                         variant="ghost"
                                         size="icon"
+                                        aria-label="Remove preset"
                                         onClick={() => {
                                             setLocalPaxPresetId(undefined);
                                             setValue('paxPresetId', undefined);
@@ -458,6 +460,7 @@ export function TourPricingDates() {
                             </p>
                         </div>
                         <Switch
+                            aria-label="Discount"
                             checked={discountEnabled}
                             onCheckedChange={(checked) => {
                                 setValue('pricing.discount.discountEnabled', checked);
@@ -563,6 +566,7 @@ export function TourPricingDates() {
                                             type="button"
                                             variant="ghost"
                                             size="icon"
+                                            aria-label="Remove preset"
                                             onClick={() => {
                                                 setLocalDiscountPresetId(undefined);
                                                 setValue('discountPresetId', undefined);
@@ -662,6 +666,7 @@ export function TourPricingDates() {
                             </p>
                         </div>
                         <Switch
+                            aria-label="Pricing options"
                             checked={pricingOptionsEnabled}
                             onCheckedChange={(checked) => {
                                 setValue('pricing.pricingOptionsEnabled', checked);
@@ -846,6 +851,7 @@ export function TourPricingDates() {
                             <p className="text-sm text-muted-foreground">Traveler pays the full amount at booking</p>
                         </div>
                         <Switch
+                            aria-label="Full payment"
                             checked={paymentOptions.fullPaymentEnabled}
                             onCheckedChange={(checked) => setValue('pricing.paymentOptions.fullPaymentEnabled', checked)}
                         />
@@ -857,6 +863,7 @@ export function TourPricingDates() {
                             <p className="text-sm text-muted-foreground">Traveler pays a percentage now, the rest later</p>
                         </div>
                         <Switch
+                            aria-label="Deposit"
                             checked={paymentOptions.depositEnabled}
                             onCheckedChange={(checked) => setValue('pricing.paymentOptions.depositEnabled', checked)}
                         />
@@ -886,6 +893,7 @@ export function TourPricingDates() {
                             <p className="text-sm text-muted-foreground">Traveler pays nothing now — full amount due in person</p>
                         </div>
                         <Switch
+                            aria-label="Pay on arrival"
                             checked={paymentOptions.payOnArrivalEnabled}
                             onCheckedChange={(checked) => setValue('pricing.paymentOptions.payOnArrivalEnabled', checked)}
                         />
@@ -1047,6 +1055,7 @@ export function TourPricingDates() {
                                 </p>
                             </div>
                             <Switch
+                                aria-label="Recurring tour"
                                 checked={dates.isRecurring || false}
                                 onCheckedChange={(checked) => {
                                     setValue('dates.isRecurring', checked);
@@ -1300,6 +1309,7 @@ function PricingOptionItem({ index, onRemove }: PricingOptionItemProps) {
                         </p>
                     </div>
                     <Switch
+                        aria-label="Discount"
                         checked={discountEnabled}
                         onCheckedChange={(checked) => setValue(`pricing.pricingOptions.${index}.discount.discountEnabled`, checked)}
                     />
@@ -1397,6 +1407,7 @@ function PricingOptionItem({ index, onRemove }: PricingOptionItemProps) {
                                         type="button"
                                         variant="ghost"
                                         size="icon"
+                                        aria-label="Remove preset"
                                         onClick={() => {
                                             setLocalDiscountPresetId(undefined);
                                             setValue(`pricing.pricingOptions.${index}.discount.type`, 'percentage');
@@ -1480,6 +1491,7 @@ function PricingOptionItem({ index, onRemove }: PricingOptionItemProps) {
                         </p>
                     </div>
                     <Switch
+                        aria-label="Option is active"
                         checked={option.isActive !== false}
                         onCheckedChange={(checked) => setValue(`pricing.pricingOptions.${index}.isActive`, checked)}
                     />
@@ -1492,7 +1504,7 @@ function PricingOptionItem({ index, onRemove }: PricingOptionItemProps) {
 /** "Mar 04, 2026", or "Mar 04, 2026 - Mar 10, 2026" for a range. */
 function formatRange(range: DateRange | undefined): string | null {
     if (!range?.from) return null;
-    return range.to ? `${format(range.from, 'LLL dd, y')} - ${format(range.to, 'LLL dd, y')}` : format(range.from, 'LLL dd, y');
+    return range.to ? `${format(range.from, 'd MMM yyyy')} - ${format(range.to, 'd MMM yyyy')}` : format(range.from, 'd MMM yyyy');
 }
 
 interface DateFieldProps {
@@ -1510,7 +1522,7 @@ function DateField({ value, onChange, placeholder }: DateFieldProps) {
                 <PopoverTrigger asChild>
                     <Button variant="outline" className="justify-start px-2.5 font-normal flex-1">
                         <CalendarIcon data-icon="inline-start" className="h-4 w-4" />
-                        {date ? format(date, 'LLL dd, y') : <span>{placeholder}</span>}
+                        {date ? format(date, 'd MMM yyyy') : <span>{placeholder}</span>}
                     </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-max !animate-none p-0" style={{ width: 'max-content', padding: 0, animation: 'none' }} align="start">
@@ -1518,7 +1530,7 @@ function DateField({ value, onChange, placeholder }: DateFieldProps) {
                 </PopoverContent>
             </Popover>
             {date && (
-                <Button type="button" variant="ghost" size="icon" onClick={() => onChange(undefined)} className="shrink-0">
+                <Button type="button" variant="ghost" size="icon" onClick={() => onChange(undefined)} className="shrink-0" aria-label="Clear date">
                     <X className="h-4 w-4" />
                 </Button>
             )}
@@ -1581,7 +1593,7 @@ function DateRangeField({ label, value, onChange, placeholder, hint }: DateRange
                     </PopoverContent>
                 </Popover>
                 {shown?.from && (
-                    <Button type="button" variant="ghost" size="icon" onClick={handleClear} className="shrink-0">
+                    <Button type="button" variant="ghost" size="icon" onClick={handleClear} className="shrink-0" aria-label="Clear dates">
                         <X className="h-4 w-4" />
                     </Button>
                 )}
@@ -1808,7 +1820,7 @@ function CreatePaxPresetDialog({ open, onOpenChange, onCreated }: CreatePaxPrese
                     </div>
                     <div className="flex items-center justify-between p-3 border rounded-lg">
                         <Label>Price Per Person</Label>
-                        <Switch checked={pricePerPerson} onCheckedChange={setPricePerPerson} />
+                        <Switch aria-label="Price per person" checked={pricePerPerson} onCheckedChange={setPricePerPerson} />
                     </div>
                 </div>
                 <DialogFooter>

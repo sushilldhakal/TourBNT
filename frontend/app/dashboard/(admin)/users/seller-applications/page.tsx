@@ -269,13 +269,13 @@ export default function ApplicationsPage() {
                                         <p className="text-sm rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-red-700 dark:text-red-300">Rejected: {c.rejectionReason}</p>
                                     )}
                                     <div className="flex items-center justify-between pt-1">
-                                        <span className="text-xs text-muted-foreground">{c.submittedAt ? `Applied ${format(new Date(c.submittedAt), 'MMM dd, yyyy')}` : ''}</span>
+                                        <span className="text-xs text-muted-foreground">{c.submittedAt ? `Applied ${format(new Date(c.submittedAt), 'd MMM yyyy')}` : ''}</span>
                                         <div className="flex gap-2">
                                             {c.status !== 'approved' && (
                                                 <Button size="sm" onClick={() => approve.mutate(c)} disabled={approve.isPending}>Approve</Button>
                                             )}
                                             {c.status !== 'rejected' && (
-                                                <Button size="sm" variant="destructive" onClick={() => setRejectTarget(c)}>Reject</Button>
+                                                <Button size="sm" variant="outline" className="border-destructive/50 text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => setRejectTarget(c)}>Reject</Button>
                                             )}
                                         </div>
                                     </div>

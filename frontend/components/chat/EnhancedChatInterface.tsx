@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { format } from "date-fns"
 import { Send, Plus, Search, MessageCircle, ChevronDown, Check, CheckCheck, MoreVertical, ArrowLeft, Archive, Trash2, X, Users } from "lucide-react";
 
 import { Button } from "@/components/ui/button"
@@ -102,11 +103,7 @@ const formatLastActive = (date: Date): string => {
     return date.toLocaleDateString(undefined, { weekday: "short" })
   }
 
-  return date.toLocaleDateString(undefined, {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  })
+  return format(date, "d MMM yyyy")
 }
 
 const formatMessageTime = (date: Date): string => {
@@ -478,12 +475,12 @@ export function EnhancedChatInterface({
       <div className={cn("flex h-full flex-col bg-background", className)}>
         <div className="flex items-center justify-between gap-3 border-b bg-primary px-4 py-3 text-primary-foreground">
         <div className="flex items-center gap-3">
-            <div className="flex size-10 items-center justify-center rounded-full bg-primary-foreground/20">
+            <div className="flex size-10 items-center justify-center rounded-full bg-primary-foreground/10">
               <MessageCircle className="size-5" aria-hidden="true" />
             </div>
             <div>
               <h2 className="font-semibold">{title}</h2>
-              <p className="text-xs text-primary-foreground/80">
+              <p className="text-xs text-primary-foreground">
                 {subtitle || "Ask us anything about tours"}
               </p>
             </div>
@@ -494,7 +491,7 @@ export function EnhancedChatInterface({
           className="min-h-0 flex-1 overflow-y-auto p-4"
           style={{
             backgroundImage: "url('data:image/svg+xml,%3Csvg width=\"100\" height=\"100\" xmlns=\"http://www.w3.org/2000/svg\"%3E%3Cg fill=\"%23000\" fill-opacity=\"0.02\"%3E%3Cpath d=\"M50 50c0-5.523 4.477-10 10-10s10 4.477 10 10-4.477 10-10 10-10-4.477-10-10z\"/%3E%3C/g%3E%3C/svg%3E')",
-            backgroundColor: "hsl(var(--muted))",
+            backgroundColor: "var(--muted)",
           }}
         >
           {messages.length === 0 ? (
@@ -522,11 +519,7 @@ export function EnhancedChatInterface({
                     {showTimestamp && (
                       <div className="flex justify-center my-2">
                         <span className="bg-card/90 px-3 py-1 rounded-full text-xs text-muted-foreground shadow-sm border border-border/50">
-                          {new Date(message.timestamp).toLocaleDateString(undefined, {
-                            month: "short",
-                            day: "numeric",
-                            year: "numeric",
-                          })}
+                          {format(new Date(message.timestamp), "d MMM yyyy")}
                         </span>
                       </div>
                     )}
@@ -541,7 +534,7 @@ export function EnhancedChatInterface({
                           "relative rounded-lg px-3 py-2 shadow-sm",
                           isMe
                             ? "bg-primary text-primary-foreground rounded-tr-none"
-                            : "bg-muted border border-border/60 rounded-tl-none"
+                            : "bg-card border border-border rounded-tl-none"
                         )}
                       >
                         <p className="text-sm whitespace-pre-wrap break-words">
@@ -550,10 +543,10 @@ export function EnhancedChatInterface({
                         <div
                           className={cn(
                             "flex items-center gap-1 mt-1 justify-end",
-                            isMe ? "text-primary-foreground/80" : "text-muted-foreground"
+                            isMe ? "text-primary-foreground" : "text-muted-foreground"
                           )}
                         >
-                          <span className="text-[10px]">
+                          <span className="text-xs">
                             {formatMessageTime(message.timestamp)}
                           </span>
                           {isMe && (
@@ -605,7 +598,7 @@ export function EnhancedChatInterface({
       className={cn(
         // Fill the visible viewport (dashboard header 64px + page padding) instead of a fixed 600px,
         // so the message input always stays on screen; the contact list and the thread scroll inside.
-        "flex h-[calc(100dvh-6rem)] min-h-[420px] lg:h-[calc(100dvh-7rem)] rounded-lg border bg-background shadow-lg overflow-hidden",
+        "flex h-[calc(100dvh-6rem)] min-h-[420px] lg:h-[calc(100dvh-7.5rem)] rounded-lg border bg-background shadow-lg overflow-hidden",
         className
       )}
     >
@@ -650,7 +643,7 @@ export function EnhancedChatInterface({
                   type="button"
                   onClick={() => setListFilter(filter)}
                   className={cn(
-                    "whitespace-nowrap rounded-full px-3 py-1 capitalize",
+                    "tap-area whitespace-nowrap rounded-full px-3 py-1 capitalize",
                     listFilter === filter
                       ? "bg-primary text-primary-foreground"
                       : "bg-muted text-muted-foreground"
@@ -919,9 +912,6 @@ function EmptyState({ title, description }: { title: string; description: string
       <div className="space-y-2 max-w-md">
         <h2 className="text-xl font-semibold">{title}</h2>
         <p className="text-sm text-muted-foreground">{description}</p>
-        <p className="text-xs text-muted-foreground mt-4">
-          Send and receive messages without keeping your phone online
-        </p>
       </div>
     </div>
   )
@@ -987,12 +977,12 @@ function ChatView({
             className="flex flex-1 min-w-0 items-center gap-3 text-left rounded-md hover:bg-primary-foreground/10 -m-1 p-1 transition-colors"
             aria-label={`View ${contact.name}'s profile`}
           >
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-foreground/20 font-semibold">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-foreground/10 font-semibold">
               {contact.name.split(" ").map((n) => n[0]).join("").slice(0, 2)}
             </div>
             <div className="flex-1 min-w-0">
               <h2 className="font-semibold truncate">{contact.name}</h2>
-              <p className="text-xs text-primary-foreground/80">
+              <p className="text-xs text-primary-foreground">
                 {contact.isOnline ? "online" : contact.isTyping ? "typing..." : `last seen ${formatLastActive(contact.lastActive)}`}
               </p>
             </div>
@@ -1026,7 +1016,7 @@ function ChatView({
         className="min-h-0 flex-1 overflow-y-auto p-4"
         style={{
           backgroundImage: "url('data:image/svg+xml,%3Csvg width=\"100\" height=\"100\" xmlns=\"http://www.w3.org/2000/svg\"%3E%3Cg fill=\"%23000\" fill-opacity=\"0.02\"%3E%3Cpath d=\"M50 50c0-5.523 4.477-10 10-10s10 4.477 10 10-4.477 10-10 10-10-4.477-10-10z\"/%3E%3C/g%3E%3C/svg%3E')",
-          backgroundColor: "hsl(var(--muted))",
+          backgroundColor: "var(--muted)",
         }}
       >
         {isLoading ? (
@@ -1056,11 +1046,7 @@ function ChatView({
                   {showTimestamp && (
                     <div className="flex justify-center my-3">
                       <span className="bg-card/90 border border-border/50 px-3 py-1 rounded-full text-xs text-muted-foreground shadow-sm">
-                        {new Date(message.timestamp).toLocaleDateString(undefined, {
-                          month: "short",
-                          day: "numeric",
-                          year: "numeric",
-                        })}
+                        {format(new Date(message.timestamp), "d MMM yyyy")}
                       </span>
                     </div>
                   )}
@@ -1075,7 +1061,7 @@ function ChatView({
                         "relative rounded-lg px-3 py-2 shadow-sm",
                         isMe
                           ? "bg-primary text-primary-foreground rounded-tr-none"
-                          : "bg-muted border border-border/60 rounded-tl-none"
+                          : "bg-card border border-border rounded-tl-none"
                       )}
                     >
                       <p className="text-sm whitespace-pre-wrap break-words leading-relaxed">
@@ -1084,10 +1070,10 @@ function ChatView({
                       <div
                         className={cn(
                           "flex items-center gap-1 mt-1 justify-end",
-                          isMe ? "text-primary-foreground/80" : "text-muted-foreground"
+                          isMe ? "text-primary-foreground" : "text-muted-foreground"
                         )}
                       >
-                        <span className="text-[10px]">
+                        <span className="text-xs">
                           {formatMessageTime(message.timestamp)}
                         </span>
                         {isMe && (
@@ -1101,7 +1087,7 @@ function ChatView({
             })}
             {contact.isTyping && (
               <div className="flex gap-2 max-w-[75%] mr-auto">
-                <div className="bg-muted border border-border/60 rounded-lg rounded-tl-none px-4 py-3 shadow-sm">
+                <div className="bg-card border border-border rounded-lg rounded-tl-none px-4 py-3 shadow-sm">
                   <div className="flex gap-1">
                     <div className="h-2 w-2 rounded-full bg-muted-foreground/40 animate-bounce" style={{ animationDelay: "0ms" }} />
                     <div className="h-2 w-2 rounded-full bg-muted-foreground/40 animate-bounce" style={{ animationDelay: "150ms" }} />
@@ -1195,8 +1181,8 @@ function ContactItem({ contact, isSelected, onClick, showTime = false, onArchive
         </div>
         <div className="mt-0.5 flex items-center gap-2">
           {contact.isBroadcast && (
-            <span className="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
-              GROUP
+            <span className="inline-flex items-center rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
+              Group
             </span>
           )}
           <p className={cn("truncate text-xs", contact.unread > 0 ? "font-medium text-foreground" : "text-muted-foreground")}>
@@ -1316,7 +1302,7 @@ function ChatList(props: ChatListProps) {
         <div className="flex-1 min-w-0">
           <h2 className="font-semibold truncate">{title}</h2>
           {subtitle && (
-            <p className="text-xs text-primary-foreground/80 truncate">{subtitle}</p>
+            <p className="text-xs text-primary-foreground truncate">{subtitle}</p>
           )}
         </div>
         <div className="flex items-center gap-1">
@@ -1582,7 +1568,7 @@ function NewMessageDrawer(props: NewMessageDrawerProps) {
                                   className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-muted/60"
                                 >
                                   <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 font-medium text-primary">
-                                    {(u.name || "?").slice(0, 2).toUpperCase()}
+                                    {(u.name || "?").split(/\s+/).map((word) => word[0]).join("").slice(0, 2).toUpperCase()}
                                   </div>
                                   <div className="min-w-0 flex-1">
                                     <p className="truncate text-sm font-medium">{u.name}</p>

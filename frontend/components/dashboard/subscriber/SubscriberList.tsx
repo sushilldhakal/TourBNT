@@ -147,7 +147,7 @@ export function SubscriberList() {
                     const date = subscriber.subscribedAt || subscriber.createdAt;
                     return (
                         <div className="text-sm">
-                            {date ? format(new Date(date), 'MMM dd, yyyy HH:mm') : 'N/A'}
+                            {date ? format(new Date(date), 'd MMM yyyy HH:mm') : 'N/A'}
                         </div>
                     );
                 },

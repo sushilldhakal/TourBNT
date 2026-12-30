@@ -121,9 +121,9 @@ const AddFact = ({ onFactAdded }: { onFactAdded: () => void }) => {
                         </div>
                         <CardTitle className="text-xl flex items-center gap-2">
                             <FolderPlus className="h-5 w-5 text-primary" />
-                            Create Facts
+                            Add a fact
                         </CardTitle>
-                        <CardDescription>Add a new Fact to your store.</CardDescription>
+                        <CardDescription>A detail you can reuse on any tour.</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <div className="grid gap-4">
@@ -132,9 +132,9 @@ const AddFact = ({ onFactAdded }: { onFactAdded: () => void }) => {
                                 name="name"
                                 render={({ field }) => (
                                     <FormItem>
-                                        <FormLabel>Facts Name</FormLabel>
+                                        <FormLabel>Fact name</FormLabel>
                                         <FormControl>
-                                            <Input {...field} placeholder="Fact Name" />
+                                            <Input {...field} placeholder="e.g. Difficulty" />
                                         </FormControl>
                                         <FormMessage />
                                     </FormItem>
@@ -145,11 +145,11 @@ const AddFact = ({ onFactAdded }: { onFactAdded: () => void }) => {
                                 name="field_type"
                                 render={({ field }) => (
                                     <FormItem>
-                                        <FormLabel>Facts Type</FormLabel>
+                                        <FormLabel>Fact type</FormLabel>
                                         <Select onValueChange={field.onChange} defaultValue={field.value}>
                                             <FormControl>
                                                 <SelectTrigger>
-                                                    <SelectValue placeholder="Select type for Fact Value" />
+                                                    <SelectValue placeholder="Select a type" />
                                                 </SelectTrigger>
                                             </FormControl>
                                             <SelectContent>
@@ -168,11 +168,11 @@ const AddFact = ({ onFactAdded }: { onFactAdded: () => void }) => {
                                     name="value"
                                     render={({ field }) => (
                                         <FormItem>
-                                            <FormLabel>Tags</FormLabel>
+                                            <FormLabel>Options</FormLabel>
                                             <FormControl>
                                                 <InputTags
                                                     value={valuesTag}
-                                                    placeholder="Enter your facts tags"
+                                                    placeholder="Type a value and press Enter"
                                                     onChange={(newTags: string[]) => {
                                                         setValuesTag(newTags);
                                                         field.onChange(newTags);
@@ -207,7 +207,7 @@ const AddFact = ({ onFactAdded }: { onFactAdded: () => void }) => {
                                                 )}
                                                 <Dialog open={isOpen} onOpenChange={setIsOpen}>
                                                     <DialogTrigger asChild>
-                                                        <Button variant="outline">Choose Icons</Button>
+                                                        <Button variant="outline">Choose icon</Button>
                                                     </DialogTrigger>
                                                     <DialogContent className="h-[80vh] max-w-[90vw]">
                                                         <DialogHeader>
@@ -230,23 +230,23 @@ const AddFact = ({ onFactAdded }: { onFactAdded: () => void }) => {
                         </div>
                     </CardContent>
                     <CardFooter className="flex justify-between">
-                        <Button variant="outline" className="flex gap-2" onClick={() => {
+                        <Button type="button" variant="outline" className="flex gap-2" onClick={() => {
                             form.reset();
                             setValuesTag([]);
                             setSelectedIcon(null);
                         }}>
-                            <X className="h-4 w-4" /> Cancel
+                            <X className="h-4 w-4" /> Clear
                         </Button>
                         <Button
                             type="submit"
-                            className="flex gap-2 bg-green-700 text-white"
+                            className="flex gap-2"
                             onClick={(e) => {
                                 // Stop click event from bubbling to parent form
                                 e.stopPropagation();
                             }}
                         >
                             <Save className="h-4 w-4" />
-                            Create Facts
+                            Create fact
                         </Button>
                     </CardFooter>
                 </Card>

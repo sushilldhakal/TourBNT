@@ -5,7 +5,13 @@ import { usePathname } from 'next/navigation';
 import { ChevronRight, Home } from 'lucide-react';
 import { useBreadcrumbs } from '@/providers/BreadcrumbsProvider';
 import { useEffect, useRef } from 'react';
+import { useAuth } from '@/lib/hooks/useAuth';
+import { canAccessDashboardPath } from '@/lib/config/dashboardAccess';
 import { pageLabel } from './dashboardNavigation';
+
+const SECTION_LABEL: Record<string, string> = { '/dashboard/tours': 'Tours', '/dashboard/posts': 'Posts' };
+/** Partners know this page by the name in their own menu. */
+const PARTNER_LABEL: Record<string, string> = { '/dashboard/operations/timeline': 'Daily operations' };
 
 /**
  * Breadcrumbs Component
@@ -15,6 +21,9 @@ import { pageLabel } from './dashboardNavigation';
 
 export function Breadcrumbs() {
     const pathname = usePathname();
+    const { user } = useAuth();
+    const role = user.roles;
+    const isOperator = role === 'admin' || role === 'seller';
     const { breadcrumbs, clearBreadcrumbs } = useBreadcrumbs();
     const prevPathnameRef = useRef<string>(pathname);
 
@@ -40,11 +49,13 @@ export function Breadcrumbs() {
             }
 
             // Say what the menu says; only pages outside the menu are named from their address.
-            const parent = pathSegments.length > index + 1 && href === '/dashboard/tours' ? 'Tours' : undefined;
-            const label = parent ?? pageLabel(href) ?? segment
+            const label = SECTION_LABEL[href] ?? (isOperator ? undefined : PARTNER_LABEL[href]) ?? pageLabel(href) ?? segment
                 .split('-')
                 .map(word => word.charAt(0).toUpperCase() + word.slice(1))
                 .join(' ');
+
+            // A partner's timeline hangs under a page only operators may open.
+            if (index < pathSegments.length - 1 && !canAccessDashboardPath(href, role)) return null;
 
             // There is no page at /…/edit itself.
             return { label, href: segment === 'edit' ? '' : href };

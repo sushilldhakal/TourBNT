@@ -189,6 +189,7 @@ const FactTableRow = ({
                 <td className="p-4 w-12">
                     <div onClick={(e) => e.stopPropagation()}>
                         <Checkbox
+                            aria-label={`Select ${fact?.name ?? 'fact'}`}
                             checked={isSelected}
                             onCheckedChange={(checked) => {
                                 const factId = fact?.id || fact?._id;
@@ -240,6 +241,7 @@ const FactTableRow = ({
                         <Button
                             variant="ghost"
                             size="sm"
+                            aria-label="Edit fact"
                             onClick={(e) => {
                                 e.preventDefault();
                                 e.stopPropagation();
@@ -251,6 +253,7 @@ const FactTableRow = ({
                         <Button
                             variant="ghost"
                             size="sm"
+                            aria-label="Delete fact"
                             onClick={(e) => {
                                 e.preventDefault();
                                 e.stopPropagation();
