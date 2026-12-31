@@ -24,7 +24,7 @@ use tower_http::{
 
 use crate::{
     ads, agencies, ai,
-    auth::NewCookies,
+    auth::{self, NewCookies},
     bookings,
     cache::Cache,
     catalog,
@@ -248,7 +248,16 @@ async fn common_headers(State(app): State<AppState>, mut request: Request, next:
         add_headers(response.headers_mut());
         return response;
     }
-    let mut response = next.run(request).await;
+    let leaves = ["/api/v1/users/view-as", "/api/v1/users/logout"].contains(&path.as_str());
+    let mut response = if !readable && !leaves && auth::viewing(&request_headers, &app).is_some() {
+        reply::error(
+            StatusCode::FORBIDDEN,
+            "You are only viewing this account. Stop viewing to make changes.",
+            "FORBIDDEN_ERROR",
+        )
+    } else {
+        next.run(request).await
+    };
     app.metrics.answered(
         method.as_str(),
         &path,

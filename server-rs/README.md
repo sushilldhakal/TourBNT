@@ -49,6 +49,7 @@ cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
 
 `tests/bug_fixes.rs` checks fixed bugs against a running API (`RUST_URL`) on a throwaway database (`RUST_DB`) loaded
 with `tests/seed.sql`: `cargo test --test bug_fixes -- --ignored`, with the API's `JWT_SECRET`.
+The API itself needs `MAIN_ADMIN_ID=cmp-admin` for it.
 
 Not covered: currency rates, Turnstile, a successful Google or Facebook sign-in, a successful answer
 from an AI provider, and Sentry.

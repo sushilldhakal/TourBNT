@@ -112,6 +112,84 @@ async fn fixed_bugs_stay_fixed() {
     applying(&site).await;
     rooms_without_a_daily_capacity(&site).await;
     guide_without_hours(&site).await;
+    viewing_as_someone(&site).await;
+}
+
+/// The API must run with `MAIN_ADMIN_ID=cmp-admin`.
+async fn viewing_as_someone(site: &Site) {
+    let start = async |who: &str, target: &str| {
+        let path = format!("/users/{target}/view-as");
+        site.call(who, Method::POST, &path, Value::Null).await
+    };
+    site.run("insert into users (id, name, email, password, role) values ('fix-admin', 'Second Admin', 'second-admin@example.test', 'x', 'admin')").await;
+    assert_eq!(start("fix-admin", SELLER).await.0, 403, "only the main one");
+    assert_eq!(start(SELLER, BUYER).await.0, 403);
+    assert_eq!(start(ADMIN, "fix-admin").await.0, 400, "never an admin");
+    assert_eq!(start(ADMIN, "nobody").await.0, 400);
+
+    let view =
+        |by: &str, purpose: &str| site.token(SELLER, json!({ "by": by, "purpose": purpose }));
+    let send = async |who: &str, view: &str, method: Method, path: &str| {
+        let cookies = format!("token={}; viewAs={view}", site.token(who, json!({})));
+        let request = site
+            .http
+            .request(method, format!("{}/api/v1{path}", site.url))
+            .header("Cookie", cookies)
+            .json(&json!({ "name": "Changed" }));
+        let reply = request.send().await.expect("a reply");
+        let new = reply.headers().get_all("set-cookie").iter();
+        let new: Vec<String> = new
+            .map(|cookie| cookie.to_str().expect("text").to_owned())
+            .collect();
+        let status = reply.status().as_u16();
+        let body: Value = reply.json().await.expect("JSON");
+        (status, body["data"].clone(), new)
+    };
+    let good = view(ADMIN, "view-as");
+    let (_, me, cookies) = send(ADMIN, &good, Method::GET, "/users/me").await;
+    assert_eq!((&me["id"], &me["viewed"]), (&json!(SELLER), &json!(true)));
+    for cookie in cookies {
+        let request = site.http.get(format!("{}/api/v1/users/me", site.url));
+        let reply = request.header("Cookie", cookie).send().await;
+        let me: Value = reply.expect("a reply").json().await.expect("JSON");
+        assert_eq!(me["data"]["id"], ADMIN, "never a session of the seller");
+    }
+    let (status, ..) = send(ADMIN, &good, Method::GET, "/payouts/admin/all").await;
+    assert_eq!(status, 403, "sees what the seller sees");
+    for (method, path) in [
+        (Method::PATCH, "/users/me"),
+        (Method::PATCH, "/users/me/"),
+        (Method::POST, "/conversations"),
+        (Method::DELETE, "/bookings/cmp-book-7"),
+    ] {
+        let (status, ..) = send(ADMIN, &good, method, path).await;
+        assert_eq!(status, 403, "{path} changes something");
+    }
+    let (status, ..) = send(
+        ADMIN,
+        &good,
+        Method::GET,
+        "/users/me/settings/key?keyType=openai_api_key",
+    )
+    .await;
+    assert_eq!(status, 403);
+    for (who, view) in [
+        (BUYER, good.clone()),
+        ("fix-admin", view("fix-admin", "view-as")),
+        (ADMIN, view(ADMIN, "verify-email")),
+    ] {
+        let (_, me, _) = send(who, &view, Method::GET, "/users/me").await;
+        assert_eq!(me["id"], who, "the cookie counts for nothing");
+    }
+    let bare = site
+        .http
+        .get(format!("{}/api/v1/users/me", site.url))
+        .header("Cookie", format!("token={good}"));
+    let bare = bare.send().await.expect("a reply");
+    assert_eq!(bare.status(), 401, "it is not a session");
+    let (status, _, cookies) = send(ADMIN, &good, Method::DELETE, "/users/view-as").await;
+    assert_eq!(status, 200);
+    assert!(cookies.iter().any(|cookie| cookie.starts_with("viewAs=;")));
 }
 
 async fn payout_of_an_unpayable_booking(site: &Site) {

@@ -77,6 +77,8 @@ pub struct Config {
     pub smtp: Option<Smtp>,
     /// Who gets contact-form messages; every admin when empty.
     pub admin_emails: Vec<String>,
+    /// The user id of the one admin who may look at the site as another user. Nobody may when unset.
+    pub main_admin: Option<String>,
     pub r2: R2,
     pub ai: Ai,
     pub openai_url: String,
@@ -140,6 +142,7 @@ impl Config {
             encryption_key,
             smtp,
             admin_emails: list(&env::var("ADMIN_NOTIFY_EMAIL").unwrap_or_default()),
+            main_admin: set("MAIN_ADMIN_ID"),
             r2: R2 {
                 endpoint: trimmed("CLOUDFLARE_R2_ENDPOINT"),
                 region: "auto".to_owned(),

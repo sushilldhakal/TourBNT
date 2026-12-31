@@ -7,6 +7,10 @@ export type User = Partial<Omit<SharedUser, 'id' | 'email' | 'roles'>> & {
     id: string | null;
     email: string | null;
     roles: Role | '';
+    /** The main admin is looking at this person's account. */
+    viewed?: boolean;
+    /** Only the main admin: may look at someone else's account. */
+    canViewAs?: boolean;
 };
 
 interface UserStore {

@@ -2391,6 +2391,54 @@
     }
    }
   },
+  "/api/v1/users/{userId}/view-as": {
+   "post": {
+    "summary": "View the site as this user (main admin only)",
+    "description": "Sets a cookie next to the admin's own session. Until it is removed, replies are what this user would get and every change is refused with 403. Admin accounts can't be viewed.",
+    "tags": [
+     "Users",
+     "Admin"
+    ],
+    "security": [
+     {
+      "cookieAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "userId",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "User ID"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Viewing this account"
+     },
+     "403": {
+      "description": "Not the main admin"
+     }
+    }
+   }
+  },
+  "/api/v1/users/view-as": {
+   "delete": {
+    "summary": "Stop viewing the site as another user",
+    "tags": [
+     "Users",
+     "Admin"
+    ],
+    "responses": {
+     "200": {
+      "description": "Back to your own account"
+     }
+    }
+   }
+  },
   "/api/v1/users/{userId}/role": {
    "patch": {
     "summary": "Change user role (admin only)",
