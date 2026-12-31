@@ -9,8 +9,8 @@ import { SectionHeading } from '@/components/common/SectionHeading';
 import { Button } from '@/components/ui/button';
 
 export const metadata: Metadata = {
-    title: 'About Us | TourBNT',
-    description: 'Who we are, what we care about, and why travellers book with TourBNT.',
+    title: 'About Us | TourBnT',
+    description: 'Who we are, what we care about, and why travellers book with TourBnT.',
     alternates: { canonical: '/about' },
 };
 
@@ -45,7 +45,7 @@ export default async function AboutPage() {
     return (
         <>
             <PageBanner
-                title="About TourBNT"
+                title="About TourBnT"
                 subtitle="Your trusted partner in creating unforgettable travel experiences around the world."
                 crumbs={[{ label: 'About Us' }]}
             />
@@ -55,7 +55,7 @@ export default async function AboutPage() {
                         <SectionHeading icon={BookOpen} className="mb-4">Our Story</SectionHeading>
                         <div className="space-y-4 leading-relaxed text-muted-foreground">
                             <p>
-                                Founded in 2020, TourBNT has been dedicated to making travel accessible, enjoyable, and memorable for everyone.
+                                Founded in 2020, TourBnT has been dedicated to making travel accessible, enjoyable, and memorable for everyone.
                                 We believe that travel is not just about visiting new places, but about creating lasting memories and connections.
                             </p>
                             <p>

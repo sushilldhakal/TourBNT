@@ -109,7 +109,7 @@ export function tourJsonLd(tour: TourForSeo) {
         ...(images.length ? { image: images } : {}),
         ...(tour.code ? { sku: tour.code } : {}),
         url,
-        brand: { '@type': 'Organization', name: 'TourBNT' },
+        brand: { '@type': 'Organization', name: 'TourBnT' },
         ...(price != null && price > 0
             ? { offers: { '@type': 'Offer', url, price: String(price), priceCurrency: 'USD', availability: 'https://schema.org/InStock' } }
             : {}),

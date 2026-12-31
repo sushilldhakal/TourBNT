@@ -24,7 +24,7 @@ const CHANNELS: { value: Channel; label: string }[] = [
   { value: 'direct', label: 'Direct' }, { value: 'private', label: 'Private' }, { value: 'other', label: 'Other' }, { value: 'maintenance', label: 'Maintenance' },
 ];
 
-/** One room type, meal or vehicle type: its calendar, and what is taken outside TourBNT on a day. */
+/** One room type, meal or vehicle type: its calendar, and what is taken outside TourBnT on a day. */
 export function UnitScreen() {
   const { unit: id, business } = useLocalSearchParams<{ unit: string; business: string }>();
   const units = useQuery({ queryKey: businessKey(business, 'units'), queryFn: () => getUnits(business) });
@@ -108,8 +108,8 @@ function DayCard({ day, unit, business }: { day: InventoryDay; unit: UnitType; b
   return (
     <Card style={{ gap: space.m }}>
       <Text kind="heading">{longDate(day.date.slice(0, 10))}</Text>
-      <Lines rows={[['Free', <Text key="free" kind="strong" color={day.available > 0 ? 'good' : 'danger'}>{day.available} of {day.total}</Text>], ['Taken', day.occupied], ['Booked by TourBNT', day.reservedByTourBnt]]} />
-      <Text kind="strong">Taken outside TourBNT</Text>
+      <Lines rows={[['Free', <Text key="free" kind="strong" color={day.available > 0 ? 'good' : 'danger'}>{day.available} of {day.total}</Text>], ['Taken', day.occupied], ['Booked by TourBnT', day.reservedByTourBnt]]} />
+      <Text kind="strong">Taken outside TourBnT</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.m }}>
         {CHANNELS.map((c) => (
           <View key={c.value} style={{ flexGrow: 1, flexBasis: '40%', minWidth: 0 }}>

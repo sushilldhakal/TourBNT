@@ -23,7 +23,7 @@ export default function Messages() {
     <Screen onRefresh={() => query.refetch()}>
       <QueryView query={query}>
         {(list) => list.length === 0
-          ? <Empty icon={MessageCircle} title="No messages yet" text="Ask an operator about a tour and the answer lands here." action="Write to TourBNT" onAction={() => router.push('/contact')} />
+          ? <Empty icon={MessageCircle} title="No messages yet" text="Ask an operator about a tour and the answer lands here." action="Write to TourBnT" onAction={() => router.push('/contact')} />
           : (
             <View>
               {list.map((c) => (
@@ -36,7 +36,7 @@ export default function Messages() {
                   onPress={() => router.push(`/conversation/${c.id}`)}
                 />
               ))}
-              <View style={{ marginTop: space.l }}><Button kind="soft" title="New message to TourBNT" onPress={() => router.push('/contact')} /></View>
+              <View style={{ marginTop: space.l }}><Button kind="soft" title="New message to TourBnT" onPress={() => router.push('/contact')} /></View>
             </View>
           )}
       </QueryView>

@@ -32,7 +32,7 @@ export function GalleryPicker({ open, onClose, onPick, many }: { open: boolean; 
         chosen={many ? chosen.map((m) => m.id) : undefined}
         onPress={(item) => (many ? setChosen((now) => (now.some((m) => m.id === item.id) ? now.filter((m) => m.id !== item.id) : [...now, item])) : pick([item]))}
         header={() => <Text kind="small" color="muted">Newest first. Add new ones on the Gallery page or with a photo button.</Text>}
-        empty={<Empty icon={Images} title="No pictures yet" text="Pictures you upload anywhere on TourBNT are kept here." />}
+        empty={<Empty icon={Images} title="No pictures yet" text="Pictures you upload anywhere on TourBnT are kept here." />}
       />
     </Sheet>
   );

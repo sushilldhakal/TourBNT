@@ -95,7 +95,7 @@ export default function ContactPage() {
                             <h2 className="mb-5 text-lg font-bold">Get in Touch</h2>
                             <ul className="space-y-5">
                                 <ContactLine icon={Phone} label="Phone"><a href="tel:+61433926079" className="hover:text-primary hover:underline">+61 433 926 079</a></ContactLine>
-                                <ContactLine icon={Mail} label="Email"><a href="mailto:info@TourBNT.com" className="break-all hover:text-primary hover:underline">info@TourBNT.com</a></ContactLine>
+                                <ContactLine icon={Mail} label="Email"><a href="mailto:info@TourBnT.com" className="break-all hover:text-primary hover:underline">info@TourBnT.com</a></ContactLine>
                                 <ContactLine icon={MapPin} label="Address">123 Travel Street<br />Sydney, NSW 2000<br />Australia</ContactLine>
                             </ul>
                         </section>

@@ -39,7 +39,7 @@ function PartPaid({ booking: { pricing, paidAmount, contactName }, onSave, onClo
 /** What an operator can do with a booking, for the list's menu and the booking's own screen. */
 export function useBookingActions() {
   const client = useQueryClient();
-  // TourBNT collects the money, so only an admin records payments.
+  // TourBnT collects the money, so only an admin records payments.
   const admin = useSession().user?.roles === 'admin';
   const [part, setPart] = useState<Booking | null>(null);
   const change = useMutation({

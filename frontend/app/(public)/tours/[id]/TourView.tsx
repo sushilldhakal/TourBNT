@@ -27,7 +27,7 @@ export function TourView({ id }: { id: string }) {
 
     // A tour newer than the last build is served by the shared empty page, whose title is generic.
     useEffect(() => {
-        if (tour) document.title = `${tour.title} | TourBNT`;
+        if (tour) document.title = `${tour.title} | TourBnT`;
     }, [tour]);
 
     // Also when it was built into the page but has been removed since.

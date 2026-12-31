@@ -70,7 +70,7 @@ async function request<T>(method: string, path: string, { params, body, turnstil
     text = await response.text();
   } catch (error) {
     if (signal?.aborted) throw error;
-    throw new ApiError("Can't reach TourBNT. Check your connection and try again.", 0);
+    throw new ApiError("Can't reach TourBnT. Check your connection and try again.", 0);
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener('abort', cancel);

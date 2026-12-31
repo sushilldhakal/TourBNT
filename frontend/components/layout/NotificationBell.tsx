@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Bell } from 'lucide-react';
 import { getNotifications, markNotificationAsRead } from '@/lib/api/notifications';
 
-/** The last few messages from TourBNT, such as the answer to a business application. */
+/** The last few messages from TourBnT, such as the answer to a business application. */
 export function NotificationBell({ userId }: { userId: string | null }) {
     const [open, setOpen] = useState(false);
     const { data, isLoading, isError, refetch } = useQuery({

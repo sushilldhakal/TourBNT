@@ -67,7 +67,7 @@ function Inbox() {
               ListEmptyComponent={
                 list.length
                   ? <Empty icon={MessageSquare} title={box === 'unread' && !needle ? 'You have read everything' : 'Nothing here'} text={box === 'archive' ? 'Conversations you archive wait here. A new message brings them back.' : needle || status ? 'Try another word or status.' : undefined} />
-                  : <Empty icon={MessageSquare} title="No messages yet" text={admin ? 'Questions from the website arrive here.' : 'Questions about your business and news from TourBNT arrive here.'} action={admin ? 'New message' : undefined} onAction={start} />
+                  : <Empty icon={MessageSquare} title="No messages yet" text={admin ? 'Questions from the website arrive here.' : 'Questions about your business and news from TourBnT arrive here.'} action={admin ? 'New message' : undefined} onAction={start} />
               }
               renderItem={({ item: c }) => {
                 const name = chatName(c, user?.id);

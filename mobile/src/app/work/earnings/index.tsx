@@ -17,7 +17,7 @@ function Earnings() {
       <QueryView query={summary}>
         {(s) => (
           <>
-            <Text color="muted">You earn each paid booking minus TourBNT&apos;s {s.commissionRate}% commission. A booking can be paid out the day after its trip.</Text>
+            <Text color="muted">You earn each paid booking minus TourBnT&apos;s {s.commissionRate}% commission. A booking can be paid out the day after its trip.</Text>
             <Stats items={[
               { label: 'Ready for payout', value: money(s.payable.amount), hint: `${plural(s.payable.bookings, 'finished trip')}, paid in full`, tone: s.payable.amount ? 'good' : 'calm' },
               { label: 'Coming up', value: money(s.upcoming.amount), hint: `${plural(s.upcoming.bookings, 'paid booking')}, trip not over` },
@@ -32,7 +32,7 @@ function Earnings() {
         <QueryView query={payouts}>
           {(list) => list.length
             ? list.map((p) => <PayoutRow key={p.id} payout={p} />)
-            : <Empty icon={Banknote} title="No payouts yet" text="When a trip is over and paid for, TourBNT transfers what you earned to your bank account. It shows up here with a statement." />}
+            : <Empty icon={Banknote} title="No payouts yet" text="When a trip is over and paid for, TourBnT transfers what you earned to your bank account. It shows up here with a statement." />}
         </QueryView>
       </View>
     </Screen>

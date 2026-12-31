@@ -1,7 +1,7 @@
 {
     "name": "tourbnt",
     "version": "1.0.0",
-    "description": "TourBNT - Tour booking and management platform",
+    "description": "TourBnT - Tour booking and management platform",
     "private": true,
     "workspaces": [
         "shared",
@@ -29,7 +29,7 @@
         "rust",
         "postgres"
     ],
-    "author": "TourBNT Team",
+    "author": "TourBnT Team",
     "license": "MIT",
     "devDependencies": {
         "concurrently": "^8.2.2"

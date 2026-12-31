@@ -84,7 +84,7 @@ export default function AdminPayoutsPage() {
                 <Card>
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2 text-lg"><Percent className="h-4 w-4" />Commission</CardTitle>
-                        <CardDescription>TourBNT keeps this share of every booking. A seller can have their own rate (see the table below). Changing a rate only affects new bookings.</CardDescription>
+                        <CardDescription>TourBnT keeps this share of every booking. A seller can have their own rate (see the table below). Changing a rate only affects new bookings.</CardDescription>
                     </CardHeader>
                     <CardContent className="flex flex-wrap items-end gap-x-6 gap-y-3">
                         <div className="grid gap-1.5">

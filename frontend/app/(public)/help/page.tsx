@@ -6,8 +6,8 @@ import { Button } from '@/components/ui/button';
 import { FAQ_GROUPS } from '@/lib/help/faqs';
 
 export const metadata: Metadata = {
-    title: 'Help Center | TourBNT',
-    description: 'Answers about booking tours, payments, cancellations and refunds, travel preparation and your TourBNT account.',
+    title: 'Help Center | TourBnT',
+    description: 'Answers about booking tours, payments, cancellations and refunds, travel preparation and your TourBnT account.',
     alternates: { canonical: '/help' },
 };
 

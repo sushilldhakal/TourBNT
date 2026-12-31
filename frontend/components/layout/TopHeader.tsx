@@ -37,15 +37,15 @@ export function TopHeader() {
                         </span>
                     </div>
 
-                    {/* Welcome to TourBNT for small screens */}
+                    {/* Welcome to TourBnT for small screens */}
                     <div className="md:hidden flex justify-center w-full">
-                        <span className="text-secondary-foreground text-sm">Welcome to TourBNT</span>
+                        <span className="text-secondary-foreground text-sm">Welcome to TourBnT</span>
                     </div>
 
                     {/* Right Section - Social Icons */}
                     <div className="hidden md:flex items-center space-x-1">
                         <Link
-                            href="https://facebook.com/TourBNT"
+                            href="https://facebook.com/tourbnt"
                             aria-label="Facebook"
                             className="p-1.5 text-primary rounded-md hover:bg-primary hover:text-primary-foreground transition"
                             target="_blank"
@@ -54,7 +54,7 @@ export function TopHeader() {
                             <Facebook size={18} />
                         </Link>
                         <Link
-                            href="https://instagram.com/TourBNT"
+                            href="https://instagram.com/tourbnt"
                             aria-label="Instagram"
                             className="p-1.5 text-primary rounded-md hover:bg-primary hover:text-primary-foreground transition"
                             target="_blank"
@@ -72,7 +72,7 @@ export function TopHeader() {
                             <Youtube size={18} />
                         </Link>
                         <Link
-                            href="https://twitter.com/TourBNT"
+                            href="https://twitter.com/tourbnt"
                             aria-label="Twitter"
                             className="p-1.5 text-primary rounded-md hover:bg-primary hover:text-primary-foreground transition"
                             target="_blank"
@@ -81,7 +81,7 @@ export function TopHeader() {
                             <Twitter size={18} />
                         </Link>
                         <Link
-                            href="https://linkedin.com/company/TourBNT"
+                            href="https://linkedin.com/company/tourbnt"
                             aria-label="LinkedIn"
                             className="p-1.5 text-primary rounded-md hover:bg-primary hover:text-primary-foreground transition"
                             target="_blank"

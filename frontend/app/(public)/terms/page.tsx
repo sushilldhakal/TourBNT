@@ -3,8 +3,8 @@ import { LegalPage, Section } from '@/components/legal/LegalPage';
 import { mockCompanyInfo as company } from '@/lib/api/companyApi';
 
 export const metadata: Metadata = {
-    title: 'Terms of Service | TourBNT',
-    description: 'The terms that apply when you browse, book tours or list your business on TourBNT.',
+    title: 'Terms of Service | TourBnT',
+    description: 'The terms that apply when you browse, book tours or list your business on TourBnT.',
     alternates: { canonical: '/terms' },
 };
 

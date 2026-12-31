@@ -462,7 +462,7 @@ function UnitTypeInventoryTable({ businessPartnerId, unitType }: { businessPartn
                 const draft = blockDrafts[day.date] ?? { channel: 'direct' as UnitBlockChannel, count: '' };
                 const breakdown = Object.entries(day.blockedByChannel)
                     .map(([ch, n]) => `${n} ${CHANNEL_LABEL[ch as UnitBlockChannel]}`)
-                    .concat(day.reservedByTourBnt > 0 ? [`${day.reservedByTourBnt} TourBNT`] : [])
+                    .concat(day.reservedByTourBnt > 0 ? [`${day.reservedByTourBnt} TourBnT`] : [])
                     .join(' · ');
                 return (
                     <div key={day.date} className="flex items-center justify-between gap-3 text-sm border rounded-md px-3 py-2 flex-wrap">

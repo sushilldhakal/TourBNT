@@ -143,7 +143,7 @@ export function WorkHome({ query }: { query: UseQueryResult<DashboardHomeSummary
               { label: 'Supplier problems', value: d.supplierRequests.problems, hint: `${d.supplierRequests.open} requests open`, tone: d.supplierRequests.problems ? 'bad' : 'calm', onPress: go('/work/operations') },
               { label: 'Operators to pay', value: d.payoutsDue ?? 0, hint: 'Paid trips that are over', tone: warnIf(d.payoutsDue ?? 0), onPress: go('/work/payouts') },
             ]} />
-            <SectionTitle title="TourBNT today" />
+            <SectionTitle title="TourBnT today" />
             <Stats items={[
               { label: 'Users', value: count(d.users.total), hint: `${count(d.users.customers)} travellers, ${count(d.users.sellers)} operators, ${count(d.users.partners)} partners`, onPress: go('/work/users') },
               { label: 'Tours', value: count(d.tours.total), hint: `${d.tours.published} published, ${d.tours.draft} draft`, onPress: go('/work/tours') },

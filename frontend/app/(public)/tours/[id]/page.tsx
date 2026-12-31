@@ -21,7 +21,7 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
     try {
         const { id } = await params;
-        if (id === SHELL_ID) return { title: 'Tour details | TourBNT' };
+        if (id === SHELL_ID) return { title: 'Tour details | TourBnT' };
         const response = await getTourOnce(id);
         const tour: Tour = response?.tour;
 
@@ -53,7 +53,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
             `Explore ${tour.title}${locationString ? ` in ${locationString}` : ''}. Book your adventure today!`;
 
         return {
-            title: `${tour.title} | TourBNT`,
+            title: `${tour.title} | TourBnT`,
             description,
             alternates: { canonical: `/tours/${tour.id}` },
             openGraph: {

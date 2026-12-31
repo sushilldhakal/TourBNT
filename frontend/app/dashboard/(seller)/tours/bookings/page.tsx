@@ -39,7 +39,7 @@ const selectClass = 'h-9 rounded-md border bg-background px-3 text-sm';
 
 export default function TourBookingsPage() {
     const queryClient = useQueryClient();
-    // TourBNT collects the money, so only an admin records payments.
+    // TourBnT collects the money, so only an admin records payments.
     const admin = isAdmin(useAuth().user.roles);
     const [status, setStatus] = useState<'all' | BookingStatus>('all');
     const [paymentStatus, setPaymentStatus] = useState('all');
@@ -92,7 +92,7 @@ export default function TourBookingsPage() {
         <div className="container space-y-5">
             <DashboardCardHeader
                 title="Bookings"
-                description={admin ? 'Every booking made on the tours you can manage' : 'Every booking made on your tours. TourBNT collects the money and pays you after the trip.'}
+                description={admin ? 'Every booking made on the tours you can manage' : 'Every booking made on your tours. TourBnT collects the money and pays you after the trip.'}
             />
 
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">

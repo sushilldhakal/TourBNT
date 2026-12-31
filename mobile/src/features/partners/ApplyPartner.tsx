@@ -37,7 +37,7 @@ const NEXT = [
   'Advertisers can start campaigns.',
 ];
 
-/** Lists a business on TourBNT: a guide, a hotel, a restaurant and so on. */
+/** Lists a business on TourBnT: a guide, a hotel, a restaurant and so on. */
 export function ApplyPartner() {
   const { ready, user } = useSession();
   const query = useQuery({ queryKey: MINE, queryFn: getMyBusinesses, enabled: !!user });

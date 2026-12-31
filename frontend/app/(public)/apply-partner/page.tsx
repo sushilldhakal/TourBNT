@@ -234,7 +234,7 @@ export default function ApplyPartnerPage() {
                         <div className="flex items-start">
                             <input type="checkbox" id="agreeTerms" name="agreeTerms" required checked={formData.agreeTerms} onChange={handleChange} className="mt-1 mr-3" />
                             <label htmlFor="agreeTerms" className="text-sm text-muted-foreground">
-                                I agree to the terms and conditions and understand that my application will be reviewed by the TourBNT team. *
+                                I agree to the terms and conditions and understand that my application will be reviewed by the TourBnT team. *
                             </label>
                         </div>
 

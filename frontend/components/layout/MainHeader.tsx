@@ -6,7 +6,7 @@ import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { Menu, X, Search, User, Loader2 } from 'lucide-react';
 import { ModeToggle } from '@/components/ui/ModeToggle';
-import Logo from '@/components/icons/Logo';
+import Logo, { MobileLogo } from '@/components/icons/Logo';
 import { useRole } from '@/lib/hooks/useRole';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { ContentContainer } from './PublicLayoutClient';
@@ -99,21 +99,19 @@ export function MainHeader({ onSearchToggle }: MainHeaderProps) {
                         {/* Logo - Mobile (beside the menu button) */}
                         <div className="flex flex-1 justify-start pl-9 md:hidden">
                             <Link href="/" className="flex items-center">
-                                <Logo
+                                <MobileLogo
                                     // Signed-in visitors have two more buttons beside it.
-                                    width={isHydrated && isAuthenticated ? 142 : isHeaderFixed ? 160 : 175}
-                                    height={isHydrated && isAuthenticated ? 47 : isHeaderFixed ? 50 : 58}
-                                    className="transition-all duration-200"
+                                    className={`h-auto transition-all duration-200 ${isHydrated && isAuthenticated ? 'w-[76px] min-[350px]:w-[96px] min-[380px]:w-[124px]' : 'w-[96px] min-[350px]:w-[124px] min-[380px]:w-[156px]'}`}
                                 />
                             </Link>
                         </div>
 
                         {/* Logo - Desktop */}
-                        <div className="flex shrink-0 items-center hidden md:block -ml-8">
+                        <div className="flex shrink-0 items-center hidden md:block">
                             <Link href="/" className="flex items-center">
                                 <Logo
-                                    width={isHeaderFixed ? 220 : 260}
-                                    height={isHeaderFixed ? 55 : 68}
+                                    width={isHeaderFixed ? 189 : 234}
+                                    height={isHeaderFixed ? 50 : 62}
                                     className="transition-all duration-200"
                                 />
                             </Link>

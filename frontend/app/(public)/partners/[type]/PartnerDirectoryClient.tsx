@@ -48,7 +48,7 @@ export function PartnerDirectoryClient() {
         <>
             <PageBanner
                 title={PARTNER_TYPE_LABELS[type]}
-                subtitle={`Verified ${PARTNER_TYPE_LABELS[type].toLowerCase()} on TourBNT, reviewed by real travelers.`}
+                subtitle={`Verified ${PARTNER_TYPE_LABELS[type].toLowerCase()} on TourBnT, reviewed by real travelers.`}
                 crumbs={[{ label: PARTNER_TYPE_LABELS[type] }]}
             />
             <PageBody>

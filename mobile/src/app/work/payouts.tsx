@@ -86,7 +86,7 @@ function Payouts() {
       <QueryView query={commission}>
         {(value) => (
           <Card>
-            <Text kind="small" color="muted">TourBNT keeps</Text>
+            <Text kind="small" color="muted">TourBnT keeps</Text>
             <Text kind="title">{value}% of every booking</Text>
             <Text kind="small" color="muted">An operator can have an own rate.</Text>
             <Button kind="soft" title="Change the default rate" onPress={() => setRate({})} />

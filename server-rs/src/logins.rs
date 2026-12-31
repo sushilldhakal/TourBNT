@@ -373,7 +373,7 @@ async fn facebook(req: Req) -> Reply {
     // Facebook only gives an address the person confirmed. Some accounts have none, or they declined to share it.
     if text("email").is_empty() {
         return Err(ApiError::bad(
-            "We need your email address. Allow TourBNT to see your email on Facebook, or sign up with email instead.",
+            "We need your email address. Allow TourBnT to see your email on Facebook, or sign up with email instead.",
         ));
     }
     let picture = &profile["picture"]["data"];

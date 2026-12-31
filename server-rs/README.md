@@ -1,6 +1,6 @@
-# TourBNT API in Rust
+# TourBnT API in Rust
 
-The only TourBNT API. It replaced the Node one, whose code was removed in December 2026 and is in git history before
+The only TourBnT API. It replaced the Node one, whose code was removed in December 2026 and is in git history before
 that. No part of it needs Node.
 
 To run it for development: `npm run dev:server` in the project's root, with the settings in `server-rs/.env`.

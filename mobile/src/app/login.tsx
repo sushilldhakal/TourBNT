@@ -37,7 +37,7 @@ export default function Login() {
   return (
     <Screen>
       <PrayerFlags count={10} height={32} />
-      <Text color="muted">Use the same account as on the TourBNT website.</Text>
+      <Text color="muted">Use the same account as on the TourBnT website.</Text>
       <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" textContentType="username" />
       <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoComplete="current-password" textContentType="password" onSubmitEditing={submit} />
       <HumanCheck ref={check} onToken={setToken} />

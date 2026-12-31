@@ -1,6 +1,6 @@
-# TourBNT design guide
+# TourBnT design guide
 
-For anyone (person or agent) changing how TourBNT looks. The public pages are live from `main` at
+For anyone (person or agent) changing how TourBnT looks. The public pages are live from `main` at
 https://tourbnt.com. Read this, open the live site, then read the files named here before you design anything.
 
 ## Rules from the owner
@@ -32,6 +32,13 @@ https://tourbnt.com. Read this, open the live site, then read the files named he
   white button labels and blue links are readable. The dashboard sets its own colours in `frontend/app/dashboard.css`.
 - Accent is warm coral, for highlights. Status colours always come with words, never colour alone.
 - Headings (`h1` to `h3`) are Fraunces. Everything else is Nunito Sans. Both load in `frontend/app/layout.tsx`.
+
+## Logo
+
+The name is written **TourBnT** (Book n Travel). The logo is a plane pulling prayer flags over the Himalayas, forming a T.
+`frontend/components/icons/Logo.tsx` has `Logo` (wide screens), `MobileLogo` (phones: app icon and name) and
+`LogoIcon` (the icon alone). Browser tab and home screen icons are in `frontend/app/` and `frontend/public/icons/`,
+the phone app's in `mobile/assets/images/`.
 
 ## Website: how a page is built
 

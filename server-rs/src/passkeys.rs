@@ -149,7 +149,7 @@ async fn register_options(user: User, req: Req) -> Reply {
     http::ok(
         json!({
             "challenge": challenge,
-            "rp": { "name": "TourBNT", "id": req.app.config.passkey_host },
+            "rp": { "name": "TourBnT", "id": req.app.config.passkey_host },
             "user": { "id": BASE64URL.encode(&user.id), "name": account["email"], "displayName": account["name"] },
             "pubKeyCredParams": kinds,
             "timeout": 60000,

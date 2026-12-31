@@ -104,7 +104,7 @@ function CompanyInfo({ c }: { c: Api.Company }) {
         {!!c.businessDescription && <Text kind="small">{c.businessDescription}</Text>}
       </Card>
       {files.map((f, i) => f.url && <ListRow key={i} icon={FileText} title={f.name} text={f.file} onPress={() => void Linking.openURL(f.url!)} />)}
-      <Text kind="small" color="muted">These come from your application. Write to TourBNT to change them.</Text>
+      <Text kind="small" color="muted">These come from your application. Write to TourBnT to change them.</Text>
     </>
   );
 }
