@@ -2,9 +2,9 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { useQuery, keepPreviousData } from '@tanstack/react-query';
+import { useMutation, useQuery, keepPreviousData } from '@tanstack/react-query';
 import { format } from 'date-fns';
-import { Users, Search, UserCog, BadgeCheck, MailWarning } from 'lucide-react';
+import { Users, Search, UserCog, BadgeCheck, Eye, MailWarning } from 'lucide-react';
 import { AdminGuard } from '@/components/dashboard/RoleGuard';
 import { DashboardCardHeader } from '@/components/dashboard/layout/CardHeader';
 import { PaginationControls } from '@/components/dashboard/shared/PaginationControls';
@@ -17,6 +17,9 @@ import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { toast } from '@/components/ui/use-toast';
+import { viewAs } from '@/lib/api/users';
+import { useAuth } from '@/lib/hooks/useAuth';
 import { getUsersPage, getUserRoleCounts } from '@/lib/api/adminLists';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 
@@ -53,6 +56,14 @@ export default function UsersPage() {
         queryKey: ['users', 'page', { role, q, page, limit }],
         queryFn: () => getUsersPage({ role, q, page, limit }),
         placeholderData: keepPreviousData,
+    });
+
+    const { user: me } = useAuth();
+    const view = useMutation({
+        mutationFn: viewAs,
+        // A full load, so nothing of the admin's own data stays in memory.
+        onSuccess: () => window.location.assign('/dashboard'),
+        onError: (e: Error) => toast({ title: 'Could not open this account', description: e.message, variant: 'destructive' }),
     });
 
     const countFor = (key: string, r?: string) => (r ? counts.data?.counts[r] : counts.data?.total);
@@ -150,7 +161,13 @@ export default function UsersPage() {
                                                         )}
                                                     </TableCell>
                                                     <TableCell className="text-sm whitespace-nowrap">{u.createdAt ? format(new Date(u.createdAt), 'd MMM yyyy') : '—'}</TableCell>
-                                                    <TableCell className="text-right">
+                                                    <TableCell className="text-right whitespace-nowrap space-x-2">
+                                                        {me.canViewAs && userRole !== 'admin' && (
+                                                            <Button variant="outline" size="sm" onClick={() => view.mutate(u.id)} disabled={view.isPending || view.isSuccess} aria-label={`View as ${displayName}`}>
+                                                                <Eye className="h-4 w-4 mr-2" />
+                                                                View as
+                                                            </Button>
+                                                        )}
                                                         <Button variant="outline" size="sm" asChild>
                                                             <Link href={`/dashboard/users/edit/${u.id}`}>
                                                                 <UserCog className="h-4 w-4 mr-2" />

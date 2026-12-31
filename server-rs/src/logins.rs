@@ -105,6 +105,8 @@ pub fn start_session(req: &Req, account: &Value, keep_signed_in: bool) -> Reply 
         keep_signed_in,
     )?;
     req.cookies.add(&cookie);
+    req.cookies
+        .add(&auth::expired_cookie(&req.app, auth::VIEW_COOKIE));
     let mut user = json!({ "id": account["id"], "roles": account["role"] });
     for field in ["email", "name", "phone", "verified", "avatar"] {
         user[field] = account[field].clone();
@@ -165,7 +167,7 @@ async fn login(req: Req) -> Reply {
 }
 
 async fn logout(req: Req) -> Reply {
-    for name in [auth::COOKIE, "refreshToken"] {
+    for name in [auth::COOKIE, auth::VIEW_COOKIE, "refreshToken"] {
         req.cookies.add(&auth::expired_cookie(&req.app, name));
     }
     message("Logged out successfully")

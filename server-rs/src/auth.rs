@@ -14,6 +14,9 @@ use serde_json::Value;
 use crate::{app::AppState, db, reply::ApiError};
 
 pub const COOKIE: &str = "token";
+/// Next to the main admin's own session: whose account they are looking at.
+pub const VIEW_COOKIE: &str = "viewAs";
+const VIEW: &str = "view-as";
 const HOUR: i64 = 60 * 60;
 const DAY: i64 = 24 * HOUR;
 /// Someone active keeps their session if it ran out less than this many seconds ago.
@@ -57,6 +60,8 @@ pub struct User {
     pub keep_signed_in: bool,
     /// Their database row, or null if Postgres did not answer.
     pub account: Value,
+    /// It is really the main admin, looking at this person's account. Such a request only reads.
+    pub viewed: bool,
 }
 
 impl User {
@@ -128,7 +133,23 @@ impl FromRequestParts<AppState> for User {
         {
             cookies.add(&session_cookie(app, &id, &role, keep_signed_in)?);
         }
+        if let Some(target) = viewing(&parts.headers, app) {
+            if let Some((account, role)) = viewable(app, &target).await? {
+                return Ok(Self {
+                    id: target,
+                    role,
+                    keep_signed_in,
+                    account,
+                    viewed: true,
+                });
+            }
+            // Deleted or made an admin since: back to their own account.
+            if let Some(cookies) = parts.extensions.get::<NewCookies>() {
+                cookies.add(&expired_cookie(app, VIEW_COOKIE));
+            }
+        }
         Ok(Self {
+            viewed: false,
             id,
             role,
             keep_signed_in,
@@ -154,6 +175,14 @@ impl OptionalFromRequestParts<AppState> for Viewer {
         let Some(id) = session_id(&parts.headers, app) else {
             return Ok(None);
         };
+        if let Some(target) = viewing(&parts.headers, app)
+            && viewable(app, &target).await?.is_some()
+        {
+            return Ok(Some(Self {
+                id: target,
+                is_admin: false,
+            }));
+        }
         let role: Option<String> = sqlx::query_scalar("select role::text from users where id = $1")
             .bind(&id)
             .fetch_optional(&app.db)
@@ -172,6 +201,46 @@ pub fn session_id(headers: &HeaderMap, app: &AppState) -> Option<String> {
     claims
         .sub
         .filter(|id| current && claims.purpose.is_none() && !id.is_empty())
+}
+
+/// Whose account the main admin is looking at. While this answers, the server refuses every change.
+pub fn viewing(headers: &HeaderMap, app: &AppState) -> Option<String> {
+    let main = app.config.main_admin.as_deref()?;
+    let view = read_signed(app, &cookie(headers, VIEW_COOKIE)?)?;
+    let session = read_token(&cookie(headers, COOKIE)?, &app.config.jwt_secret)?;
+    // As long as `User` accepts the session.
+    let current = session.exp? >= Utc::now().timestamp() - GRACE;
+    let theirs = session.purpose.is_none() && session.sub.as_deref() == Some(main);
+    (current && theirs && view["purpose"] == VIEW && view["by"] == main)
+        .then(|| view["sub"].as_str().map(str::to_owned))?
+}
+
+/// The account and role of someone the main admin may look at: anyone but an admin.
+pub async fn viewable(app: &AppState, id: &str) -> sqlx::Result<Option<(Value, String)>> {
+    let main = app.config.main_admin.as_deref().unwrap_or_default();
+    if account(app, main)
+        .await?
+        .is_none_or(|main| main["role"] != "admin")
+    {
+        return Ok(None);
+    }
+    let account = account(app, id).await?;
+    Ok(account.and_then(|account| {
+        let role = account["role"].as_str()?.to_owned();
+        (role != "admin").then_some((account, role))
+    }))
+}
+
+/// The `Set-Cookie` value for looking at someone's account. It is worth nothing without the main admin's own session.
+pub fn view_cookie(app: &AppState, admin: &str, target: &str) -> Result<String, ApiError> {
+    let (now, lifetime) = (Utc::now().timestamp(), 30 * DAY);
+    let claims = serde_json::json!({ "sub": target, "by": admin, "purpose": VIEW, "iat": now, "exp": now + lifetime });
+    Ok(cookie_text(
+        app,
+        VIEW_COOKIE,
+        &sign(app, &claims)?,
+        lifetime,
+    ))
 }
 
 /// The user's row, kept in Redis for a minute under the key Node uses.

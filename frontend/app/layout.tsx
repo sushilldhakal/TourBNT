@@ -8,6 +8,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as SonnerToaster } from "@/components/ui/sonner";
 import { WebVitalsReporter } from "@/components/WebVitalsReporter";
 import { AuthRedirect } from "@/components/auth/AuthRedirect";
+import { ViewAsBar } from "@/components/dashboard/ViewAsBar";
 import AuthBootstrap from "@/providers/AuthBootstrap";
 import { Suspense } from "react";
 import { CookieConsent } from "@/components/consent/CookieConsent";
@@ -66,6 +67,7 @@ export default function RootLayout({
               <AuthRedirect />
               <WebVitalsReporter />
               {children}
+              <ViewAsBar />
               <Toaster />
               <SonnerToaster />
               <CookieConsent />

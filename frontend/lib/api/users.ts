@@ -115,6 +115,23 @@ export const logoutUser = async (): Promise<void> => {
     }
 };
 
+/** The main admin sees the site as this person does, without being able to change anything. */
+export const viewAs = async (userId: string): Promise<void> => {
+    try {
+        await api.post(`/users/${userId}/view-as`);
+    } catch (error) {
+        throw handleApiError(error, 'opening this account');
+    }
+};
+
+export const stopViewing = async (): Promise<void> => {
+    try {
+        await api.delete('/users/view-as');
+    } catch (error) {
+        throw handleApiError(error, 'going back to your account');
+    }
+};
+
 // ============================================================================
 // CURRENT USER ROUTES (/me)
 // ============================================================================

@@ -72,6 +72,8 @@ pub fn routes() -> Router<AppState> {
         .route("/role-counts", get(role_counts))
         .route("/directory", get(directory))
         .route("/seller-applications", get(applications))
+        .route("/view-as", axum::routing::delete(stop_viewing))
+        .route("/{user_id}/view-as", post(view_as))
         .route("/{user_id}", get(one).patch(edit).delete(remove))
         .route("/{user_id}/role", patch(set_role))
         .route("/{user_id}/approve-seller", patch(approve_seller))
@@ -118,17 +120,21 @@ fn without_password(mut account: Value) -> Value {
 // Your own account
 
 async fn me(user: User, req: Req) -> Reply {
+    let can_view_as = !user.viewed && is_main_admin(&req.app, &user);
     let account = if user.account.is_null() {
         find(&req.app, &user.id).await?
     } else {
         user.account
     };
-    req.cookies.add(&auth::session_cookie(
-        &req.app,
-        &user.id,
-        &user.role,
-        user.keep_signed_in,
-    )?);
+    // Never a session of the person looked at.
+    if !user.viewed {
+        req.cookies.add(&auth::session_cookie(
+            &req.app,
+            &user.id,
+            &user.role,
+            user.keep_signed_in,
+        )?);
+    }
     let info = &account["sellerInfo"];
     let status = match info {
         Value::Null => "none",
@@ -141,9 +147,40 @@ async fn me(user: User, req: Req) -> Reply {
             "id": account["id"], "name": account["name"], "email": account["email"], "roles": account["role"],
             "phone": account["phone"], "verified": account["verified"], "avatar": account["avatar"],
             "sellerStatus": status, "sellerInfo": info,
+            "viewed": user.viewed, "canViewAs": can_view_as,
         }),
         "User data retrieved successfully",
     )
+}
+
+// Looking at the site as someone else
+
+fn is_main_admin(app: &App, user: &User) -> bool {
+    user.is_admin() && app.config.main_admin.as_ref() == Some(&user.id)
+}
+
+async fn view_as(user: User, req: Req) -> Reply {
+    if !is_main_admin(&req.app, &user) {
+        return Err(ApiError::forbidden(
+            "Only the main admin can view the site as someone else.",
+        ));
+    }
+    let target = req.param("user_id");
+    if auth::viewable(&req.app, target).await?.is_none() {
+        return Err(ApiError::bad(
+            "This account can't be viewed. Admin accounts never can.",
+        ));
+    }
+    req.cookies
+        .add(&auth::view_cookie(&req.app, &user.id, target)?);
+    tracing::info!(admin = user.id, target, "account viewed by the main admin");
+    http::ok(json!({ "id": target }), "Viewing this account")
+}
+
+async fn stop_viewing(req: Req) -> Reply {
+    req.cookies
+        .add(&auth::expired_cookie(&req.app, auth::VIEW_COOKIE));
+    http::ok(Value::Null, "Back to your own account")
 }
 
 const BANK: [&str; 4] = [
@@ -611,6 +648,11 @@ async fn set_settings(user: User, req: Req) -> Reply {
 
 /// Only ever the caller's own saved key, never the site's.
 async fn settings_key(user: User, req: Req) -> Reply {
+    if user.viewed {
+        return Err(ApiError::forbidden(
+            "A saved key is only shown to its owner.",
+        ));
+    }
     let settings = saved_settings(&req.app, &user.id).await?;
     let settings = settings.ok_or_else(|| ApiError::missing("Settings not found"))?;
     if req.query.text("keyType") != Some("openai_api_key") {
