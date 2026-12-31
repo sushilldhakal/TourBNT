@@ -210,7 +210,7 @@ export default function TourScreen() {
                       plain
                       icon={Building2}
                       title={operator.data.name}
-                      text={operator.data.tourCount ? `Runs ${plural(operator.data.tourCount, 'tour')} on TourBNT` : 'Tour operator'}
+                      text={operator.data.tourCount ? `Runs ${plural(operator.data.tourCount, 'tour')} on TourBnT` : 'Tour operator'}
                       onPress={() => router.push(`/agency/${operator.data!.id}`)}
                     />
                   )}

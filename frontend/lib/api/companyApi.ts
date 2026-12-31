@@ -6,10 +6,10 @@ import type { CompanyInfo } from '@/types/company';
 
 // TODO(launch): placeholder contact details — replace the address, phone and social links with the real ones.
 export const mockCompanyInfo: CompanyInfo = {
-    companyName: "TourBNT",
-    description: "Discover the world with TourBNT - your trusted partner for unforgettable travel experiences and adventures around the globe.",
+    companyName: "TourBnT",
+    description: "Discover the world with TourBnT - your trusted partner for unforgettable travel experiences and adventures around the globe.",
     contactPhone: "+61 433 926 079",
-    contactEmail: "support@TourBNT.com",
+    contactEmail: "support@tourbnt.com",
     address: "123 Travel Lane, Sydney, NSW 2000, Australia",
     resources: [
         { title: "Travel Guides", link: "/blog" },
@@ -25,10 +25,10 @@ export const mockCompanyInfo: CompanyInfo = {
         { title: "Cancellation & Refund Policy", link: "/refund-policy" }
     ],
     socialMedia: [
-        { platform: "Facebook", link: "https://facebook.com/TourBNT", icon: "facebook" },
-        { platform: "Twitter", link: "https://twitter.com/TourBNT", icon: "twitter" },
-        { platform: "Instagram", link: "https://instagram.com/TourBNT", icon: "instagram" },
-        { platform: "LinkedIn", link: "https://linkedin.com/company/TourBNT", icon: "linkedin" }
+        { platform: "Facebook", link: "https://facebook.com/tourbnt", icon: "facebook" },
+        { platform: "Twitter", link: "https://twitter.com/tourbnt", icon: "twitter" },
+        { platform: "Instagram", link: "https://instagram.com/tourbnt", icon: "instagram" },
+        { platform: "LinkedIn", link: "https://linkedin.com/company/tourbnt", icon: "linkedin" }
     ]
 };
 

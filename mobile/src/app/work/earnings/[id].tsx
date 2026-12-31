@@ -14,7 +14,7 @@ const sum = (p: PayoutStatement, key: 'total' | 'commissionAmount') => p.items.r
 
 /** The statement as text, for mail or an accountant. */
 const asText = (p: PayoutStatement) => [
-  `TourBNT payout statement ${p.id.slice(0, 8).toUpperCase()}`,
+  `TourBnT payout statement ${p.id.slice(0, 8).toUpperCase()}`,
   `${p.sellerName ?? ''} (${p.sellerEmail ?? ''})`,
   `Created ${dayOf(p.createdAt)}. ${p.status === 'paid' ? `Paid ${p.paidAt ? dayOf(p.paidAt) : ''}` : 'Waiting for the transfer'}${p.reference ? `, reference ${p.reference}` : ''}`,
   '',
@@ -65,7 +65,7 @@ function Statement() {
                 ['Payout', <Text key="p" kind="strong">{money(p.amount)}</Text>],
               ]} />
             </Card>
-            <Text kind="small" color="muted">Amounts are in US dollars. Commission is TourBNT&apos;s share of each booking, at the rate that applied when it was made.</Text>
+            <Text kind="small" color="muted">Amounts are in US dollars. Commission is TourBnT&apos;s share of each booking, at the rate that applied when it was made.</Text>
             {Platform.OS !== 'web' && <Button kind="soft" icon={Share2} title="Send this statement" onPress={() => void Share.share({ message: asText(p) }).catch(() => {})} />}
           </>
         )}

@@ -17,7 +17,7 @@ export default function UnsubscribeClient() {
     const unsubscribe = useMutation({ mutationFn: () => unsubscribeWithToken(token) });
 
     let icon = <MailX className="h-10 w-10 text-primary" aria-hidden="true" />;
-    let title = 'Unsubscribe from the TourBNT newsletter?';
+    let title = 'Unsubscribe from the TourBnT newsletter?';
     let text = 'You will stop getting our newsletter emails. Booking confirmations and other emails about your trips are not affected.';
 
     if (!token) {
@@ -49,7 +49,7 @@ export default function UnsubscribeClient() {
                             </Button>
                         )}
                         <Button variant="outline" asChild>
-                            <Link href={unsubscribe.isError || !token ? '/contact' : '/'}>{unsubscribe.isError || !token ? 'Contact us' : 'Back to TourBNT'}</Link>
+                            <Link href={unsubscribe.isError || !token ? '/contact' : '/'}>{unsubscribe.isError || !token ? 'Contact us' : 'Back to TourBnT'}</Link>
                         </Button>
                     </div>
                 </div>

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
+import Logo, { MobileLogo } from '@/components/icons/Logo';
 import { useToast } from '@/components/ui/use-toast';
 import { useMutation } from '@tanstack/react-query';
 import { useCompanyInfo } from '@/lib/queries/useCompanyInfo';
@@ -91,8 +92,9 @@ export function Footer() {
                         {/* Company Info */}
                         <div className="w-full px-4 sm:w-1/2 lg:w-3/12">
                             <div className="mb-10 w-full">
-                                <Link href="/" className="mb-6 inline-block max-w-[160px]">
-                                    <span className="text-2xl font-bold text-primary">{companyInfo?.companyName}</span>
+                                <Link href="/" className="mb-6 inline-block">
+                                    <MobileLogo width={190} height={38} className="md:hidden" />
+                                    <Logo width={212} height={56} className="hidden md:block" />
                                 </Link>
                                 <p className="mb-7 text-base text-muted-foreground">
                                     {companyInfo?.description}

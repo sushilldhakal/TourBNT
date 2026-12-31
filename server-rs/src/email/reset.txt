@@ -1,8 +1,8 @@
-Password Reset Request - TourBNT
+Password Reset Request - TourBnT
 
 Hello {{name}}!
 
-We received a request to reset your password for your TourBNT account. Don't worry, we're here to help!
+We received a request to reset your password for your TourBnT account. Don't worry, we're here to help!
 
 Click the link below to create a new password:
 
@@ -15,4 +15,4 @@ Click the link below to create a new password:
 
 Need help? Contact us at support@tourbnt.com
 
-© {{year}} TourBNT. All rights reserved.
+© {{year}} TourBnT. All rights reserved.

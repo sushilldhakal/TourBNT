@@ -52,7 +52,7 @@ export function ItineraryAccordion({ itinerary, outline, destinations }: Itinera
     const [activeDay, setActiveDay] = useState<string[]>(['day-0']);
 
     // Destination links: a day's destination is either an id or free text ("Bahundanda").
-    // If it matches a TourBNT destination (by id or name) it links to that destination's page;
+    // If it matches a TourBnT destination (by id or name) it links to that destination's page;
     // otherwise it falls back to a map search so it is still a useful link.
     const { data: approvedData } = useApprovedDestinations();
     const destinationIndex = useMemo(() => {
@@ -200,7 +200,7 @@ export function ItineraryAccordion({ itinerary, outline, destinations }: Itinera
                                             })()}
 
                                             {/* Logistics: transport/accommodation/guide/meals — linked to the
-                                                provider's TourBNT profile when registered, plain text otherwise */}
+                                                provider's TourBnT profile when registered, plain text otherwise */}
                                             {day.partners && day.partners.length > 0 && (
                                                 <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
                                                     {day.partners.map((p, pIndex) => (

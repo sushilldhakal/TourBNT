@@ -78,13 +78,13 @@ export default function Profile() {
       )}
       {user && user.roles !== 'admin' && (
         <View>
-          <SectionTitle icon={Handshake} title="Work with TourBNT" />
+          <SectionTitle icon={Handshake} title="Work with TourBnT" />
           {user.roles !== 'seller' && <ListRow icon={Briefcase} title="Sell your tours" text="Apply as a tour operator" onPress={() => router.push('/apply-seller')} />}
           <ListRow icon={Hotel} title="List your business" text="Hotel, restaurant, guide, transport or advertising" onPress={() => router.push('/apply-partner')} />
         </View>
       )}
       <View>
-        <SectionTitle title="TourBNT" />
+        <SectionTitle title="TourBnT" />
         <ListRow icon={Newspaper} title="Travel stories" onPress={() => router.push('/stories')} />
         <ListRow icon={Building2} title="Tour operators" onPress={() => router.push('/agencies')} />
         <ListRow icon={LifeBuoy} title="Help and contact" onPress={() => router.push('/contact')} />

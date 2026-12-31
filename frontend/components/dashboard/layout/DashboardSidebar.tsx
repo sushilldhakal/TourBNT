@@ -3,8 +3,9 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ChevronDown, Mountain, X } from 'lucide-react';
+import { ChevronDown, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { LogoIcon } from '@/components/icons/Logo';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { useMyBusinessPartners } from '@/lib/queries';
@@ -93,10 +94,8 @@ function Menu({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: () =
 function Brand({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: () => void }) {
     return (
         <Link href="/dashboard" onClick={onNavigate} aria-label="Dashboard home" className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
-                <Mountain className="h-4.5 w-4.5" aria-hidden="true" />
-            </span>
-            {!collapsed && <span className="text-base font-bold tracking-tight">TourBNT</span>}
+            <LogoIcon className="h-9 w-9 shrink-0" />
+            {!collapsed && <span className="text-base font-bold tracking-tight">TourBnT</span>}
         </Link>
     );
 }

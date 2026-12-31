@@ -9,7 +9,7 @@ import { mockCompanyInfo as company } from '@/lib/api/companyApi';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-    title: { absolute: 'TourBNT | Book tours and treks in Nepal and beyond' },
+    title: { absolute: 'TourBnT | Book tours and treks in Nepal and beyond' },
     description: 'Compare and book guided tours, treks, safaris and cultural trips from trusted local operators. Real itineraries, clear prices, verified traveller reviews.',
     alternates: { canonical: '/' },
 };

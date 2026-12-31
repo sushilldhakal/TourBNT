@@ -98,7 +98,7 @@ pub async fn send(app: &App, email: Email) -> bool {
         return false;
     }
     let build = || -> anyhow::Result<Message> {
-        let from = Mailbox::new(Some("TourBNT".to_owned()), settings.from.parse()?);
+        let from = Mailbox::new(Some("TourBnT".to_owned()), settings.from.parse()?);
         let mut message = Message::builder().from(from).subject(&email.subject);
         for address in to {
             message = message.to(address);
@@ -226,7 +226,7 @@ impl Layout<'_> {
 <table role="presentation" width="100%" style="border-collapse:collapse;"><tr><td align="center" style="padding:32px 12px;">
 <table role="presentation" width="600" style="width:100%;max-width:600px;border-collapse:collapse;background:#ffffff;border-radius:8px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.08);">
 <tr><td style="padding:28px 30px;background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);text-align:center;">
-<div style="color:#ffffff;font-size:13px;letter-spacing:2px;text-transform:uppercase;opacity:.85;">TourBNT</div>
+<div style="color:#ffffff;font-size:13px;letter-spacing:2px;text-transform:uppercase;opacity:.85;">TourBnT</div>
 <h1 style="margin:8px 0 0;color:#ffffff;font-size:24px;line-height:1.3;">{heading}</h1></td></tr>
 <tr><td style="padding:30px;">
 <p style="margin:0 0 20px;color:#444444;font-size:16px;line-height:1.6;">{}</p>
@@ -270,7 +270,7 @@ impl Layout<'_> {
         }
         let footer = self.footer.unwrap_or_else(|| {
             format!(
-                "You are receiving this because of activity on your TourBNT account or a booking made with this email address.<br>\n{}",
+                "You are receiving this because of activity on your TourBnT account or a booking made with this email address.<br>\n{}",
                 site_link(site)
             )
         });
@@ -790,7 +790,7 @@ pub fn newsletter(
         heading: subject,
         intro: intro.collect(),
         footer: Some(format!(
-            r#"You are receiving this because you subscribed to the TourBNT newsletter.<br><a href="{}" style="color:#667eea;text-decoration:none;">Unsubscribe</a> · {}"#,
+            r#"You are receiving this because you subscribed to the TourBnT newsletter.<br><a href="{}" style="color:#667eea;text-decoration:none;">Unsubscribe</a> · {}"#,
             esc(&page),
             site_link(site)
         )),
@@ -821,7 +821,7 @@ pub async fn verify_address(app: &App, to: &str, name: &str, token: &str) -> boo
         app,
         to,
         name,
-        "Welcome to TourBNT - Verify Your Email",
+        "Welcome to TourBnT - Verify Your Email",
         &url,
         templates,
     )
@@ -838,7 +838,7 @@ pub async fn reset_password(app: &App, to: &str, name: &str, token: &str) -> boo
         app,
         to,
         name,
-        "Reset Your Password - TourBNT",
+        "Reset Your Password - TourBnT",
         &url,
         templates,
     )

@@ -4,8 +4,8 @@ import { CookieSettingsButton } from '@/components/consent/CookieConsent';
 import { mockCompanyInfo as company } from '@/lib/api/companyApi';
 
 export const metadata: Metadata = {
-    title: 'Cookie Policy | TourBNT',
-    description: 'The cookies and browser storage TourBNT uses, what each is for, and how to control them.',
+    title: 'Cookie Policy | TourBnT',
+    description: 'The cookies and browser storage TourBnT uses, what each is for, and how to control them.',
     alternates: { canonical: '/cookies' },
 };
 

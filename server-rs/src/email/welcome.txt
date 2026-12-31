@@ -1,8 +1,8 @@
-Welcome to TourBNT!
+Welcome to TourBnT!
 
 Hello {{name}}!
 
-Thank you for joining TourBNT - your gateway to amazing travel experiences! We're excited to have you on board.
+Thank you for joining TourBnT - your gateway to amazing travel experiences! We're excited to have you on board.
 
 To get started and verify your email address, please click the link below:
 
@@ -10,8 +10,8 @@ To get started and verify your email address, please click the link below:
 
 ⏰ This link will expire in 1 hour for security reasons.
 
-If you didn't create an account with TourBNT, please ignore this email.
+If you didn't create an account with TourBnT, please ignore this email.
 
 Need help? Contact us at support@tourbnt.com
 
-© {{year}} TourBNT. All rights reserved.
+© {{year}} TourBnT. All rights reserved.

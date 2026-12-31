@@ -563,7 +563,7 @@ async fn change_status(
     Ok(booking)
 }
 
-/// Only an admin: TourBNT collects the money, and a paid booking is paid out to its seller.
+/// Only an admin: TourBnT collects the money, and a paid booking is paid out to its seller.
 async fn set_payment(user: User, req: Req) -> Reply {
     user.allow(&["admin"])?;
     let app = &req.app;

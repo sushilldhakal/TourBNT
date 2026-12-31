@@ -35,7 +35,7 @@ export default function PayoutStatementPage({ params }: { params: Promise<{ id: 
                         <CardContent className="p-6 sm:p-8 space-y-6">
                             <div className="flex flex-wrap justify-between gap-4">
                                 <div>
-                                    <p className="text-xs uppercase tracking-wide text-muted-foreground">TourBNT</p>
+                                    <p className="text-xs uppercase tracking-wide text-muted-foreground">TourBnT</p>
                                     <h1 className="text-2xl font-bold">Payout statement</h1>
                                     <p className="text-sm text-muted-foreground mt-1">Statement ID {p.id.slice(0, 8).toUpperCase()}</p>
                                 </div>

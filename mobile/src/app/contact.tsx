@@ -9,7 +9,7 @@ import { Button, Field, Notice, Screen } from '@/components/ui';
 import { isEmail } from '@/lib/format';
 import { useSession } from '@/store/session';
 
-/** A question about a tour goes to its operator; anything else goes to TourBNT. */
+/** A question about a tour goes to its operator; anything else goes to TourBnT. */
 export default function Contact() {
   const params = useLocalSearchParams<{ tourId?: string; tourTitle?: string; reference?: string; subject?: string; message?: string }>();
   const client = useQueryClient();
@@ -51,7 +51,7 @@ export default function Contact() {
   const ready = !!subject.trim() && !!message.trim() && (user || (!!name.trim() && isEmail(email))) && (!needsCheck || token);
   return (
     <Screen>
-      <Text>{params.tourId ? `Your message goes to the operator of ${params.tourTitle ?? 'this tour'}.` : 'Your message goes to the TourBNT team.'}</Text>
+      <Text>{params.tourId ? `Your message goes to the operator of ${params.tourTitle ?? 'this tour'}.` : 'Your message goes to the TourBnT team.'}</Text>
       {!user && (
         <>
           <Field label="Your name" value={name} onChangeText={setName} autoComplete="name" />

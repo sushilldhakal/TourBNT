@@ -30,7 +30,7 @@ export function chatKind(c: WorkConversation): string {
   if (c.type === 'enquiry') return c.tourId?.title ?? 'Tour question';
   return c.type === 'contact' ? 'Contact form' : 'Direct message';
 }
-/** The API's 'sellers' means everyone who works with TourBNT, not only tour sellers. */
+/** The API's 'sellers' means everyone who works with TourBnT, not only tour sellers. */
 export const AUDIENCES = [
   { value: 'all', label: 'Everyone', text: 'Customers, businesses and admins', name: 'News for everyone' },
   { value: 'users', label: 'Customers', text: 'Accounts without a business', name: 'News for customers' },

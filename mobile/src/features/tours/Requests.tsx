@@ -134,7 +134,7 @@ export function Requests({ tourId, unsaved, ...rest }: Props) {
           const dates = [...new Set(rows.flatMap((r) => r.serviceDate ?? []))].sort();
           const undated = rows.filter((r) => !r.serviceDate);
           const card = (r: SupplierRequest) => <Request key={r.id ?? r.tourItineraryPartnerId} row={r} tourId={tourId} {...rest} />;
-          if (!rows.length && !slots.data?.length) return <Empty icon={Truck} title="No suppliers to ask yet" text="Add a business from TourBNT to a day, or leave a day open, and save the tour." />;
+          if (!rows.length && !slots.data?.length) return <Empty icon={Truck} title="No suppliers to ask yet" text="Add a business from TourBnT to a day, or leave a day open, and save the tour." />;
           return (
             <>
               {!!rows.length && <Text color="muted">A departure can be booked once every supplier on its dates has confirmed.</Text>}

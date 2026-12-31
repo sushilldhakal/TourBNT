@@ -49,7 +49,7 @@ export default function InvoicePage({ params }: { params: Promise<{ bookingId: s
                     <CardContent className="p-6 sm:p-8 space-y-8">
                         <div className="flex flex-wrap justify-between gap-6">
                             <div>
-                                <p className="font-bold text-primary">TourBNT</p>
+                                <p className="font-bold text-primary">TourBnT</p>
                                 <h1 className="text-3xl font-bold">Invoice</h1>
                                 <p className="text-sm text-muted-foreground mt-1 font-mono">{inv.invoiceNumber}</p>
                             </div>
@@ -142,7 +142,7 @@ export default function InvoicePage({ params }: { params: Promise<{ bookingId: s
                                 <p>Deposit of {inv.depositPercentage ?? ''}% ({money(inv.amountDueNow, inv.currency)}) due when booking; the remaining {money(inv.amountDueLater, inv.currency)} is due before departure.</p>
                             )}
                             {inv.status !== 'cancelled' && inv.paymentType === 'pay_on_arrival' && inv.balanceDue > 0 && <p>The balance is paid to the tour operator on arrival.</p>}
-                            <p>Amounts are in {inv.currency}. Booked through TourBNT; the tour is provided by the tour operator named above.</p>
+                            <p>Amounts are in {inv.currency}. Booked through TourBnT; the tour is provided by the tour operator named above.</p>
                         </div>
                     </CardContent>
                 </Card>

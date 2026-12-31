@@ -1,4 +1,4 @@
-# TourBNT mobile app
+# TourBnT mobile app
 
 The app for Android and iPhone, in React Native with Expo. It uses the same API and the same accounts as the website.
 

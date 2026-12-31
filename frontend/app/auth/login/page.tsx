@@ -4,7 +4,7 @@ import { useState, useRef, useEffect, Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import Logo from "@/components/icons/Logo";
+import Logo, { MobileLogo } from "@/components/icons/Logo";
 import { DEFAULT_BANNER } from "@/components/layout/PageBanner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -309,7 +309,7 @@ function LoginPageContent() {
                 <p className="mt-3 max-w-md text-lg text-white/90">Sign in to manage bookings, save tours and message local operators.</p>
             </div>
             <div className="flex flex-col items-center justify-center p-4 py-10">
-            <Link href="/" aria-label="TourBNT home" className="mb-6"><Logo width={210} height={70} /></Link>
+            <Link href="/" aria-label="TourBnT home" className="mb-6"><MobileLogo width={220} height={44} className="md:hidden" /><Logo width={264} height={70} className="hidden md:block" /></Link>
             <div className="w-full max-w-md">
                 {showForm === 'login' && (
                     <Card className="rounded-xl">
@@ -682,7 +682,7 @@ function LoginPageContent() {
                     </Card>
                 )}
             </div>
-            <Link href="/" className="mt-6 text-sm font-medium text-primary underline-offset-4 hover:underline">Back to TourBNT</Link>
+            <Link href="/" className="mt-6 text-sm font-medium text-primary underline-offset-4 hover:underline">Back to TourBnT</Link>
             </div>
         </div>
     );

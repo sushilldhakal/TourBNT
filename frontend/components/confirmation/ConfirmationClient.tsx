@@ -13,7 +13,7 @@ export default function ConfirmationClient() {
 
     return (
         <>
-            <PageBanner title="Booking Received" subtitle="Thank you for booking with TourBNT" crumbs={[{ label: 'Confirmation' }]} />
+            <PageBanner title="Booking Received" subtitle="Thank you for booking with TourBnT" crumbs={[{ label: 'Confirmation' }]} />
             <PageBody>
                 <CheckoutSteps currentStep={2} />
                 <Card className="mx-auto max-w-2xl gap-0 rounded-xl p-6 text-center shadow-none sm:p-8">

@@ -1,4 +1,4 @@
-//! The TourBNT API. See README.md.
+//! The TourBnT API. See README.md.
 
 mod admin;
 mod ads;

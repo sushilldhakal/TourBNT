@@ -138,7 +138,7 @@ export function BusinessProfile({ business: b, head }: { business: BusinessPartn
 
       <View>
         <SectionTitle title="Papers" action="Add" onAction={() => setAdding(true)} />
-        <Text kind="small" color="muted">Only you and the TourBNT team can see these.</Text>
+        <Text kind="small" color="muted">Only you and the TourBnT team can see these.</Text>
         {b.documents?.map((d) => (
           <ListRow key={d.id} icon={FileText} title={PAPERS.find((p) => p.name === d.docType)?.label ?? words(d.docType)} text={d.originalFilename} onPress={() => void WebBrowser.openBrowserAsync(d.url)} />
         ))}

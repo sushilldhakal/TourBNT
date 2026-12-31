@@ -105,7 +105,7 @@ export function TourBusinessCard({ tourId, tourTitle }: { tourId: string; tourTi
                 <DialogContent>
                     <DialogHeader>
                         <DialogTitle>Message {business.name}</DialogTitle>
-                        <DialogDescription>Your message goes to their inbox and they reply to you here on TourBNT.</DialogDescription>
+                        <DialogDescription>Your message goes to their inbox and they reply to you here on TourBnT.</DialogDescription>
                     </DialogHeader>
                     {!isHydrated ? (
                         <div className="py-6 text-center text-muted-foreground">Loading…</div>

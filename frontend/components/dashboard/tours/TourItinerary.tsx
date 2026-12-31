@@ -347,7 +347,7 @@ function ItineraryItem({ id, index, onRemove, onDragStart, onDragOver, onDrop }:
                     </p>
                 </div>
 
-                {/* Logistics — link a registered TourBNT business, or type a plain name if it's not registered */}
+                {/* Logistics — link a registered TourBnT business, or type a plain name if it's not registered */}
                 <div className="space-y-2 pt-2 border-t border-border">
                     <p className="text-sm font-medium">Logistics for this day</p>
                     <p className="text-xs text-muted-foreground -mt-1">

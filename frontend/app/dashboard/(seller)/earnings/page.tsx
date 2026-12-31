@@ -23,7 +23,7 @@ export default function EarningsPage() {
             <div className="container mx-auto py-8 px-4 max-w-6xl space-y-6">
                 <DashboardCardHeader
                     title="Earnings and payouts"
-                    description={s ? `Your earnings are each paid booking minus TourBNT's ${s.commissionRate}% commission. A booking becomes payable the day after the trip.` : 'What you have earned and what has been paid out.'}
+                    description={s ? `Your earnings are each paid booking minus TourBnT's ${s.commissionRate}% commission. A booking becomes payable the day after the trip.` : 'What you have earned and what has been paid out.'}
                 />
 
                 {isLoading || !s ? (
@@ -40,7 +40,7 @@ export default function EarningsPage() {
                 <div>
                     <h2 className="text-lg font-semibold mb-3">Payouts</h2>
                     {payouts.length === 0 ? (
-                        <EmptyState icon={<Banknote className="h-8 w-8" />} title="No payouts yet" description="When a trip is over and paid for, TourBNT gathers your earnings into a payout and transfers it to your bank account. It will appear here with a statement." />
+                        <EmptyState icon={<Banknote className="h-8 w-8" />} title="No payouts yet" description="When a trip is over and paid for, TourBnT gathers your earnings into a payout and transfers it to your bank account. It will appear here with a statement." />
                     ) : (
                         <Card>
                             <CardContent className="p-0 overflow-x-auto">

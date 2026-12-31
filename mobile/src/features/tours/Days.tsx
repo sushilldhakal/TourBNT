@@ -25,7 +25,7 @@ const ROLES = [
 ] as const;
 type RoleInfo = (typeof ROLES)[number];
 
-/** A business on TourBNT, a plain name, or open for anyone who is free. */
+/** A business on TourBnT, a plain name, or open for anyone who is free. */
 function PickSupplier({ info, onPick, onClose }: { info: RoleInfo; onPick: (partner: Pick<FormPartner, 'name' | 'businessPartnerId' | 'openForAll'>) => void; onClose: () => void }) {
   const theme = useTheme();
   const [text, setText] = useState('');
@@ -49,7 +49,7 @@ function PickSupplier({ info, onPick, onClose }: { info: RoleInfo; onPick: (part
             onPress={() => onPick({ businessPartnerId: b.id, name: b.name })}
           />
         ))}
-        {found.data?.length === 0 && <Text color="muted">No business on TourBNT matches “{q}”.</Text>}
+        {found.data?.length === 0 && <Text color="muted">No business on TourBnT matches “{q}”.</Text>}
       </View>
     </Sheet>
   );
@@ -62,7 +62,7 @@ function Partner({ partner, info, onChange, onSwap, onRemove }: { partner: FormP
     <View style={{ gap: space.m }}>
       <View style={[styles.row, { flexWrap: 'wrap' }]}>
         <Text kind="strong" style={{ flexShrink: 1 }}>{partner.name}</Text>
-        <Pill tone={linked ? 'good' : partner.openForAll ? 'warn' : 'calm'} label={linked ? 'On TourBNT' : partner.openForAll ? 'Taking applications' : 'Name only'} />
+        <Pill tone={linked ? 'good' : partner.openForAll ? 'warn' : 'calm'} label={linked ? 'On TourBnT' : partner.openForAll ? 'Taking applications' : 'Name only'} />
       </View>
       {!linked && !partner.openForAll && <Text kind="small" color="muted">Travellers see this name without a link, and no request is sent.</Text>}
       {info.role === 'meals' && <TimeField clearable label="Sitting time" value={partner.time} onChange={(time) => onChange({ ...partner, time: time ?? undefined })} hint={linked ? `Tells ${partner.name} when to expect the group.` : undefined} />}

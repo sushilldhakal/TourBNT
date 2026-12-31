@@ -75,7 +75,7 @@ function Form({ user }: { user: UserRow }) {
       const own = user.id === me?.id;
       const ok = await confirm(
         `Change the role to ${roleName(changes.roles)}?`,
-        own ? 'This is your own account. You lose the admin pages at once and only another admin can give them back.' : changes.roles === 'admin' ? `${form.name} will be able to change everything on TourBNT, other accounts included.` : `${form.name} gets the pages of a ${roleName(changes.roles).toLowerCase()} account and loses those of a ${roleName(was.roles).toLowerCase()} account.`,
+        own ? 'This is your own account. You lose the admin pages at once and only another admin can give them back.' : changes.roles === 'admin' ? `${form.name} will be able to change everything on TourBnT, other accounts included.` : `${form.name} gets the pages of a ${roleName(changes.roles).toLowerCase()} account and loses those of a ${roleName(was.roles).toLowerCase()} account.`,
         'Change role',
       );
       if (!ok) return;

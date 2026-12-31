@@ -55,7 +55,7 @@ interface BusinessPartnerPickerProps {
 
 /**
  * Lets a tour agent attach a transport/accommodation/guide/meals provider to
- * an itinerary day — either linked to a registered TourBNT business (so
+ * an itinerary day — either linked to a registered TourBnT business (so
  * travelers can click through to reviews) or as a plain free-typed name
  * when the provider isn't on the platform.
  */
@@ -251,7 +251,7 @@ export function BusinessPartnerPicker({ basePath, role, label, placeholder }: Bu
                 <p className="text-xs text-muted-foreground">Open for this day. Approved businesses who are free on a departure date can apply, and you pick one.</p>
             )}
             {!current?.businessPartnerId && !current?.openForAll && query.trim() && (
-                <p className="text-xs text-muted-foreground">Not registered on TourBNT — will be shown as plain text with no link.</p>
+                <p className="text-xs text-muted-foreground">Not registered on TourBnT — will be shown as plain text with no link.</p>
             )}
             {role === 'meals' && current && (
                 <div className="flex items-center gap-2 pt-1">

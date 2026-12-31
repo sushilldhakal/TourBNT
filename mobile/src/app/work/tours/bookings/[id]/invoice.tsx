@@ -73,7 +73,7 @@ function InvoiceScreen() {
               {i.status === 'cancelled' && <Text kind="small" color="muted">This booking was cancelled{i.cancelledAt ? ` on ${dayOf(i.cancelledAt)}` : ''}. Any refund follows the cancellation and refund policy.</Text>}
               {due && i.paymentType === 'deposit_percentage' && <Text kind="small" color="muted">A deposit of {i.depositPercentage != null ? `${i.depositPercentage}% (${cash(i.amountDueNow)})` : cash(i.amountDueNow)} is due when booking. The other {cash(i.amountDueLater)} is due before departure.</Text>}
               {due && i.paymentType === 'pay_on_arrival' && <Text kind="small" color="muted">The balance is paid to the tour operator on arrival.</Text>}
-              <Text kind="small" color="muted">Amounts are in {i.currency}. Booked through TourBNT; the tour is provided by the tour operator named above.</Text>
+              <Text kind="small" color="muted">Amounts are in {i.currency}. Booked through TourBnT; the tour is provided by the tour operator named above.</Text>
             </View>
           </Screen>
         );

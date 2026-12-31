@@ -3,8 +3,8 @@ import { LegalPage, Section } from '@/components/legal/LegalPage';
 import { mockCompanyInfo as company } from '@/lib/api/companyApi';
 
 export const metadata: Metadata = {
-    title: 'Privacy Policy | TourBNT',
-    description: 'What personal data TourBNT collects, why, who we share it with, and the choices you have.',
+    title: 'Privacy Policy | TourBnT',
+    description: 'What personal data TourBnT collects, why, who we share it with, and the choices you have.',
     alternates: { canonical: '/privacy' },
 };
 

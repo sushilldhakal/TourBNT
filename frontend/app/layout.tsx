@@ -34,10 +34,10 @@ const fraunces = Fraunces({
 export const metadata: Metadata = {
   // Makes every relative canonical / Open Graph URL absolute.
   metadataBase: new URL(SITE_URL),
-  title: { default: "TourBNT - Explore Amazing Destinations", template: "%s" },
+  title: { default: "TourBnT - Explore Amazing Destinations", template: "%s" },
   description: "Discover and book guided tours, treks and cultural trips from trusted local operators.",
-  applicationName: "TourBNT",
-  openGraph: { siteName: "TourBNT", type: "website", locale: "en_US" },
+  applicationName: "TourBnT",
+  openGraph: { siteName: "TourBnT", type: "website", locale: "en_US" },
   twitter: { card: "summary_large_image" },
   robots: { index: true, follow: true },
 };

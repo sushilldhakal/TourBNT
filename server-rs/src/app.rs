@@ -192,7 +192,7 @@ pub fn router(state: AppState) -> Router {
 }
 
 async fn hello() -> Response {
-    let body = json!({ "message": "Hello, this is TourBNT APIs" });
+    let body = json!({ "message": "Hello, this is TourBnT APIs" });
     reply::value(StatusCode::OK, &body)
 }
 

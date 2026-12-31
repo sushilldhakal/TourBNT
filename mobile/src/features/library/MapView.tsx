@@ -14,7 +14,7 @@ interface Spot {
 }
 const NEPAL: Spot = { latitude: 28.2, longitude: 84.1 };
 // OpenStreetMap asks apps to say who they are; a browser does that by itself.
-const HEADERS = Platform.OS === 'web' ? undefined : { 'User-Agent': 'TourBNT-app/1.0 (+https://tourbnt.com)' };
+const HEADERS = Platform.OS === 'web' ? undefined : { 'User-Agent': 'TourBnT-app/1.0 (+https://tourbnt.com)' };
 
 /** A small OpenStreetMap with one pin. With `onPick` a tap moves the pin and a finger moves the map. */
 export function MapView({ latitude, longitude, onPick, height = 200 }: { latitude?: number | null; longitude?: number | null; onPick?: (spot: Spot) => void; height?: number }) {

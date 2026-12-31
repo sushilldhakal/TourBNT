@@ -3,8 +3,8 @@ import { Suspense } from 'react';
 import UnsubscribeClient from '@/components/newsletter/UnsubscribeClient';
 
 export const metadata: Metadata = {
-    title: 'Unsubscribe | TourBNT',
-    description: 'Stop receiving the TourBNT newsletter.',
+    title: 'Unsubscribe | TourBnT',
+    description: 'Stop receiving the TourBnT newsletter.',
     robots: { index: false, follow: false },
 };
 

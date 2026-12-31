@@ -3,8 +3,8 @@ import { LegalPage, Section } from '@/components/legal/LegalPage';
 import { mockCompanyInfo as company } from '@/lib/api/companyApi';
 
 export const metadata: Metadata = {
-    title: 'Cancellation & Refund Policy | TourBNT',
-    description: 'How to cancel or change a booking on TourBNT and when you get a refund.',
+    title: 'Cancellation & Refund Policy | TourBnT',
+    description: 'How to cancel or change a booking on TourBnT and when you get a refund.',
     alternates: { canonical: '/refund-policy' },
 };
 

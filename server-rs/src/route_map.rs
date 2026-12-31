@@ -203,7 +203,7 @@ impl Places<'_> {
             .web
             .get("https://nominatim.openstreetmap.org/search")
             .query(&[("format", "jsonv2"), ("limit", "5"), ("q", query)])
-            .header("user-agent", "TourBNT/1.0 (itinerary route maps)")
+            .header("user-agent", "TourBnT/1.0 (itinerary route maps)")
             .timeout(Duration::from_secs(8));
         if !around.is_empty() {
             request = request.query(&[("viewbox", around), ("bounded", "1")]);
