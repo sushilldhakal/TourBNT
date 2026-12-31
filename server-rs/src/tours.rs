@@ -34,6 +34,9 @@ pub const TOUR_COLUMNS: &str = "tours.id, title, code, tours.description, excerp
     price_lock_date, pricing_options_enabled, fixed_departure, multiple_dates, payment_options, \
     tours.created_at, tours.updated_at";
 
+/// How many days a tour lasts, when the seller gave a sensible number.
+pub const TOUR_DAYS: &str = "(case when tours.tour_dates->>'days' ~ '^[0-9]{1,3}$' then (tours.tour_dates->>'days')::int end)";
+
 #[derive(Debug, FromRow, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Tour {
@@ -453,6 +456,18 @@ async fn search_tours(db: &PgPool, query: &Query, checks: Checks) -> Result<Stri
         }
         if start.is_some() || end.is_some() {
             travelling_between(sql, start, end);
+        }
+        for (name, comparison) in [("minDays", " >= "), ("maxDays", " <= ")] {
+            if let Some(days) = query.integer(name) {
+                sql.push(format!(" and {TOUR_DAYS}{comparison}"))
+                    .push_bind(days);
+            }
+        }
+        if let Some(guests) = query.integer("guests") {
+            // A tour without a group limit has room for everyone.
+            sql.push(" and (max_size <= 0 or max_size >= ")
+                .push_bind(guests)
+                .push(")");
         }
         if let Some(category) = query.text("category") {
             sql.push(" and tours.id in (select tour_id from tour_categories where category_id = ")

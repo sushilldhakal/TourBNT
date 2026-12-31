@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowUpDown, Calendar, DollarSign, Grid, List, MapPin, Search, Tag, X } from 'lucide-react';
+import { ArrowUpDown, Calendar, Clock, DollarSign, Grid, List, MapPin, Search, Tag, Users, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import type { Category, Destination } from '@/types/types';
@@ -24,6 +24,9 @@ interface TourFiltersProps {
     keyword: string;
     /** The chosen travel dates as text, or an empty string. */
     dates: string;
+    /** Trip length and number of travellers as text, or empty strings. */
+    length: string;
+    guests: string;
     viewMode: 'grid' | 'list';
     sort: string;
     /** Null while tours load. */
@@ -36,6 +39,8 @@ interface TourFiltersProps {
     onPriceRangeChange: (value: string) => void;
     onKeywordClear: () => void;
     onDatesClear: () => void;
+    onLengthClear: () => void;
+    onGuestsClear: () => void;
     onViewModeChange: (mode: 'grid' | 'list') => void;
     onSortChange: (value: string) => void;
     onReset: () => void;
@@ -52,6 +57,8 @@ export default function TourFilters(props: TourFiltersProps) {
     if (selectedDestination !== 'all') active.push({ key: 'destination', icon: MapPin, label: destinations.find((d) => idOf(d) === selectedDestination)?.name ?? 'Destination', clear: () => props.onDestinationChange('all') });
     if (priceRange !== 'all') active.push({ key: 'price', icon: DollarSign, label: priceRanges.find((p) => p.value === priceRange)?.label ?? 'Price', clear: () => props.onPriceRangeChange('all') });
     if (dates) active.push({ key: 'dates', icon: Calendar, label: dates, clear: props.onDatesClear });
+    if (props.length) active.push({ key: 'length', icon: Clock, label: props.length, clear: props.onLengthClear });
+    if (props.guests) active.push({ key: 'travellers', icon: Users, label: props.guests, clear: props.onGuestsClear });
 
     return (
         <div className="space-y-4">

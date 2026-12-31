@@ -107,6 +107,7 @@ async fn fixed_bugs_stay_fixed() {
     guide_asked_twice(&site).await;
     replaced_supplier(&site).await;
     destinations(&site).await;
+    trip_length_and_group(&site).await;
     renamed_business(&site).await;
     applying(&site).await;
     rooms_without_a_daily_capacity(&site).await;
@@ -487,4 +488,33 @@ async fn guide_without_hours(site: &Site) {
             .await;
         assert_eq!(status, expected, "{ask}: {reply}");
     }
+}
+
+/// The tour search on the home page asks for a trip length and a number of travellers.
+async fn trip_length_and_group(site: &Site) {
+    let found = async |filters: &str| {
+        let (status, reply) = site
+            .get(
+                NOBODY,
+                &format!("/tours/search?keyword=day%20trip{filters}"),
+            )
+            .await;
+        assert_eq!(status, 200, "{filters}");
+        reply["items"].as_array().expect("tours").len()
+    };
+    for (filters, expected) in [
+        ("", 1),
+        ("&minDays=2&maxDays=2", 1),
+        ("&minDays=3", 0),
+        ("&maxDays=1", 0),
+        ("&guests=5", 1),
+        ("&guests=6", 0),
+        ("&guests=many", 1),
+    ] {
+        assert_eq!(found(filters).await, expected, "{filters}");
+    }
+    let (_, feed) = site.get(NOBODY, "/home").await;
+    let tours = feed["data"]["tours"].as_array().expect("tours");
+    let trip = tours.iter().find(|tour| tour["id"] == "cmp-flex");
+    assert_eq!(trip.expect("the day trip")["days"], 2);
 }

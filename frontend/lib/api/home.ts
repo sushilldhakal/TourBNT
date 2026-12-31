@@ -1,10 +1,16 @@
 import { api, extractResponseData, handleApiError } from './apiClient';
 import type { CategoryData, Destination, Post, Review, Tour } from '@/types/types';
 
+/** A tour on the home page, with its trip types and length. */
+export type HomeTour = Tour & { days?: number | null; categoryIds?: string[] };
+
+/** A destination with where it is. */
+export type Place = Destination & { city?: string | null; region?: string | null };
+
 export interface HomeFeed {
-    tours: Tour[];
+    tours: HomeTour[];
     categories: CategoryData[];
-    destinations: Destination[];
+    destinations: Place[];
     reviews: Review[];
     posts: Array<Post & { excerpt?: string; commentCount?: number }>;
 }

@@ -5,6 +5,8 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { Button } from '@/components/ui/button';
 import TourFilters from '@/components/tours/TourFilters';
 import TourCard, { TourCardSkeleton } from '@/components/tours/TourCard';
+import { TripSearch } from '@/components/mobile/TripSearch';
+import { lengthOf, TRIP_LENGTHS, whoLabel } from '@/lib/tripSearch';
 import TourSearch from '@/components/tours/TourSearch';
 import { useToursInfinite, useApprovedCategories, useApprovedDestinations } from '@/lib/queries';
 import { RelevantAdSlot } from '@/components/ads/RelevantAdSlot';
@@ -22,7 +24,10 @@ import { formatDay } from '@/lib/tourDisplay';
 import { cn } from '@/lib/utils';
 import { parseISO } from 'date-fns';
 
-type UrlFilters = { destination: string; category: string; keyword: string; priceRange: string; startDate: string; endDate: string };
+type UrlFilters = { destination: string; category: string; keyword: string; priceRange: string; startDate: string; endDate: string; minDays: number; maxDays: number; guests: number };
+
+/** A whole number from the address, or 0 when it isn't there. */
+const count = (v: string | null) => (v && /^\d{1,3}$/.test(v) ? Number(v) : 0);
 
 const isDay = (v: string | null) => (v && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : '');
 
@@ -44,9 +49,12 @@ function UrlFilterSync({ onChange }: { onChange: (filters: UrlFilters) => void }
         ? `${Number(min ?? PRICE_MIN)}-${Number(max ?? PRICE_MAX)}` : 'all';
     const startDate = isDay(params.get('startDate'));
     const endDate = isDay(params.get('endDate'));
+    const minDays = count(params.get('minDays'));
+    const maxDays = count(params.get('maxDays'));
+    const guests = count(params.get('guests'));
     useEffect(() => {
-        onChange({ destination, category, keyword, priceRange, startDate, endDate });
-    }, [destination, category, keyword, priceRange, startDate, endDate, onChange]);
+        onChange({ destination, category, keyword, priceRange, startDate, endDate, minDays, maxDays, guests });
+    }, [destination, category, keyword, priceRange, startDate, endDate, minDays, maxDays, guests, onChange]);
     return null;
 }
 
@@ -59,6 +67,8 @@ export function ToursClient() {
     const [keyword, setKeyword] = useState('');
     // Travel dates from the search form (YYYY-MM-DD).
     const [dates, setDates] = useState<{ start: string; end: string }>({ start: '', end: '' });
+    // Trip length and travellers, from the phone search. 0 means not asked.
+    const [party, setParty] = useState({ minDays: 0, maxDays: 0, guests: 0 });
     // What the last search link asked for, so the search form opens showing it.
     const [searched, setSearched] = useState<UrlFilters | null>(null);
     // On a phone the search form is folded away, so tours are the first thing on the page.
@@ -67,7 +77,7 @@ export function ToursClient() {
     const { coords: userCoords, status: locationStatus, request: requestLocation } = useUserLocation();
 
     const applyUrlFilters = useCallback((filters: UrlFilters) => {
-        const { destination, category, keyword: kw, priceRange: pr, startDate, endDate } = filters;
+        const { destination, category, keyword: kw, priceRange: pr, startDate, endDate, minDays, maxDays, guests } = filters;
         setSearched(filters);
         setSearchOpen(false);
         setSelectedDestination(destination);
@@ -75,12 +85,13 @@ export function ToursClient() {
         setKeyword(kw);
         setPriceRange(pr);
         setDates({ start: startDate, end: endDate });
+        setParty({ minDays, maxDays, guests });
     }, []);
 
     // A filter changed on the page goes in the URL too, so Back from a tour returns to the same list.
     const changeFilters = (change: Partial<UrlFilters>) => {
         const next: UrlFilters = {
-            destination: selectedDestination, category: selectedCategory, keyword, priceRange, startDate: dates.start, endDate: dates.end, ...change,
+            destination: selectedDestination, category: selectedCategory, keyword, priceRange, startDate: dates.start, endDate: dates.end, ...party, ...change,
         };
         applyUrlFilters(next);
         const [min, max] = next.priceRange === 'all' ? [PRICE_MIN, PRICE_MAX] : next.priceRange.split('-').map(Number);
@@ -91,6 +102,9 @@ export function ToursClient() {
             from: next.startDate ? parseISO(next.startDate) : undefined,
             to: next.endDate ? parseISO(next.endDate) : undefined,
             priceRange: [min, max],
+            minDays: next.minDays,
+            maxDays: next.maxDays,
+            guests: next.guests,
         }));
     };
 
@@ -112,9 +126,12 @@ export function ToursClient() {
             maxPrice: Number.isFinite(max) ? max : undefined,
             startDate: dates.start || undefined,
             endDate: dates.end || undefined,
+            minDays: party.minDays || undefined,
+            maxDays: party.maxDays || undefined,
+            guests: party.guests || undefined,
         };
         return Object.values(f).some((v) => v !== undefined) ? f : undefined;
-    }, [selectedDestination, selectedCategory, keyword, priceRange, dates]);
+    }, [selectedDestination, selectedCategory, keyword, priceRange, dates, party]);
 
     const {
         data: toursData,
@@ -246,6 +263,7 @@ export function ToursClient() {
         setPriceRange('all');
         setSortOption('featured');
         setDates({ start: '', end: '' });
+        setParty({ minDays: 0, maxDays: 0, guests: 0 });
         // Drop the search from the URL too, so a reload doesn't bring it back.
         router.replace('/tours', { scroll: false });
     }, [router]);
@@ -255,6 +273,8 @@ export function ToursClient() {
     const dateLabel = dates.start && dates.end
         ? `${formatDay(dates.start)} – ${formatDay(dates.end)}`
         : dates.start ? `From ${formatDay(dates.start)}` : dates.end ? `Until ${formatDay(dates.end)}` : '';
+    const tripLength = lengthOf(party.minDays || undefined, party.maxDays || undefined);
+    const lengthLabel = !party.minDays && !party.maxDays ? '' : tripLength === 'any' ? 'Trip length' : TRIP_LENGTHS.find((l) => l.value === tripLength)!.label;
     const gridClass = 'grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3';
 
     return (
@@ -271,11 +291,31 @@ export function ToursClient() {
                 Skip to main content
             </a>
 
-            <PageBanner title="Explore Our Tours" subtitle="Treks, safaris, culture and family trips, run by local operators" crumbs={[{ label: 'Tours' }]} />
+            {/* After a search on a phone, the results come first. */}
+            <div className={cn(serverFilters && 'max-md:hidden')}>
+                <PageBanner title="Explore Our Tours" subtitle="Treks, safaris, culture and family trips, run by local operators" crumbs={[{ label: 'Tours' }]} />
+            </div>
 
             <PageBody className="py-6 md:py-10">
                 <div id="main-content" className="flex flex-col gap-6 lg:flex-row lg:gap-8">
-                    <aside className="w-full lg:order-last lg:w-72 lg:shrink-0 xl:w-80">
+                    <div className="md:hidden">
+                        <TripSearch
+                            trip={{
+                                destinationId: selectedDestination === 'all' ? '' : selectedDestination,
+                                keyword,
+                                startDate: dates.start,
+                                endDate: dates.end,
+                                length: tripLength,
+                                adults: party.guests,
+                                children: 0,
+                            }}
+                            keep={{
+                                categoryId: selectedCategory === 'all' ? undefined : selectedCategory,
+                                priceRange: priceRange === 'all' ? undefined : (priceRange.split('-').map(Number) as [number, number]),
+                            }}
+                        />
+                    </div>
+                    <aside className="hidden w-full md:block lg:order-last lg:w-72 lg:shrink-0 xl:w-80">
                         <Button
                             type="button"
                             variant="outline"
@@ -314,6 +354,10 @@ export function ToursClient() {
                                 onDestinationChange={(destination) => changeFilters({ destination })}
                                 onPriceRangeChange={(range) => changeFilters({ priceRange: range })}
                                 onKeywordClear={() => changeFilters({ keyword: '' })}
+                                length={lengthLabel}
+                                guests={whoLabel(party.guests)}
+                                onLengthClear={() => changeFilters({ minDays: 0, maxDays: 0 })}
+                                onGuestsClear={() => changeFilters({ guests: 0 })}
                                 onDatesClear={() => changeFilters({ startDate: '', endDate: '' })}
                                 onViewModeChange={setViewMode}
                                 onSortChange={setSortOption}

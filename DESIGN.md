@@ -61,6 +61,15 @@ Reuse these from `frontend/components/common/` before writing a new component:
 
 Buttons, inputs, dialogs and the like are in `frontend/components/ui/`.
 
+## Website: phones
+
+- The home page has its own top on phones, `components/mobile/MobileHome.tsx`: search, trip types, places, then a row of
+  tours for each trip type (`lib/tourRows.ts` picks them). Wide screens keep the photo slider and search panel.
+- `components/mobile/TripSearch.tsx` is the phone search on the home and tours pages: one button that asks where, when
+  and who, one at a time, and counts the matching trips.
+- `components/mobile/MobileTabBar.tsx` is the bar at the bottom of browsing pages. A page with its own bottom bar, like
+  a tour, goes without.
+
 ## Website: motion
 
 - Respect reduced motion: `useReducedMotion` (`frontend/lib/hooks/useReducedMotion.ts`) or `motion-reduce:`.

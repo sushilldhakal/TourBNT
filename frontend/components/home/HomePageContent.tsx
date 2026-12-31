@@ -5,6 +5,7 @@ import { motion } from 'motion/react';
 import { useReducedMotion } from '@/lib/hooks/useReducedMotion';
 import Search from '@/components/home/Search';
 import HomeSlider from '@/components/home/HomeSlider';
+import { MobileHome } from '@/components/mobile/MobileHome';
 import { ContentContainer } from '@/components/layout/PublicLayoutClient';
 
 const LatestTour = lazy(() => import('@/components/home/LatestTour'));
@@ -61,13 +62,16 @@ function Reveal({ children, className }: { children: ReactNode; className?: stri
 export function HomePageContent() {
     return (
         <>
-            <div className="relative">
+            <div className="md:hidden">
+                <MobileHome />
+            </div>
+            <div className="relative hidden md:block">
                 <div>
                     <HomeSlider />
                 </div>
                 <div className="absolute inset-0 pointer-events-none">
                     <ContentContainer className="w-full px-4 h-full relative transition-all duration-300">
-                        <div className="absolute top-1/2 right-14 transform -translate-y-1/2 w-[360px] lg:w-[400px] z-10 hidden md:block pointer-events-auto">
+                        <div className="absolute top-1/2 right-14 transform -translate-y-1/2 w-[360px] lg:w-[400px] z-10 pointer-events-auto">
                             <div className="bg-card/95 rounded-xl p-5 shadow-xl">
                                 <h2 className="text-primary text-xl font-bold mb-4">Search Tours</h2>
                                 <Search />
@@ -75,15 +79,9 @@ export function HomePageContent() {
                         </div>
                     </ContentContainer>
                 </div>
-                <div className="md:hidden py-6 px-4 bg-secondary">
-                    <div className="w-full transition-all duration-300">
-                        <h2 className="text-primary text-xl font-bold mb-4">Search Tours</h2>
-                        <Search />
-                    </div>
-                </div>
             </div>
 
-            <Reveal className="py-16">
+            <Reveal className="hidden py-16 md:block">
                 <div>
                     <ContentContainer className="px-4">
                         <div className="grid grid-cols-1 gap-x-8 gap-y-12 lg:grid-cols-3">
@@ -108,13 +106,13 @@ export function HomePageContent() {
                 </Suspense>
             </Reveal>
 
-            <Reveal>
+            <Reveal className="hidden md:block">
                 <Suspense fallback={<SectionSkeleton />}>
                     <ExploreCategories />
                 </Suspense>
             </Reveal>
 
-            <Reveal>
+            <Reveal className="hidden md:block">
                 <Suspense fallback={<SectionSkeleton />}>
                     <DestinationTour />
                 </Suspense>
