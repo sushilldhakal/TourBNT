@@ -15,6 +15,9 @@ export function buildTourSearchUrl(opts: {
     from?: Date;
     to?: Date;
     priceRange?: [number, number];
+    minDays?: number;
+    maxDays?: number;
+    guests?: number;
 }): string {
     const params = new URLSearchParams();
     if (opts.keyword?.trim()) params.set('keyword', opts.keyword.trim());
@@ -25,6 +28,9 @@ export function buildTourSearchUrl(opts: {
     const [min, max] = opts.priceRange ?? [PRICE_MIN, PRICE_MAX];
     if (min > PRICE_MIN) params.set('minPrice', String(min));
     if (max < PRICE_MAX) params.set('maxPrice', String(max));
+    for (const key of ['minDays', 'maxDays', 'guests'] as const) {
+        if (opts[key]) params.set(key, String(opts[key]));
+    }
     const qs = params.toString();
     return qs ? `/tours?${qs}` : '/tours';
 }

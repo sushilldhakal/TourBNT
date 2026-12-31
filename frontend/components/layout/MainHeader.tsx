@@ -11,6 +11,7 @@ import { useRole } from '@/lib/hooks/useRole';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { ContentContainer } from './PublicLayoutClient';
 import { NotificationBell } from './NotificationBell';
+import { cn } from '@/lib/utils';
 
 const menuItems = [
     { id: 'home', title: 'Home', url: '/' },
@@ -21,9 +22,11 @@ const menuItems = [
 
 interface MainHeaderProps {
     onSearchToggle: () => void;
+    /** On a phone, only the logo, theme button and menu, and it scrolls away with the page. */
+    plainOnPhone?: boolean;
 }
 
-export function MainHeader({ onSearchToggle }: MainHeaderProps) {
+export function MainHeader({ onSearchToggle, plainOnPhone = false }: MainHeaderProps) {
     const [isOpen, setIsOpen] = useState(false);
     const [isHeaderFixed, setIsHeaderFixed] = useState(false);
     const [avatarUrl] = useState<string | null>(null);
@@ -71,18 +74,21 @@ export function MainHeader({ onSearchToggle }: MainHeaderProps) {
     return (
         <>
             {/* Placeholder when header is fixed */}
-            {isHeaderFixed && <div className="h-[76px] w-full" />}
+            {isHeaderFixed && <div className={cn('h-[76px] w-full', plainOnPhone && 'max-md:hidden')} />}
 
             <nav
                 ref={headerRef}
                 id="main-header"
-                className={`${isHeaderFixed ? 'fixed top-0 h-[60px] shadow-lg' : 'relative h-[76px]'
-                    } z-50 bg-secondary w-full text-secondary-foreground border-t-2 border-primary transition-all duration-200`}
+                className={cn(
+                    'z-50 w-full border-t-2 border-primary bg-secondary text-secondary-foreground transition-all duration-200',
+                    isHeaderFixed ? 'fixed top-0 h-[60px] shadow-lg' : 'relative h-[76px]',
+                    plainOnPhone && 'max-md:relative max-md:h-[60px] max-md:border-t-0 max-md:bg-background max-md:shadow-none max-md:transition-none',
+                )}
             >
                 <ContentContainer className="h-full px-4">
                     <div className="relative flex items-center justify-between h-full">
                         {/* Mobile menu button */}
-                        <div className="absolute inset-y-0 left-0 flex items-center md:hidden z-10">
+                        <div className={cn('absolute inset-y-0 z-10 flex items-center md:hidden', plainOnPhone ? 'right-0' : 'left-0')}>
                             <button
                                 onClick={() => setIsOpen(!isOpen)}
                                 className="inline-flex items-center justify-center rounded-md p-2 text-muted-foreground hover:bg-accent hover:text-accent-foreground focus:outline-none focus:ring-2 focus:ring-inset focus:ring-primary"
@@ -97,7 +103,7 @@ export function MainHeader({ onSearchToggle }: MainHeaderProps) {
                         </div>
 
                         {/* Logo - Mobile (beside the menu button) */}
-                        <div className="flex flex-1 justify-start pl-9 md:hidden">
+                        <div className={cn('flex flex-1 justify-start md:hidden', plainOnPhone ? 'pl-1' : 'pl-9')}>
                             <Link href="/" className="flex items-center">
                                 <MobileLogo
                                     // Signed-in visitors have two more buttons beside it.
@@ -137,7 +143,7 @@ export function MainHeader({ onSearchToggle }: MainHeaderProps) {
                         </div>
 
                         {/* Right side buttons */}
-                        <div className="absolute inset-y-0 right-0 flex items-center pr-2 md:static md:inset-auto md:ml-6 md:pr-0">
+                        <div className={cn('absolute inset-y-0 right-0 flex items-center md:static md:inset-auto md:ml-6 md:pr-0', plainOnPhone ? 'pr-11' : 'pr-2')}>
                             {/* Theme Toggle */}
                             <ModeToggle />
 
@@ -238,14 +244,14 @@ export function MainHeader({ onSearchToggle }: MainHeaderProps) {
                             ) : (
                                 <Link
                                     href="/auth/login"
-                                    className="ml-3 inline-flex items-center gap-2 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+                                    className={cn('ml-3 inline-flex items-center gap-2 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90', plainOnPhone && 'max-md:hidden')}
                                 >
                                     Login
                                 </Link>
                             )}
 
                             {/* Search Icon */}
-                            <button type="button" aria-label="Search tours" className="ml-1 flex h-11 w-11 cursor-pointer items-center justify-center" onClick={onSearchToggle}>
+                            <button type="button" aria-label="Search tours" className={cn('ml-1 flex h-11 w-11 cursor-pointer items-center justify-center', plainOnPhone && 'max-md:hidden')} onClick={onSearchToggle}>
                                 <Search />
                             </button>
                         </div>

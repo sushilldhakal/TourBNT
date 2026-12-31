@@ -73,6 +73,11 @@ export interface TourListFilters {
     /** YYYY-MM-DD: tours with a departure (or availability) between these dates. */
     startDate?: string;
     endDate?: string;
+    /** Trip length in days. */
+    minDays?: number;
+    maxDays?: number;
+    /** Tours with room for this many travellers. */
+    guests?: number;
 }
 
 export const hasTourListFilters = (f?: TourListFilters) =>

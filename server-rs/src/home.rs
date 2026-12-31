@@ -10,12 +10,13 @@ use axum::{
 use regex::Regex;
 use serde::Serialize;
 use serde_json::json;
-use sqlx::{FromRow, PgPool};
+use sqlx::{AssertSqlSafe, FromRow, PgPool};
 
 use crate::{
     app::AppState,
     json::{Float, Json, Timestamp},
     reply::{self, ApiError},
+    tours::TOUR_DAYS,
 };
 
 const TTL_SECONDS: u32 = 120;
@@ -40,6 +41,8 @@ struct TourCard {
     review_count: i32,
     approved_review_count: i32,
     destination_id: Option<String>,
+    days: Option<i32>,
+    category_ids: Vec<String>,
     excerpt: Option<String>,
     description: String,
 }
@@ -137,12 +140,14 @@ pub async fn home(State(app): State<AppState>, request: Request) -> Response {
 }
 
 async fn load(db: &PgPool) -> Result<String, ApiError> {
-    let tours = sqlx::query_as::<_, TourCard>(
+    let tours = sqlx::query_as::<_, TourCard>(AssertSqlSafe(format!(
         "select id, title, code, cover_image, created_at, updated_at, price, sale_enabled, sale_price, \
          discount, price_per_person, pricing_options, pricing_options_enabled, average_rating, review_count, approved_review_count, \
-         destination_id, excerpt, left(description, 800) as description \
-         from tours where tour_status = 'Published' order by created_at desc limit 10",
-    )
+         destination_id, {TOUR_DAYS} as days, \
+         array(select category_id from tour_categories where tour_id = tours.id) as category_ids, \
+         excerpt, left(description, 800) as description \
+         from tours where tour_status = 'Published' order by created_at desc limit 30",
+    )))
     .fetch_all(db);
     let categories = sqlx::query_as::<_, Category>(
         "select id, name, description, image_url, slug, usage_count, popularity from global_categories \

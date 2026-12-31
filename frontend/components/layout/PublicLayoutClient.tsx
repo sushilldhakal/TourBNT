@@ -5,13 +5,18 @@ import { usePathname } from 'next/navigation';
 import { useLayout } from '@/providers/LayoutProvider';
 import { cn } from '@/lib/utils';
 import { Footer } from './Footer';
+import { hasTabBar, MobileTabBar } from '@/components/mobile/MobileTabBar';
 
 const Navigation = dynamic(() => import('./Navigation').then((m) => m.Navigation), {
     ssr: false,
-    loading: () => (
-        <div className="relative min-h-[120px] w-full bg-background" aria-hidden="true" />
-    ),
+    loading: NavigationSpace,
 });
+
+/** Keeps the header's place until it loads. The phone home page has a shorter one. */
+function NavigationSpace() {
+    const home = usePathname() === '/';
+    return <div className={cn('relative w-full bg-background', home ? 'min-h-[60px] md:min-h-[120px]' : 'min-h-[120px]')} aria-hidden="true" />;
+}
 
 /**
  * Wraps content inside a full-width row. Row is always full width; this container
@@ -58,7 +63,7 @@ export function PublicLayoutClient({ children }: { children: React.ReactNode }) 
     const managesOwnWidth = pathname === '/' || OWN_WIDTH_ROUTES.includes(pathname.split('/')[1]);
 
     return (
-        <div className="public-site w-full">
+        <div className={cn('public-site w-full', hasTabBar(pathname) && 'max-md:pb-[calc(4rem+env(safe-area-inset-bottom))]')}>
             <Navigation />
             <main>
                 {managesOwnWidth ? (
@@ -70,6 +75,7 @@ export function PublicLayoutClient({ children }: { children: React.ReactNode }) 
                 )}
             </main>
             <Footer />
+            <MobileTabBar />
         </div>
     );
 }
