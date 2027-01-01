@@ -23,6 +23,7 @@ import { useAuth } from '@/lib/hooks/useAuth';
 import { useLayout } from '@/providers/LayoutProvider';
 import { ModeToggle } from '@/components/ui/ModeToggle';
 import { Breadcrumbs } from './Breadcrumbs';
+import { ViewAsBar } from '@/components/dashboard/ViewAsBar';
 import {
     CommandDialog,
     CommandInput,
@@ -172,9 +173,10 @@ export function DashboardHeader({ onToggleSidebar, onLogout }: DashboardHeaderPr
                 </Button>
 
                 {/* Breadcrumbs */}
-                <div className="hidden min-w-0 sm:block">
+                <div className="hidden min-w-0 overflow-hidden sm:block">
                     <Breadcrumbs />
                 </div>
+                <ViewAsBar inHeader />
             </div>
 
             {user && (
