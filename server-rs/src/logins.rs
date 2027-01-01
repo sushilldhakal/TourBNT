@@ -98,16 +98,12 @@ pub async fn by_email(app: &App, email: &str) -> sqlx::Result<Option<Value>> {
 
 /// Sets the login cookie and returns what the website needs to know about the person.
 pub fn start_session(req: &Req, account: &Value, keep_signed_in: bool) -> Reply {
-    let cookie = auth::session_cookie(
-        &req.app,
-        &http::text(&account["id"]),
-        &http::text(&account["role"]),
-        keep_signed_in,
-    )?;
+    let (id, role) = (http::text(&account["id"]), http::text(&account["role"]));
+    let cookie = auth::session_cookie(&req.app, &id, &role, keep_signed_in)?;
     req.cookies.add(&cookie);
     req.cookies
         .add(&auth::expired_cookie(&req.app, auth::VIEW_COOKIE));
-    let mut user = json!({ "id": account["id"], "roles": account["role"] });
+    let mut user = json!({ "id": account["id"], "roles": account["role"], "canViewAs": users::is_main_admin(&req.app, &id, &role) });
     for field in ["email", "name", "phone", "verified", "avatar"] {
         user[field] = account[field].clone();
     }
