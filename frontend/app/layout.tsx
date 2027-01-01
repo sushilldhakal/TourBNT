@@ -66,8 +66,8 @@ export default function RootLayout({
               <AuthBootstrap />
               <AuthRedirect />
               <WebVitalsReporter />
-              {children}
               <ViewAsBar />
+              {children}
               <Toaster />
               <SonnerToaster />
               <CookieConsent />

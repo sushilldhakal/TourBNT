@@ -79,7 +79,16 @@ export const serverApi = axios.create({
     maxRedirects: 5,
 });
 
+/** What a page opened while viewing someone else's account may still send. */
+const LEAVES_VIEW = ['/users/view-as', '/users/logout'];
+
 api.interceptors.request.use((config) => {
+    // The server refuses changes too, but not from a page left open after Stop was pressed in another tab:
+    // that would save this person's details to the main admin's own account.
+    const reads = ['get', 'head'].includes((config.method ?? 'get').toLowerCase());
+    if (!reads && useUserStore.getState().user.viewed && !LEAVES_VIEW.includes(config.url ?? '')) {
+        throw new ApiError(403, "You are viewing someone else's account, so nothing can be changed. Reload the page and press Stop first.");
+    }
     // Attach the Cloudflare Turnstile token to the few requests the server protects (see lib/turnstile.ts).
     if (needsHumanCheck(config.method, config.url)) {
         const token = turnstile.get();

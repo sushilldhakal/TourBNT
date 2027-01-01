@@ -252,7 +252,7 @@ async fn common_headers(State(app): State<AppState>, mut request: Request, next:
     let mut response = if !readable && !leaves && auth::viewing(&request_headers, &app).is_some() {
         reply::error(
             StatusCode::FORBIDDEN,
-            "You are only viewing this account. Stop viewing to make changes.",
+            "You are viewing someone else's account, so nothing can be changed. Reload the page and press Stop first.",
             "FORBIDDEN_ERROR",
         )
     } else {

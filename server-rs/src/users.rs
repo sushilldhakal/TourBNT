@@ -120,7 +120,7 @@ fn without_password(mut account: Value) -> Value {
 // Your own account
 
 async fn me(user: User, req: Req) -> Reply {
-    let can_view_as = !user.viewed && is_main_admin(&req.app, &user);
+    let can_view_as = !user.viewed && is_main_admin(&req.app, &user.id, &user.role);
     let account = if user.account.is_null() {
         find(&req.app, &user.id).await?
     } else {
@@ -155,12 +155,12 @@ async fn me(user: User, req: Req) -> Reply {
 
 // Looking at the site as someone else
 
-fn is_main_admin(app: &App, user: &User) -> bool {
-    user.is_admin() && app.config.main_admin.as_ref() == Some(&user.id)
+pub fn is_main_admin(app: &App, id: &str, role: &str) -> bool {
+    role == "admin" && app.config.main_admin.as_deref() == Some(id)
 }
 
 async fn view_as(user: User, req: Req) -> Reply {
-    if !is_main_admin(&req.app, &user) {
+    if !is_main_admin(&req.app, &user.id, &user.role) {
         return Err(ApiError::forbidden(
             "Only the main admin can view the site as someone else.",
         ));
@@ -598,6 +598,8 @@ async fn saved_settings(app: &App, user: &str) -> sqlx::Result<Option<Value>> {
 async fn settings(user: User, req: Req) -> Reply {
     let mut settings = match saved_settings(&req.app, &user.id).await? {
         Some(settings) => settings,
+        // Looking changes nothing.
+        None if user.viewed => json!({ "userId": user.id, "openaiApiKey": "" }),
         None => {
             db::insert(
                 &req.app.db,

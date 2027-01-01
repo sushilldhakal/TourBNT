@@ -187,6 +187,31 @@ async fn viewing_as_someone(site: &Site) {
         .header("Cookie", format!("token={good}"));
     let bare = bare.send().await.expect("a reply");
     assert_eq!(bare.status(), 401, "it is not a session");
+    site.run("delete from user_settings where user_id = 'cmp-user'")
+        .await;
+    let (status, settings, _) = send(ADMIN, &good, Method::GET, "/users/me/settings").await;
+    assert_eq!((status, &settings["openaiApiKey"]), (200, &json!("")));
+    let made: i64 =
+        sqlx::query_scalar("select count(*) from user_settings where user_id = 'cmp-user'")
+            .fetch_one(&site.db)
+            .await
+            .expect("a count");
+    assert_eq!(made, 0, "looking at the settings saves nothing");
+    let hash = bcrypt::hash("password1", 4).expect("a hash");
+    site.run(&format!(
+        "update users set password = '{hash}' where role = 'admin'"
+    ))
+    .await;
+    for (email, main) in [
+        ("compare-admin@example.test", true),
+        ("second-admin@example.test", false),
+    ] {
+        let sign_in = json!({ "email": email, "password": "password1" });
+        let request = site.http.post(format!("{}/api/v1/auth/login", site.url));
+        let reply = request.json(&sign_in).send().await.expect("a reply");
+        let body: Value = reply.json().await.expect("JSON");
+        assert_eq!(body["data"]["user"]["canViewAs"], main, "{email}: {body}");
+    }
     let (status, _, cookies) = send(ADMIN, &good, Method::DELETE, "/users/view-as").await;
     assert_eq!(status, 200);
     assert!(cookies.iter().any(|cookie| cookie.starts_with("viewAs=;")));
